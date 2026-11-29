@@ -4,44 +4,15 @@ if (ob_get_level() === 0) {
     ob_start();
 }
 
-// Cookie de sessão mais seguro (httponly + samesite; secure quando em HTTPS)
-if (session_status() === PHP_SESSION_NONE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'domain' => '',
-        'secure' => (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
-}
-
-// Carrega o config.php (fonte única de $pdo para o painel e seus endpoints)
-if (!isset($pdo) || !$pdo instanceof PDO) {
-    $configPaths = [
-        __DIR__ . "/../../../config.php",
-        __DIR__ . "/../../config.php",
-        __DIR__ . "/../config.php",
-        ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-    ];
-    foreach ($configPaths as $cp) {
-        if (!empty($cp) && file_exists($cp)) {
-            require_once $cp;
-            break;
-        }
-    }
-}
-
+require_once __DIR__ . "/../api/bootstrap.php";
 require_once __DIR__ . "/includes/permissoes.php";
+require_once __DIR__ . "/includes/api_helper.php";
 require_once __DIR__ . "/includes/logger.php";
 require_once __DIR__ . "/includes/concorrencia.php";
 
-$isApiOrAjax = (
-    (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
-    (isset($_SERVER['HTTP_ACCEPT']) && strpos($_SERVER['HTTP_ACCEPT'], 'application/json') !== false) ||
-    (strpos($_SERVER['REQUEST_URI'] ?? '', '/api/') !== false)
-);
+adminIniciarSessao();
+
+$isApiOrAjax = adminIsAjax() || str_contains($_SERVER['REQUEST_URI'] ?? '', '/api/');
 
 // Rate limit preventivo para endpoints de API interna do painel.
 // Antes da checagem de login (requisições não autenticadas também contam) e com
@@ -54,10 +25,7 @@ if (stripos($_SERVER['REQUEST_URI'] ?? '', '/admin/api/') !== false) {
 
 $encerrarSessaoNaoAutorizada = function() use ($isApiOrAjax): void {
     if ($isApiOrAjax) {
-        http_response_code(401);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["erro" => "Sessão expirada. Faça login novamente no painel."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderJson(["erro" => "Sessão expirada. Faça login novamente no painel."], 401);
     }
     header("Location: /admin/index.php");
     exit;
@@ -94,26 +62,19 @@ if (isset($pdo) && $pdo instanceof PDO) {
     $_SESSION['cargo_nivel'] = $cargoNivel;
 }
 
-// Resolve o módulo atual (página UI via $paginaAtiva ou endpoint API via caminho do script)
+// Resolve o módulo atual (página UI via $paginaAtiva ou endpoint API via registro de módulos)
 $moduloAtual = isset($paginaAtiva) && is_string($paginaAtiva) && $paginaAtiva !== '' ? $paginaAtiva : null;
 if ($moduloAtual === null) {
     $scriptPath = $_SERVER['SCRIPT_NAME'] ?? ($_SERVER['PHP_SELF'] ?? '');
-    if (preg_match('#/admin/api/([^/]+)/#', $scriptPath, $m)) {
+    if (preg_match('#/admin/(?:api/)?([^/]+)/#', $scriptPath, $m) && isset(adminModulosRegistro()[$m[1]])) {
         $moduloAtual = $m[1];
-    } elseif (str_ends_with($scriptPath, '/admin/pedidos/exportar.php')) {
-        $moduloAtual = 'pedidos';
-    } elseif (str_ends_with($scriptPath, '/admin/servidores/bg_upload.php')) {
-        $moduloAtual = 'servidores';
     }
 }
 
 $cargoNivelSessao = $_SESSION['cargo_nivel'] ?? null;
 if ($moduloAtual === null || !usuarioPodeAcessar($moduloAtual, $cargoNivelSessao)) {
     if ($isApiOrAjax) {
-        http_response_code(403);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Acesso negado para o seu cargo."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderJson(["success" => false, "erro" => "Acesso negado para o seu cargo."], 403);
     }
     $destino = paginaInicialAdmin($cargoNivelSessao);
     $uriAtual = $_SERVER['REQUEST_URI'] ?? '';
@@ -126,17 +87,8 @@ if ($moduloAtual === null || !usuarioPodeAcessar($moduloAtual, $cargoNivelSessao
     exit;
 }
 
-// Inicializa token CSRF seguro por sessão
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
 $csrfToken = $_SESSION['csrf_token'];
 
-/**
- * Valida o token CSRF de requisições POST.
- * Retorna true se válido, ou encerra com 403 Forbidden caso inválido.
- */
 if (!function_exists('validarCsrfToken')) {
     function validarCsrfToken(?string $tokenRecebido): bool {
         $tokenSessao = $_SESSION['csrf_token'] ?? '';
@@ -144,20 +96,13 @@ if (!function_exists('validarCsrfToken')) {
     }
 }
 
-/**
- * Lê o token CSRF de qualquer fonte suportada: campo do formulário,
- * header X-CSRF-Token ou corpo JSON.
- */
 if (!function_exists('obterCsrfTokenRequisicao')) {
     function obterCsrfTokenRequisicao(): string {
         $token = $_POST['csrf_token'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
-        if ($token === '' && strpos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== false) {
-            $raw = file_get_contents('php://input');
-            if ($raw) {
-                $json = json_decode($raw, true);
-                if (is_array($json) && !empty($json['csrf_token'])) {
-                    $token = (string)$json['csrf_token'];
-                }
+        if ($token === '') {
+            $input = adminLerInput();
+            if (!empty($input['csrf_token'])) {
+                $token = (string)$input['csrf_token'];
             }
         }
         return (string)$token;
@@ -165,23 +110,13 @@ if (!function_exists('obterCsrfTokenRequisicao')) {
 }
 
 if (!function_exists('exigirCSRF')) {
-    function exigirCSRF() {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["erro" => "Método não permitido. Requisição deve ser POST."], JSON_UNESCAPED_UNICODE);
-            exit;
+    function exigirCSRF(): bool {
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            adminResponderJson(["erro" => "Método não permitido. Requisição deve ser POST."], 405);
         }
-
-        $tokenRecebido = obterCsrfTokenRequisicao();
-
-        if (!validarCsrfToken($tokenRecebido)) {
-            http_response_code(403);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["erro" => "Token CSRF inválido ou expirado."], JSON_UNESCAPED_UNICODE);
-            exit;
+        if (!validarCsrfToken(obterCsrfTokenRequisicao())) {
+            adminResponderJson(["erro" => "Token CSRF inválido ou expirado."], 403);
         }
-
         return true;
     }
 }

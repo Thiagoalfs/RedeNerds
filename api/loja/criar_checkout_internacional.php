@@ -18,65 +18,25 @@ aplicarCorsLoja();
 require_once __DIR__ . "/../rate_limiter.php";
 exigirRateLimit('loja_criar_checkout_internacional', 5, 60);
 
-if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+require_once __DIR__ . "/../bootstrap.php";
+apiTratarPreflight();
 
-$configPaths = [
-    __DIR__ . "/../../../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    http_response_code(500);
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
 require_once __DIR__ . "/../auth_api.php";
-require_once __DIR__ . "/ip_helper.php";
+require_once __DIR__ . "/../ip_helper.php";
 verificarAcessoApi();
 
-// Lê dados da requisição
-$rawInput = file_get_contents('php://input');
-$data = json_decode($rawInput, true);
-if (!is_array($data) || empty($data)) {
-    $data = $_POST;
-}
-
-$clientIp = obterIpRealCliente();
+$data = apiLerInputJson();
 $email = trim(strtolower((string)($data['email'] ?? '')));
 
-if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Please provide a valid email address."], JSON_UNESCAPED_UNICODE);
-    exit;
+if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    apiResponderJson(["erro" => "Informe um e-mail válido para continuar."], 400);
 }
 
-if (!isset($pdo) || !($pdo instanceof PDO)) {
-    http_response_code(500);
-    echo json_encode(["erro" => "Database connection unavailable."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
+$pdo = apiExigirPdo();
 
 $checkout = prepararCheckoutLoja($pdo, $data);
 if (!$checkout['ok']) {
-    http_response_code($checkout['status']);
-    echo json_encode(["erro" => $checkout['erro']], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => $checkout['erro']], $checkout['status']);
 }
 
 $nick = $checkout['nick'];
@@ -92,7 +52,6 @@ $descontoAplicado = $checkout['desconto_aplicado'];
 $valor = $checkout['valor'];
 $cupomCodigo = $checkout['cupom_codigo'];
 
-// 4. CRIAÇÃO DA PREFERÊNCIA NO MERCADO PAGO
 $mpAccessToken = obterMercadoPagoAccessToken();
 if (!$mpAccessToken) {
     responder503ServicoIndisponivel("MERCADO_PAGO_ACCESS_TOKEN ausente ou inválido no criar_checkout_internacional.");
@@ -139,23 +98,17 @@ try {
     ]);
 } catch (Exception $e) {
     error_log("Erro ao salvar pedido de Checkout Pro antes do gateway: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(["erro" => "Could not register order in database."], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => "Não foi possível registrar o pedido no banco de dados. Tente novamente."], 500);
 }
 
 $now = time();
 $expiraFrom = date('Y-m-d\TH:i:s.000P', $now - 120);
-$expiraTo   = date('Y-m-d\TH:i:s.000P', $now + 7200);
-
-$itemTitulo = ($tipoProduto === 'chave')
-    ? "Rede Nerd - {$quantidade}x {$itemNome} ({$servidor}) - Jogador: {$nick}"
-    : "Rede Nerd - {$itemNome} ({$servidor}) - Jogador: {$nick}";
+$expiraTo   = date('Y-m-d\TH:i:s.000P', $now + LOJA_EXPIRACAO_CHECKOUT_PRO_SEG);
 
 $preferencePayload = [
     "items" => [
         [
-            "title" => $itemTitulo,
+            "title" => formatarDescricaoCheckout($tipoProduto, $itemNome, $servidor, $nick, $quantidade),
             "quantity" => 1,
             "currency_id" => "BRL",
             "unit_price" => (float)$valor
@@ -199,50 +152,22 @@ $preferencePayload = [
     ]
 ];
 
-$mpUrl = "https://api.mercadopago.com/checkout/preferences";
-$ch = curl_init($mpUrl);
-curl_setopt_array($ch, [
-    CURLOPT_HTTPHEADER => [
-        "Authorization: Bearer {$mpAccessToken}",
-        "Content-Type: application/json",
-        "X-Idempotency-Key: " . $txid
-    ],
-    CURLOPT_POST => true,
-    CURLOPT_POSTFIELDS => json_encode($preferencePayload),
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-    CURLOPT_TIMEOUT => 20
-]);
+$mpRes = mpRequisicao('POST', '/checkout/preferences', $mpAccessToken, $preferencePayload, ["X-Idempotency-Key: {$txid}"], 20);
 
-$mpResponse = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$curlError = curl_error($ch);
-curl_close($ch);
-
-if ($curlError) {
+if ($mpRes['curl_error'] !== '') {
     try { $pdo->prepare("UPDATE pedidos SET status = 'recusado' WHERE txid = :txid AND status = 'pendente' LIMIT 1")->execute([':txid' => $txid]); } catch (Exception $e) {}
-    http_response_code(500);
-    echo json_encode(["erro" => "Connection failure with payment gateway: {$curlError}"], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => "Falha ao conectar com o gateway de pagamento: {$mpRes['curl_error']}"], 500);
 }
 
-$mpData = json_decode((string)$mpResponse, true);
-
-if ($httpCode < 200 || $httpCode >= 300 || !isset($mpData['id'])) {
+$mpData = $mpRes['data'];
+if (!$mpRes['ok'] || !isset($mpData['id'])) {
     try { $pdo->prepare("UPDATE pedidos SET status = 'recusado' WHERE txid = :txid AND status = 'pendente' LIMIT 1")->execute([':txid' => $txid]); } catch (Exception $e) {}
-    $msgErro = $mpData['message'] ?? ($mpData['error'] ?? "Failed to create payment checkout preference.");
-    if (isset($mpData['cause']) && is_array($mpData['cause']) && !empty($mpData['cause'][0]['description'])) {
-        $msgErro .= " (" . $mpData['cause'][0]['description'] . ")";
-    }
-    http_response_code(400);
-    echo json_encode(["erro" => $msgErro], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => mpExtrairErro($mpData, "Falha ao criar preferência de pagamento no Mercado Pago.")], 400);
 }
 
 $prefId = (string)$mpData['id'];
 $initPoint = (string)($mpData['init_point'] ?? '');
 
-// Atualiza o pedido com o ID da preferência no Mercado Pago
 try {
     $pdo->prepare("UPDATE pedidos SET mp_payment_id = :mp_id WHERE txid = :txid LIMIT 1")
         ->execute([':mp_id' => $prefId, ':txid' => $txid]);
@@ -250,7 +175,7 @@ try {
     error_log("Erro ao atualizar mp_payment_id de Checkout Pro ({$txid}): " . $e->getMessage());
 }
 
-echo json_encode([
+apiResponderJson([
     "success"            => true,
     "txid"               => $txid,
     "preference_id"      => $prefId,
@@ -266,5 +191,5 @@ echo json_encode([
     "valor_original"     => $valorOriginal,
     "desconto_aplicado"  => $descontoAplicado,
     "cupom"              => $cupomCodigo,
-    "expira_em"          => date('c', $now + 7200)
-], JSON_UNESCAPED_UNICODE);
+    "expira_em"          => date('c', $now + LOJA_EXPIRACAO_CHECKOUT_PRO_SEG)
+]);

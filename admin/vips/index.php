@@ -641,19 +641,19 @@ try {
                                 <div id="criar-vip-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
                                         <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
-                                            <div class="scratch-swatch-box" id="criar-vip-swatch-cor1-btn" onclick="abrirSeletorCorVip('criar-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="criar-vip-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('criar-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="criar-vip-preview-swatch-cor1" style="background-color: #ffffff;"></span>
                                             </div>
-                                            <button type="button" class="scratch-swap-btn" onclick="trocarCoresGradienteVip('criar-vip', event)" title="Inverter cores">
+                                            <button type="button" class="scratch-swap-btn" onclick="McStyleEditor.trocarCores('criar-vip', event)" title="Inverter cores">
                                                 <i class="fa-solid fa-arrow-right-arrow-left"></i>
                                             </button>
-                                            <div class="scratch-swatch-box" id="criar-vip-swatch-cor2-btn" onclick="abrirSeletorCorVip('criar-vip', 'cor2', event)" title="Cor final (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="criar-vip-swatch-cor2-btn" onclick="McStyleEditor.abrirSeletor('criar-vip', 'cor2', event)" title="Cor final (clique para escolher)">
                                                 <span class="scratch-swatch" id="criar-vip-preview-swatch-cor2" style="background-color: #ffffff;"></span>
                                             </div>
                                             <div class="flex-grow-1 px-1">
                                                 <div id="criar-vip-scratch-mini-gradient-bar" class="rounded border border-secondary" style="height: 18px; width: 100%; background: linear-gradient(90deg, #ffffff, #ffffff);"></div>
                                             </div>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#ffffff)" onclick="resetarCoresPadraoVip('criar-vip')" style="width: 28px; height: 28px; flex-shrink: 0;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#ffffff)" onclick="McStyleEditor.resetarCores('criar-vip')" style="width: 28px; height: 28px; flex-shrink: 0;">
                                                 <i class="fa-solid fa-rotate-left"></i>
                                             </button>
                                         </div>
@@ -665,26 +665,26 @@ try {
                                         <div id="criar-vip-scratch-popover" class="scratch-popover shadow-lg" style="display: none;" onclick="event.stopPropagation()">
                                             <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                                                 <span class="small fw-bold text-dark" id="criar-vip-scratch-popover-title">Selecionar Cor</span>
-                                                <button type="button" class="btn-close btn-sm" onclick="fecharSeletorCorVip('criar-vip')"></button>
+                                                <button type="button" class="btn-close btn-sm" onclick="McStyleEditor.fecharSeletor('criar-vip')"></button>
                                             </div>
                                             <div class="mb-2">
-                                                <input type="color" id="criar-vip-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="onNativeColorChangeVip('criar-vip', this.value)">
+                                                <input type="color" id="criar-vip-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="McStyleEditor.onNativeColorChange('criar-vip', this.value)">
                                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco / Padrão" onclick="setPresetColorVip('criar-vip', '#ffffff')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="setPresetColorVip('criar-vip', '#9945FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="setPresetColorVip('criar-vip', '#14F195')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF9900;" title="Laranja" onclick="setPresetColorVip('criar-vip', '#FF9900')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="setPresetColorVip('criar-vip', '#FFD700')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="setPresetColorVip('criar-vip', '#00C0FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="setPresetColorVip('criar-vip', '#FF3366')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="setPresetColorVip('criar-vip', '#000000')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco / Padrão" onclick="McStyleEditor.setPresetColor('criar-vip', '#ffffff')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="McStyleEditor.setPresetColor('criar-vip', '#9945FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="McStyleEditor.setPresetColor('criar-vip', '#14F195')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF9900;" title="Laranja" onclick="McStyleEditor.setPresetColor('criar-vip', '#FF9900')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="McStyleEditor.setPresetColor('criar-vip', '#FFD700')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="McStyleEditor.setPresetColor('criar-vip', '#00C0FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="McStyleEditor.setPresetColor('criar-vip', '#FF3366')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="McStyleEditor.setPresetColor('criar-vip', '#000000')"></button>
                                                 </div>
                                             </div>
                                             <div class="pt-2 border-top">
                                                 <label class="small text-muted mb-1 d-block fw-semibold" style="font-size: 0.72rem;">Código HEX:</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text font-monospace">#</span>
-                                                    <input type="text" id="criar-vip-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFFFFF" oninput="onHexInputChangeVip('criar-vip', this.value)">
+                                                    <input type="text" id="criar-vip-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFFFFF" oninput="McStyleEditor.onHexInputChange('criar-vip', this.value)">
                                                 </div>
                                             </div>
                                         </div>
@@ -699,8 +699,8 @@ try {
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="criar-vip-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="atualizarPreviewTagVip('criar-vip')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="limparCorStringVip('criar-vip')" style="border-color: #334155;">
+                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('criar-vip')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('criar-vip')" style="border-color: #334155;">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -710,10 +710,10 @@ try {
                             <!-- 3. SWITCH NA DIREITA -->
                             <div class="vip-cor-switch flex-shrink-0">
                                 <div class="tag-minimal-switch">
-                                    <button type="button" class="tag-switch-btn active" id="criar-vip-btn-mode-colorwheel" onclick="definirModoCorVip('criar-vip', 'colorwheel')">
+                                    <button type="button" class="tag-switch-btn active" id="criar-vip-btn-mode-colorwheel" onclick="McStyleEditor.definirModo('criar-vip', 'colorwheel')">
                                         Degradê
                                     </button>
-                                    <button type="button" class="tag-switch-btn" id="criar-vip-btn-mode-string" onclick="definirModoCorVip('criar-vip', 'string')">
+                                    <button type="button" class="tag-switch-btn" id="criar-vip-btn-mode-string" onclick="McStyleEditor.definirModo('criar-vip', 'string')">
                                         String
                                     </button>
                                 </div>
@@ -722,7 +722,7 @@ try {
                         <input type="hidden" id="criar-vip-cor_tipo" name="cor_tipo" value="colorwheel">
                         <div id="criar-vip-string-helper" style="display: none;" class="mt-1 d-flex align-items-center justify-content-between">
                             <span class="text-muted small" style="font-size: 0.72rem;">Suporta formatos hexadecimais (&amp;#RRGGBB, #RRGGBB) e códigos clássicos (&amp;0-&amp;f, &amp;l).</span>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="preencherExemploStringVip('criar-vip')">Preencher exemplo</button>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="McStyleEditor.preencherExemploVip('criar-vip')">Preencher exemplo</button>
                         </div>
                     </div>
 
@@ -840,19 +840,19 @@ try {
                                 <div id="edit-vip-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
                                         <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
-                                            <div class="scratch-swatch-box" id="edit-vip-swatch-cor1-btn" onclick="abrirSeletorCorVip('edit-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="edit-vip-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('edit-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="edit-vip-preview-swatch-cor1" style="background-color: #ffffff;"></span>
                                             </div>
-                                            <button type="button" class="scratch-swap-btn" onclick="trocarCoresGradienteVip('edit-vip', event)" title="Inverter cores">
+                                            <button type="button" class="scratch-swap-btn" onclick="McStyleEditor.trocarCores('edit-vip', event)" title="Inverter cores">
                                                 <i class="fa-solid fa-arrow-right-arrow-left"></i>
                                             </button>
-                                            <div class="scratch-swatch-box" id="edit-vip-swatch-cor2-btn" onclick="abrirSeletorCorVip('edit-vip', 'cor2', event)" title="Cor final (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="edit-vip-swatch-cor2-btn" onclick="McStyleEditor.abrirSeletor('edit-vip', 'cor2', event)" title="Cor final (clique para escolher)">
                                                 <span class="scratch-swatch" id="edit-vip-preview-swatch-cor2" style="background-color: #ffffff;"></span>
                                             </div>
                                             <div class="flex-grow-1 px-1">
                                                 <div id="edit-vip-scratch-mini-gradient-bar" class="rounded border border-secondary" style="height: 18px; width: 100%; background: linear-gradient(90deg, #ffffff, #ffffff);"></div>
                                             </div>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#ffffff)" onclick="resetarCoresPadraoVip('edit-vip')" style="width: 28px; height: 28px; flex-shrink: 0;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#ffffff)" onclick="McStyleEditor.resetarCores('edit-vip')" style="width: 28px; height: 28px; flex-shrink: 0;">
                                                 <i class="fa-solid fa-rotate-left"></i>
                                             </button>
                                         </div>
@@ -864,26 +864,26 @@ try {
                                         <div id="edit-vip-scratch-popover" class="scratch-popover shadow-lg" style="display: none;" onclick="event.stopPropagation()">
                                             <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                                                 <span class="small fw-bold text-dark" id="edit-vip-scratch-popover-title">Selecionar Cor</span>
-                                                <button type="button" class="btn-close btn-sm" onclick="fecharSeletorCorVip('edit-vip')"></button>
+                                                <button type="button" class="btn-close btn-sm" onclick="McStyleEditor.fecharSeletor('edit-vip')"></button>
                                             </div>
                                             <div class="mb-2">
-                                                <input type="color" id="edit-vip-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="onNativeColorChangeVip('edit-vip', this.value)">
+                                                <input type="color" id="edit-vip-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="McStyleEditor.onNativeColorChange('edit-vip', this.value)">
                                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco / Padrão" onclick="setPresetColorVip('edit-vip', '#ffffff')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="setPresetColorVip('edit-vip', '#9945FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="setPresetColorVip('edit-vip', '#14F195')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF9900;" title="Laranja" onclick="setPresetColorVip('edit-vip', '#FF9900')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="setPresetColorVip('edit-vip', '#FFD700')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="setPresetColorVip('edit-vip', '#00C0FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="setPresetColorVip('edit-vip', '#FF3366')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="setPresetColorVip('edit-vip', '#000000')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco / Padrão" onclick="McStyleEditor.setPresetColor('edit-vip', '#ffffff')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="McStyleEditor.setPresetColor('edit-vip', '#9945FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="McStyleEditor.setPresetColor('edit-vip', '#14F195')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF9900;" title="Laranja" onclick="McStyleEditor.setPresetColor('edit-vip', '#FF9900')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="McStyleEditor.setPresetColor('edit-vip', '#FFD700')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="McStyleEditor.setPresetColor('edit-vip', '#00C0FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="McStyleEditor.setPresetColor('edit-vip', '#FF3366')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="McStyleEditor.setPresetColor('edit-vip', '#000000')"></button>
                                                 </div>
                                             </div>
                                             <div class="pt-2 border-top">
                                                 <label class="small text-muted mb-1 d-block fw-semibold" style="font-size: 0.72rem;">Código HEX:</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text font-monospace">#</span>
-                                                    <input type="text" id="edit-vip-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFFFFF" oninput="onHexInputChangeVip('edit-vip', this.value)">
+                                                    <input type="text" id="edit-vip-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFFFFF" oninput="McStyleEditor.onHexInputChange('edit-vip', this.value)">
                                                 </div>
                                             </div>
                                         </div>
@@ -898,8 +898,8 @@ try {
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="edit-vip-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="atualizarPreviewTagVip('edit-vip')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="limparCorStringVip('edit-vip')" style="border-color: #334155;">
+                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('edit-vip')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('edit-vip')" style="border-color: #334155;">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -909,10 +909,10 @@ try {
                             <!-- 3. SWITCH NA DIREITA -->
                             <div class="vip-cor-switch flex-shrink-0">
                                 <div class="tag-minimal-switch">
-                                    <button type="button" class="tag-switch-btn active" id="edit-vip-btn-mode-colorwheel" onclick="definirModoCorVip('edit-vip', 'colorwheel')">
+                                    <button type="button" class="tag-switch-btn active" id="edit-vip-btn-mode-colorwheel" onclick="McStyleEditor.definirModo('edit-vip', 'colorwheel')">
                                         Degradê
                                     </button>
-                                    <button type="button" class="tag-switch-btn" id="edit-vip-btn-mode-string" onclick="definirModoCorVip('edit-vip', 'string')">
+                                    <button type="button" class="tag-switch-btn" id="edit-vip-btn-mode-string" onclick="McStyleEditor.definirModo('edit-vip', 'string')">
                                         String
                                     </button>
                                 </div>
@@ -921,7 +921,7 @@ try {
                         <input type="hidden" id="edit-vip-cor_tipo" name="cor_tipo" value="colorwheel">
                         <div id="edit-vip-string-helper" style="display: none;" class="mt-1 d-flex align-items-center justify-content-between">
                             <span class="text-muted small" style="font-size: 0.72rem;">Suporta formatos hexadecimais (&amp;#RRGGBB, #RRGGBB) e códigos clássicos (&amp;0-&amp;f, &amp;l).</span>
-                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="preencherExemploStringVip('edit-vip')">Preencher exemplo</button>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.72rem;" onclick="McStyleEditor.preencherExemploVip('edit-vip')">Preencher exemplo</button>
                         </div>
                     </div>
 
@@ -962,116 +962,9 @@ try {
     </div>
 </div>
 
+<script src="/admin/js/mc_style_editor.js?v=1"></script>
 <script>
-// Estado de seleção de cor ativo por prefixo
-const activeColorSlots = {
-    'criar-vip': 'cor1',
-    'edit-vip': 'cor1'
-};
-
-// Parser para tags no formato Minecraft (hex e formatações)
-function parseMinecraftString(raw) {
-    if (!raw || typeof raw !== 'string') return '';
-    const legacyColors = {
-        '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
-        '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
-        '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
-        'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
-    };
-    let currentColor = '';
-    let isBold = false, isItalic = false, isUnderline = false, isStrikethrough = false;
-    let i = 0;
-    let result = '';
-
-    while (i < raw.length) {
-        // &#RRGGBB
-        if (raw.substr(i, 2) === '&#' && i + 8 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 2, 6))) {
-            currentColor = '#' + raw.substr(i + 2, 6);
-            isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-            i += 8;
-            continue;
-        }
-        // #RRGGBB
-        if (raw[i] === '#' && i + 7 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 1, 6))) {
-            currentColor = '#' + raw.substr(i + 1, 6);
-            isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-            i += 7;
-            continue;
-        }
-        // &x&r&r&g&g&b&b (Bungee Hex)
-        if ((raw[i] === '&' || raw[i] === '§') && (raw[i+1] === 'x' || raw[i+1] === 'X')) {
-            let bungeeHex = '';
-            let k = i + 2;
-            for (let step = 0; step < 6; step++) {
-                if (k + 1 < raw.length && (raw[k] === '&' || raw[k] === '§') && /^[0-9A-Fa-f]$/.test(raw[k+1])) {
-                    bungeeHex += raw[k+1];
-                    k += 2;
-                } else {
-                    break;
-                }
-            }
-            if (bungeeHex.length === 6) {
-                currentColor = '#' + bungeeHex;
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i = k;
-                continue;
-            }
-        }
-        // Formatações e cores padrão Minecraft (&0-&f, &l, &o, &n, &m, &r)
-        if ((raw[i] === '&' || raw[i] === '§') && i + 1 < raw.length) {
-            const code = raw[i + 1].toLowerCase();
-            if (legacyColors[code] !== undefined) {
-                currentColor = legacyColors[code];
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i += 2;
-                continue;
-            } else if (code === 'l') {
-                isBold = true;
-                i += 2;
-                continue;
-            } else if (code === 'o') {
-                isItalic = true;
-                i += 2;
-                continue;
-            } else if (code === 'n') {
-                isUnderline = true;
-                i += 2;
-                continue;
-            } else if (code === 'm') {
-                isStrikethrough = true;
-                i += 2;
-                continue;
-            } else if (code === 'r') {
-                currentColor = '';
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i += 2;
-                continue;
-            }
-        }
-
-        const char = raw[i];
-        let style = [];
-        if (currentColor) style.push('color:' + currentColor);
-        if (isBold) style.push('font-weight:800');
-        if (isItalic) style.push('font-style:italic');
-        if (isUnderline && isStrikethrough) {
-            style.push('text-decoration:underline line-through');
-        } else if (isUnderline) {
-            style.push('text-decoration:underline');
-        } else if (isStrikethrough) {
-            style.push('text-decoration:line-through');
-        }
-
-        const safeChar = char === '&' ? '&amp;' : (char === '<' ? '&lt;' : (char === '>' ? '&gt;' : char));
-        if (style.length > 0) {
-            result += `<span style="${style.join(';')}">${safeChar}</span>`;
-        } else {
-            result += safeChar;
-        }
-        i++;
-    }
-    return result;
-}
+McStyleEditor.registerPrefixes(['criar-vip', 'edit-vip']);
 
 function gerarPackageIdVip(nome) {
     if (!nome) return '';
@@ -1087,229 +980,13 @@ function gerarPackageIdVip(nome) {
 }
 
 function aoAlterarNomeVip(prefix) {
-    atualizarPreviewTagVip(prefix);
+    McStyleEditor.atualizarPreview(prefix);
     const nomeInput = document.getElementById(prefix + '-nome');
     const packageInput = document.getElementById(prefix + '-packageId');
     if (nomeInput && packageInput) {
         packageInput.value = gerarPackageIdVip(nomeInput.value);
     }
 }
-
-function atualizarPreviewTagVip(prefix) {
-    const previewEl = document.getElementById(`${prefix}-tag-preview-content`);
-    const modeBadge = document.getElementById(`${prefix}-tag-mode-badge`);
-    const modo = document.getElementById(`${prefix}-cor_tipo`)?.value || 'colorwheel';
-
-    if (modeBadge) {
-        modeBadge.textContent = modo === 'string' ? 'String' : 'Degradê';
-        modeBadge.className = modo === 'string' ? 'badge bg-info text-dark text-uppercase position-absolute top-0 end-0 m-2' : 'badge bg-secondary text-uppercase position-absolute top-0 end-0 m-2';
-    }
-
-    let previewHtml = '';
-
-    if (modo === 'string') {
-        const str = (document.getElementById(`${prefix}-cor_string`)?.value || '').trim();
-        if (!str) {
-            previewHtml = '<span class="text-muted" style="font-weight: 400; font-size: 0.8rem; font-style: italic;">Sem cor definida</span>';
-        } else {
-            const parsed = parseMinecraftString(str);
-            if (!parsed) {
-                previewHtml = '<span class="text-warning" style="font-size: 0.78rem;">Formato inválido</span>';
-            } else {
-                const hasBrackets = str.includes('[') || str.includes(']');
-                previewHtml = hasBrackets ? parsed : `<span style="color: #94a3b8; font-weight: normal;">[</span>${parsed}<span style="color: #94a3b8; font-weight: normal;">]</span>`;
-            }
-        }
-    } else {
-        const c1 = document.getElementById(`${prefix}-cor1`)?.value || '#ffffff';
-        const c2 = document.getElementById(`${prefix}-cor2`)?.value || '#ffffff';
-        const nomeVip = (document.getElementById(`${prefix}-nome`)?.value || 'VIP').replace(/^vip\s*/i, '').trim() || 'TAG';
-        const tagName = nomeVip.toUpperCase();
-        const hasCustomGrad = c1 && c2 && (c1.toLowerCase() !== c2.toLowerCase()) && (c1 !== '#ffffff' || c2 !== '#ffffff');
-
-        const tagStyle = hasCustomGrad
-            ? `background: linear-gradient(135deg, ${c1}, ${c2}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800;`
-            : `color: ${c1}; font-weight: 800;`;
-
-        previewHtml = `<span style="color: #94a3b8; font-weight: normal;">[</span><span style="${tagStyle}">${tagName}</span><span style="color: #94a3b8; font-weight: normal;">]</span>`;
-    }
-
-    if (previewEl) previewEl.innerHTML = previewHtml;
-}
-
-function definirModoCorVip(prefix, modo) {
-    const inputModo = document.getElementById(`${prefix}-cor_tipo`);
-    const panelColorwheel = document.getElementById(`${prefix}-panel-colorwheel`);
-    const panelString = document.getElementById(`${prefix}-panel-string`);
-    const btnColorwheel = document.getElementById(`${prefix}-btn-mode-colorwheel`);
-    const btnString = document.getElementById(`${prefix}-btn-mode-string`);
-    const stringHelper = document.getElementById(`${prefix}-string-helper`);
-
-    if (inputModo) inputModo.value = modo;
-
-    if (modo === 'string') {
-        if (panelColorwheel) panelColorwheel.style.display = 'none';
-        if (panelString) panelString.style.display = 'block';
-        if (btnColorwheel) btnColorwheel.classList.remove('active');
-        if (btnString) btnString.classList.add('active');
-        if (stringHelper) stringHelper.style.display = 'flex';
-        fecharSeletorCorVip(prefix);
-    } else {
-        if (panelColorwheel) panelColorwheel.style.display = 'block';
-        if (panelString) panelString.style.display = 'none';
-        if (btnColorwheel) btnColorwheel.classList.add('active');
-        if (btnString) btnString.classList.remove('active');
-        if (stringHelper) stringHelper.style.display = 'none';
-    }
-
-    atualizarPreviewTagVip(prefix);
-}
-
-function atualizarMiniGradienteVip(prefix) {
-    const c1 = document.getElementById(`${prefix}-cor1`)?.value || '#ffffff';
-    const c2 = document.getElementById(`${prefix}-cor2`)?.value || '#ffffff';
-    const bar = document.getElementById(`${prefix}-scratch-mini-gradient-bar`);
-    if (bar) {
-        bar.style.background = `linear-gradient(90deg, ${c1}, ${c2})`;
-    }
-}
-
-function abrirSeletorCorVip(prefix, slot, event) {
-    if (event) event.stopPropagation();
-    activeColorSlots[prefix] = slot;
-
-    document.getElementById(`${prefix}-swatch-cor1-btn`)?.classList.toggle('active', slot === 'cor1');
-    document.getElementById(`${prefix}-swatch-cor2-btn`)?.classList.toggle('active', slot === 'cor2');
-
-    const inputVal = document.getElementById(`${prefix}-${slot}`)?.value || '#ffffff';
-    const title = document.getElementById(`${prefix}-scratch-popover-title`);
-    if (title) title.textContent = slot === 'cor1' ? 'Cor Inicial (Gradiente)' : 'Cor Final (Gradiente)';
-
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = inputVal;
-
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = inputVal.replace('#', '').toUpperCase();
-
-    const popover = document.getElementById(`${prefix}-scratch-popover`);
-    if (popover) popover.style.display = 'block';
-}
-
-function fecharSeletorCorVip(prefix) {
-    const popover = document.getElementById(`${prefix}-scratch-popover`);
-    if (popover) popover.style.display = 'none';
-    document.getElementById(`${prefix}-swatch-cor1-btn`)?.classList.remove('active');
-    document.getElementById(`${prefix}-swatch-cor2-btn`)?.classList.remove('active');
-}
-
-function aplicarCorVip(prefix, hex) {
-    if (!hex.startsWith('#')) hex = '#' + hex;
-    const slot = activeColorSlots[prefix] || 'cor1';
-    const input = document.getElementById(`${prefix}-${slot}`);
-    if (input) {
-        input.value = hex;
-    }
-
-    const swatch = document.getElementById(`${prefix}-preview-swatch-${slot}`);
-    if (swatch) swatch.style.backgroundColor = hex;
-
-    atualizarMiniGradienteVip(prefix);
-    atualizarPreviewTagVip(prefix);
-}
-
-function onNativeColorChangeVip(prefix, hex) {
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = hex.replace('#', '').toUpperCase();
-    aplicarCorVip(prefix, hex);
-}
-
-function onHexInputChangeVip(prefix, val) {
-    const clean = val.trim().replace('#', '');
-    if (/^[0-9A-Fa-f]{6}$/.test(clean)) {
-        const hex = '#' + clean.toUpperCase();
-        const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-        if (nativePicker) nativePicker.value = hex;
-        aplicarCorVip(prefix, hex);
-    }
-}
-
-function setPresetColorVip(prefix, hex) {
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = hex;
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = hex.replace('#', '').toUpperCase();
-    aplicarCorVip(prefix, hex);
-}
-
-function trocarCoresGradienteVip(prefix, e) {
-    if (e) e.stopPropagation();
-    const c1Input = document.getElementById(`${prefix}-cor1`);
-    const c2Input = document.getElementById(`${prefix}-cor2`);
-    if (!c1Input || !c2Input) return;
-
-    const temp = c1Input.value;
-    c1Input.value = c2Input.value;
-    c2Input.value = temp;
-
-    const sw1 = document.getElementById(`${prefix}-preview-swatch-cor1`);
-    const sw2 = document.getElementById(`${prefix}-preview-swatch-cor2`);
-    if (sw1) sw1.style.backgroundColor = c1Input.value;
-    if (sw2) sw2.style.backgroundColor = c2Input.value;
-
-    const slot = activeColorSlots[prefix] || 'cor1';
-    const currentVal = document.getElementById(`${prefix}-${slot}`)?.value || '#ffffff';
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = currentVal;
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = currentVal.replace('#', '').toUpperCase();
-
-    atualizarMiniGradienteVip(prefix);
-    atualizarPreviewTagVip(prefix);
-}
-
-function resetarCoresPadraoVip(prefix) {
-    const c1Input = document.getElementById(`${prefix}-cor1`);
-    const c2Input = document.getElementById(`${prefix}-cor2`);
-    if (c1Input) c1Input.value = '#ffffff';
-    if (c2Input) c2Input.value = '#ffffff';
-
-    const sw1 = document.getElementById(`${prefix}-preview-swatch-cor1`);
-    const sw2 = document.getElementById(`${prefix}-preview-swatch-cor2`);
-    if (sw1) sw1.style.backgroundColor = '#ffffff';
-    if (sw2) sw2.style.backgroundColor = '#ffffff';
-
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = '#ffffff';
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = 'FFFFFF';
-
-    atualizarMiniGradienteVip(prefix);
-    atualizarPreviewTagVip(prefix);
-}
-
-function limparCorStringVip(prefix) {
-    const input = document.getElementById(`${prefix}-cor_string`);
-    if (input) {
-        input.value = '';
-        atualizarPreviewTagVip(prefix);
-        input.focus();
-    }
-}
-
-function preencherExemploStringVip(prefix) {
-    const input = document.getElementById(`${prefix}-cor_string`);
-    if (input) {
-        input.value = '#FFE082&lC&#FFD76B&lO&#FFCE54&lM&#FFC53D&lA&#FFBC26&lN&#FFB30F&lD&#FFAA00&lA&#FFA000&lN&#FF9700&lT&#FF8E00&lE&#FF8E00';
-        atualizarPreviewTagVip(prefix);
-    }
-}
-
-document.addEventListener('click', (e) => {
-    if (!e.target.closest('.scratch-gradient-wrapper')) {
-        fecharSeletorCorVip('criar-vip');
-        fecharSeletorCorVip('edit-vip');
-    }
-});
 
 document.addEventListener('DOMContentLoaded', function() {
     const servidoresMap = <?php echo json_encode($servidoresMap, JSON_UNESCAPED_UNICODE); ?>;
@@ -1319,16 +996,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalCriar = modalCriarEl ? bootstrap.Modal.getOrCreateInstance(modalCriarEl) : null;
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
     // Inicializa preview do modal de criação
-    atualizarMiniGradienteVip('criar-vip');
-    atualizarPreviewTagVip('criar-vip');
+    McStyleEditor.atualizarMiniGradiente('criar-vip');
+    McStyleEditor.atualizarPreview('criar-vip');
 
     function addVantagemVipRow(containerId, valor = '') {
         const container = document.getElementById(containerId);
@@ -1379,25 +1049,13 @@ document.addEventListener('DOMContentLoaded', function() {
         btnAddEdit.addEventListener('click', () => addVantagemVipRow('container-vantagens-edit-vip'));
     }
 
-    function atualizarContadores() {
-        const ativas = document.querySelectorAll('#lista-vips-ativos tr[data-id]').length;
-        const inativas = document.querySelectorAll('#lista-vips-inativos tr[data-id]').length;
-        const total = ativas + inativas;
-
-        const totalEl = document.querySelector('[data-item-counter]');
-        if (totalEl) totalEl.textContent = total + ' ' + (total === 1 ? 'pacote' : 'pacotes');
-
-        const totalAtivosSummary = document.querySelector('[data-item-counter-ativos-summary]');
-        if (totalAtivosSummary) totalAtivosSummary.textContent = ativas + ' ' + (ativas === 1 ? 'ativo' : 'ativos');
-
-        const totalInativosSummary = document.querySelector('[data-item-counter-inativos-summary]');
-        if (totalInativosSummary) totalInativosSummary.textContent = inativas + ' ' + (inativas === 1 ? 'inativo' : 'inativos');
-
-        const totalAtivosHeader = document.querySelector('[data-item-counter-ativos]');
-        if (totalAtivosHeader) totalAtivosHeader.textContent = ativas + ' ' + (ativas === 1 ? 'pacote' : 'pacotes');
-
-        const totalInativosHeader = document.querySelector('[data-item-counter-inativos]');
-        if (totalInativosHeader) totalInativosHeader.textContent = inativas + ' ' + (inativas === 1 ? 'pacote' : 'pacotes');
+    function atualizarContadoresVips() {
+        AdminUtils.atualizarContadores({
+            activeSelector: '#lista-vips-ativos tr[data-id]',
+            inactiveSelector: '#lista-vips-inativos tr[data-id]',
+            singular: 'pacote',
+            plural: 'pacotes',
+        });
     }
 
     function abrirModalEditarVip(row) {
@@ -1427,9 +1085,9 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('edit-vip-preview-swatch-cor2').style.backgroundColor = cor2;
         document.getElementById('edit-vip-cor_string').value = corString;
 
-        definirModoCorVip('edit-vip', corTipo);
-        atualizarMiniGradienteVip('edit-vip');
-        atualizarPreviewTagVip('edit-vip');
+        McStyleEditor.definirModo('edit-vip', corTipo);
+        McStyleEditor.atualizarMiniGradiente('edit-vip');
+        McStyleEditor.atualizarPreview('edit-vip');
 
         // Vantagens
         const containerV = document.getElementById('container-vantagens-edit-vip');
@@ -1575,8 +1233,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (bsModalCriar) bsModalCriar.hide();
                 formCriar.reset();
-                resetarCoresPadraoVip('criar-vip');
-                definirModoCorVip('criar-vip', 'colorwheel');
+                McStyleEditor.resetarCores('criar-vip');
+                McStyleEditor.definirModo('criar-vip', 'colorwheel');
                 const cCriar = document.getElementById('container-vantagens-criar-vip');
                 if (cCriar) {
                     cCriar.innerHTML = '';
@@ -1595,7 +1253,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => novaLinha.classList.remove('table-row-highlight'), 1000);
                 }
 
-                atualizarContadores();
+                atualizarContadoresVips();
                 AdminToast.success(res.mensagem || 'Pacote VIP cadastrado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao cadastrar VIP.');
@@ -1649,7 +1307,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
-                atualizarContadores();
+                atualizarContadoresVips();
                 AdminToast.success(res.mensagem || 'Pacote VIP atualizado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao atualizar VIP.');
@@ -1662,17 +1320,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de deep link ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`vip-row-${editId}`);
-        if (row) {
-            abrirModalEditarVip(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'vip-row-',
+        onEdit: abrirModalEditarVip,
+    });
 });
 </script>
 

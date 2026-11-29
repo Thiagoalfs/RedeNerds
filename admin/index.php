@@ -1,39 +1,11 @@
 <?php
 
-session_set_cookie_params([
-    'lifetime' => 0,
-    'path' => '/',
-    'domain' => '',
-    'secure' => (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'),
-    'httponly' => true,
-    'samesite' => 'Lax',
-]);
-session_start();
-
-// Token CSRF do formulário de login
-if (empty($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-
-$configPaths = [
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-if (!$configPath) {
-    die("Erro: Arquivo config.php não encontrado.");
-}
-require_once $configPath;
+require_once __DIR__ . "/../api/bootstrap.php";
 require_once __DIR__ . "/includes/permissoes.php";
 require_once __DIR__ . "/includes/logger.php";
+require_once __DIR__ . "/includes/email_integration.php";
+
+adminIniciarSessao();
 
 if (isset($_SESSION['usuario_id']) && isset($_SESSION['admin']) && $_SESSION['admin'] == 1 && !empty($_SESSION['cargo_nivel'])) {
     header("Location: " . paginaInicialAdmin($_SESSION['cargo_nivel']));

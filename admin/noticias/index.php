@@ -18,7 +18,6 @@ $totalPaginas = 1;
 $noticias = [];
 $servidoresMap = [];
 $servidoresList = [];
-$nicksEquipe = [];
 $categorias_envio = ['Anúncios', 'Atualizações'];
 $webhooksPorServidor = [];
 
@@ -54,9 +53,6 @@ try {
             }
         } catch (Throwable $eWh) {
             error_log("Aviso webhooks novidades: " . $eWh->getMessage());
-        }
-        if (empty($servidoresList)) {
-            $servidoresList = ['NerdSky', 'Potato Nerds', 'Nerd Dead'];
         }
 
         $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM novidades $whereSql");
@@ -514,17 +510,12 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalCriar = modalCriarEl ? bootstrap.Modal.getOrCreateInstance(modalCriarEl) : null;
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
-    function atualizarContadores() {
-        const total = document.querySelectorAll('#lista-noticias tr[data-id]').length;
-        const totalEl = document.querySelector('[data-item-counter]');
-        if (totalEl) totalEl.textContent = total + ' ' + (total === 1 ? 'novidade' : 'novidades');
+    function atualizarContadoresNoticias() {
+        AdminUtils.atualizarContadores({
+            listSelector: '#lista-noticias tr[data-id]',
+            singular: 'novidade',
+            plural: 'novidades',
+        });
     }
 
     function abrirModalEditarNoticia(row) {
@@ -583,19 +574,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const srvInfo = servidoresMap[srvKey] || null;
         const srvCor = srvInfo ? (srvInfo.themecolor || '#64748b') : '#64748b';
 
-        let dataFormatada = '';
-        if (n.criado_em) {
-            const d = new Date(n.criado_em);
-            if (!isNaN(d.getTime())) {
-                const dia = String(d.getDate()).padStart(2, '0');
-                const mes = String(d.getMonth() + 1).padStart(2, '0');
-                const ano = d.getFullYear();
-                const hora = String(d.getHours()).padStart(2, '0');
-                const min = String(d.getMinutes()).padStart(2, '0');
-                dataFormatada = `${dia}/${mes}/${ano} ${hora}:${min}`;
-            }
-        }
-        tr.dataset.capa = n.capa || '';
+        const dataFormatada = formatarDataBR(n.criado_em);
         tr.dataset.discordMsgId = n.discord_msg_id || '';
         tr.dataset.criadoEm = dataFormatada;
 
@@ -639,25 +618,8 @@ document.addEventListener('DOMContentLoaded', function() {
         return tr;
     }
 
-    function setupCapaPreview(inputId, previewId) {
-        const input = document.getElementById(inputId);
-        const preview = document.getElementById(previewId);
-        const nameEl = document.getElementById(inputId + '-name');
-        if (!input || !preview) return;
-        input.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                if (nameEl) nameEl.textContent = this.files[0].name;
-                const reader = new FileReader();
-                reader.onload = function(ev) {
-                    preview.style.borderStyle = 'solid';
-                    preview.innerHTML = `<img src="${ev.target.result}" class="w-100 h-100" style="object-fit: cover;" alt="Capa">`;
-                };
-                reader.readAsDataURL(this.files[0]);
-            }
-        });
-    }
-    setupCapaPreview('criar-noticia-capa-upload', 'criar-noticia-capa-preview');
-    setupCapaPreview('edit-noticia-capa-upload', 'edit-noticia-capa-preview');
+    AdminUtils.setupImagePreview('criar-noticia-capa-upload', 'criar-noticia-capa-preview', { borderSolid: true, alt: 'Capa' });
+    AdminUtils.setupImagePreview('edit-noticia-capa-upload', 'edit-noticia-capa-preview', { borderSolid: true, alt: 'Capa' });
 
     // SUBMIT: CRIAR NOTÍCIA
     const formCriar = document.getElementById('formCriarNoticia');
@@ -702,7 +664,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => novaLinha.classList.remove('table-row-highlight'), 1000);
                 }
 
-                atualizarContadores();
+                atualizarContadoresNoticias();
                 AdminToast.success(res.mensagem || 'Novidade publicada com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao publicar novidade.');
@@ -753,7 +715,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
-                atualizarContadores();
+                atualizarContadoresNoticias();
                 AdminToast.success(res.mensagem || 'Novidade atualizada com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao atualizar novidade.');
@@ -766,17 +728,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de deep link ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`noticia-row-${editId}`);
-        if (row) {
-            abrirModalEditarNoticia(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'noticia-row-',
+        onEdit: abrirModalEditarNoticia,
+    });
 });
 </script>
 

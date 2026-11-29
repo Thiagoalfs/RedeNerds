@@ -608,19 +608,19 @@ try {
                                 <div id="criar-chave-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
                                         <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
-                                            <div class="scratch-swatch-box" id="criar-chave-swatch-cor1-btn" onclick="abrirSeletorCorChave('criar-chave', 'cor1', event)" title="Cor inicial (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="criar-chave-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('criar-chave', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="criar-chave-preview-swatch-cor1" style="background-color: #FFD700;"></span>
                                             </div>
-                                            <button type="button" class="scratch-swap-btn" onclick="trocarCoresGradienteChave('criar-chave', event)" title="Inverter cores">
+                                            <button type="button" class="scratch-swap-btn" onclick="McStyleEditor.trocarCores('criar-chave', event)" title="Inverter cores">
                                                 <i class="fa-solid fa-arrow-right-arrow-left"></i>
                                             </button>
-                                            <div class="scratch-swatch-box" id="criar-chave-swatch-cor2-btn" onclick="abrirSeletorCorChave('criar-chave', 'cor2', event)" title="Cor final (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="criar-chave-swatch-cor2-btn" onclick="McStyleEditor.abrirSeletor('criar-chave', 'cor2', event)" title="Cor final (clique para escolher)">
                                                 <span class="scratch-swatch" id="criar-chave-preview-swatch-cor2" style="background-color: #FFA500;"></span>
                                             </div>
                                             <div class="flex-grow-1 px-1">
                                                 <div id="criar-chave-scratch-mini-gradient-bar" class="rounded border border-secondary" style="height: 18px; width: 100%; background: linear-gradient(90deg, #FFD700, #FFA500);"></div>
                                             </div>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#FFD700 / #FFA500)" onclick="resetarCoresPadraoChave('criar-chave')" style="width: 28px; height: 28px; flex-shrink: 0;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#FFD700 / #FFA500)" onclick="McStyleEditor.resetarCores('criar-chave')" style="width: 28px; height: 28px; flex-shrink: 0;">
                                                 <i class="fa-solid fa-rotate-left"></i>
                                             </button>
                                         </div>
@@ -632,26 +632,26 @@ try {
                                         <div id="criar-chave-scratch-popover" class="scratch-popover shadow-lg" style="display: none;" onclick="event.stopPropagation()">
                                             <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                                                 <span class="small fw-bold text-dark" id="criar-chave-scratch-popover-title">Selecionar Cor</span>
-                                                <button type="button" class="btn-close btn-sm" onclick="fecharSeletorCorChave('criar-chave')"></button>
+                                                <button type="button" class="btn-close btn-sm" onclick="McStyleEditor.fecharSeletor('criar-chave')"></button>
                                             </div>
                                             <div class="mb-2">
-                                                <input type="color" id="criar-chave-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="onNativeColorChangeChave('criar-chave', this.value)">
+                                                <input type="color" id="criar-chave-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="McStyleEditor.onNativeColorChange('criar-chave', this.value)">
                                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="setPresetColorChave('criar-chave', '#FFD700')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFA500;" title="Laranja" onclick="setPresetColorChave('criar-chave', '#FFA500')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco" onclick="setPresetColorChave('criar-chave', '#ffffff')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="setPresetColorChave('criar-chave', '#9945FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="setPresetColorChave('criar-chave', '#14F195')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="setPresetColorChave('criar-chave', '#00C0FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="setPresetColorChave('criar-chave', '#FF3366')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="setPresetColorChave('criar-chave', '#000000')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="McStyleEditor.setPresetColor('criar-chave', '#FFD700')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFA500;" title="Laranja" onclick="McStyleEditor.setPresetColor('criar-chave', '#FFA500')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco" onclick="McStyleEditor.setPresetColor('criar-chave', '#ffffff')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="McStyleEditor.setPresetColor('criar-chave', '#9945FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="McStyleEditor.setPresetColor('criar-chave', '#14F195')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="McStyleEditor.setPresetColor('criar-chave', '#00C0FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="McStyleEditor.setPresetColor('criar-chave', '#FF3366')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="McStyleEditor.setPresetColor('criar-chave', '#000000')"></button>
                                                 </div>
                                             </div>
                                             <div class="pt-2 border-top">
                                                 <label class="small text-muted mb-1 d-block fw-semibold" style="font-size: 0.72rem;">Código HEX:</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text font-monospace">#</span>
-                                                    <input type="text" id="criar-chave-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFD700" oninput="onHexInputChangeChave('criar-chave', this.value)">
+                                                    <input type="text" id="criar-chave-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFD700" oninput="McStyleEditor.onHexInputChange('criar-chave', this.value)">
                                                 </div>
                                             </div>
                                         </div>
@@ -666,8 +666,8 @@ try {
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="criar-chave-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="atualizarPreviewTagChave('criar-chave')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="limparCorStringChave('criar-chave')" style="border-color: #334155;">
+                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('criar-chave')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('criar-chave')" style="border-color: #334155;">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -677,10 +677,10 @@ try {
                             <!-- 3. SWITCH NA DIREITA -->
                             <div class="flex-shrink-0">
                                 <div class="tag-minimal-switch">
-                                    <button type="button" class="tag-switch-btn active" id="criar-chave-btn-mode-colorwheel" onclick="definirModoCorChave('criar-chave', 'colorwheel')">
+                                    <button type="button" class="tag-switch-btn active" id="criar-chave-btn-mode-colorwheel" onclick="McStyleEditor.definirModo('criar-chave', 'colorwheel')">
                                         Degradê
                                     </button>
-                                    <button type="button" class="tag-switch-btn" id="criar-chave-btn-mode-string" onclick="definirModoCorChave('criar-chave', 'string')">
+                                    <button type="button" class="tag-switch-btn" id="criar-chave-btn-mode-string" onclick="McStyleEditor.definirModo('criar-chave', 'string')">
                                         String
                                     </button>
                                 </div>
@@ -819,19 +819,19 @@ try {
                                 <div id="edit-chave-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
                                         <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
-                                            <div class="scratch-swatch-box" id="edit-chave-swatch-cor1-btn" onclick="abrirSeletorCorChave('edit-chave', 'cor1', event)" title="Cor inicial (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="edit-chave-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('edit-chave', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="edit-chave-preview-swatch-cor1" style="background-color: #FFD700;"></span>
                                             </div>
-                                            <button type="button" class="scratch-swap-btn" onclick="trocarCoresGradienteChave('edit-chave', event)" title="Inverter cores">
+                                            <button type="button" class="scratch-swap-btn" onclick="McStyleEditor.trocarCores('edit-chave', event)" title="Inverter cores">
                                                 <i class="fa-solid fa-arrow-right-arrow-left"></i>
                                             </button>
-                                            <div class="scratch-swatch-box" id="edit-chave-swatch-cor2-btn" onclick="abrirSeletorCorChave('edit-chave', 'cor2', event)" title="Cor final (clique para escolher)">
+                                            <div class="scratch-swatch-box" id="edit-chave-swatch-cor2-btn" onclick="McStyleEditor.abrirSeletor('edit-chave', 'cor2', event)" title="Cor final (clique para escolher)">
                                                 <span class="scratch-swatch" id="edit-chave-preview-swatch-cor2" style="background-color: #FFA500;"></span>
                                             </div>
                                             <div class="flex-grow-1 px-1">
                                                 <div id="edit-chave-scratch-mini-gradient-bar" class="rounded border border-secondary" style="height: 18px; width: 100%; background: linear-gradient(90deg, #FFD700, #FFA500);"></div>
                                             </div>
-                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#FFD700 / #FFA500)" onclick="resetarCoresPadraoChave('edit-chave')" style="width: 28px; height: 28px; flex-shrink: 0;">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm p-1 text-muted d-flex align-items-center justify-content-center" title="Resetar cores para padrão (#FFD700 / #FFA500)" onclick="McStyleEditor.resetarCores('edit-chave')" style="width: 28px; height: 28px; flex-shrink: 0;">
                                                 <i class="fa-solid fa-rotate-left"></i>
                                             </button>
                                         </div>
@@ -843,26 +843,26 @@ try {
                                         <div id="edit-chave-scratch-popover" class="scratch-popover shadow-lg" style="display: none;" onclick="event.stopPropagation()">
                                             <div class="d-flex justify-content-between align-items-center pb-2 mb-2 border-bottom">
                                                 <span class="small fw-bold text-dark" id="edit-chave-scratch-popover-title">Selecionar Cor</span>
-                                                <button type="button" class="btn-close btn-sm" onclick="fecharSeletorCorChave('edit-chave')"></button>
+                                                <button type="button" class="btn-close btn-sm" onclick="McStyleEditor.fecharSeletor('edit-chave')"></button>
                                             </div>
                                             <div class="mb-2">
-                                                <input type="color" id="edit-chave-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="onNativeColorChangeChave('edit-chave', this.value)">
+                                                <input type="color" id="edit-chave-scratch-native-picker" class="form-control form-control-color w-100 mb-2" style="height: 42px; cursor: pointer;" oninput="McStyleEditor.onNativeColorChange('edit-chave', this.value)">
                                                 <div class="d-flex flex-wrap gap-1 mb-2">
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="setPresetColorChave('edit-chave', '#FFD700')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FFA500;" title="Laranja" onclick="setPresetColorChave('edit-chave', '#FFA500')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco" onclick="setPresetColorChave('edit-chave', '#ffffff')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="setPresetColorChave('edit-chave', '#9945FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="setPresetColorChave('edit-chave', '#14F195')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="setPresetColorChave('edit-chave', '#00C0FF')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="setPresetColorChave('edit-chave', '#FF3366')"></button>
-                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="setPresetColorChave('edit-chave', '#000000')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFD700;" title="Dourado" onclick="McStyleEditor.setPresetColor('edit-chave', '#FFD700')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FFA500;" title="Laranja" onclick="McStyleEditor.setPresetColor('edit-chave', '#FFA500')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#ffffff;" title="Branco" onclick="McStyleEditor.setPresetColor('edit-chave', '#ffffff')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#9945FF;" title="Roxo" onclick="McStyleEditor.setPresetColor('edit-chave', '#9945FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#14F195;" title="Verde Esmeralda" onclick="McStyleEditor.setPresetColor('edit-chave', '#14F195')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#00C0FF;" title="Azul Diamante" onclick="McStyleEditor.setPresetColor('edit-chave', '#00C0FF')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#FF3366;" title="Vermelho Ruby" onclick="McStyleEditor.setPresetColor('edit-chave', '#FF3366')"></button>
+                                                    <button type="button" class="scratch-preset-btn" style="background:#000000;" title="Preto" onclick="McStyleEditor.setPresetColor('edit-chave', '#000000')"></button>
                                                 </div>
                                             </div>
                                             <div class="pt-2 border-top">
                                                 <label class="small text-muted mb-1 d-block fw-semibold" style="font-size: 0.72rem;">Código HEX:</label>
                                                 <div class="input-group input-group-sm">
                                                     <span class="input-group-text font-monospace">#</span>
-                                                    <input type="text" id="edit-chave-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFD700" oninput="onHexInputChangeChave('edit-chave', this.value)">
+                                                    <input type="text" id="edit-chave-scratch-hex-input" class="form-control font-monospace" maxlength="7" placeholder="FFD700" oninput="McStyleEditor.onHexInputChange('edit-chave', this.value)">
                                                 </div>
                                             </div>
                                         </div>
@@ -877,8 +877,8 @@ try {
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="edit-chave-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="atualizarPreviewTagChave('edit-chave')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="limparCorStringChave('edit-chave')" style="border-color: #334155;">
+                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('edit-chave')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('edit-chave')" style="border-color: #334155;">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -888,10 +888,10 @@ try {
                             <!-- 3. SWITCH NA DIREITA -->
                             <div class="flex-shrink-0">
                                 <div class="tag-minimal-switch">
-                                    <button type="button" class="tag-switch-btn active" id="edit-chave-btn-mode-colorwheel" onclick="definirModoCorChave('edit-chave', 'colorwheel')">
+                                    <button type="button" class="tag-switch-btn active" id="edit-chave-btn-mode-colorwheel" onclick="McStyleEditor.definirModo('edit-chave', 'colorwheel')">
                                         Degradê
                                     </button>
-                                    <button type="button" class="tag-switch-btn" id="edit-chave-btn-mode-string" onclick="definirModoCorChave('edit-chave', 'string')">
+                                    <button type="button" class="tag-switch-btn" id="edit-chave-btn-mode-string" onclick="McStyleEditor.definirModo('edit-chave', 'string')">
                                         String
                                     </button>
                                 </div>
@@ -939,316 +939,9 @@ try {
     </div>
 </div>
 
+<script src="/admin/js/mc_style_editor.js?v=1"></script>
 <script>
-// Estado de seleção de cor ativo por prefixo
-const activeColorSlots = {
-    'criar-chave': 'cor1',
-    'edit-chave': 'cor1'
-};
-
-function escapeHtml(str) {
-    if (!str) return '';
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
-
-// Parser para tags e títulos no formato Minecraft (hex e formatações)
-function parseMinecraftString(raw) {
-    if (!raw || typeof raw !== 'string') return '';
-    const legacyColors = {
-        '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
-        '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
-        '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
-        'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
-    };
-    let currentColor = '';
-    let isBold = false, isItalic = false, isUnderline = false, isStrikethrough = false;
-    let i = 0;
-    let result = '';
-
-    while (i < raw.length) {
-        // &#RRGGBB
-        if (raw.substr(i, 2) === '&#' && i + 8 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 2, 6))) {
-            currentColor = '#' + raw.substr(i + 2, 6);
-            isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-            i += 8;
-            continue;
-        }
-        // #RRGGBB
-        if (raw[i] === '#' && i + 7 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 1, 6))) {
-            currentColor = '#' + raw.substr(i + 1, 6);
-            isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-            i += 7;
-            continue;
-        }
-        // &x&r&r&g&g&b&b (Bungee Hex)
-        if ((raw[i] === '&' || raw[i] === '§') && (raw[i+1] === 'x' || raw[i+1] === 'X')) {
-            let bungeeHex = '';
-            let k = i + 2;
-            for (let step = 0; step < 6; step++) {
-                if (k + 1 < raw.length && (raw[k] === '&' || raw[k] === '§') && /^[0-9A-Fa-f]$/.test(raw[k+1])) {
-                    bungeeHex += raw[k+1];
-                    k += 2;
-                } else {
-                    break;
-                }
-            }
-            if (bungeeHex.length === 6) {
-                currentColor = '#' + bungeeHex;
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i = k;
-                continue;
-            }
-        }
-        // Formatações e cores padrão Minecraft (&0-&f, &l, &o, &n, &m, &r)
-        if ((raw[i] === '&' || raw[i] === '§') && i + 1 < raw.length) {
-            const code = raw[i + 1].toLowerCase();
-            if (legacyColors[code] !== undefined) {
-                currentColor = legacyColors[code];
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i += 2;
-                continue;
-            } else if (code === 'l') {
-                isBold = true;
-                i += 2;
-                continue;
-            } else if (code === 'o') {
-                isItalic = true;
-                i += 2;
-                continue;
-            } else if (code === 'n') {
-                isUnderline = true;
-                i += 2;
-                continue;
-            } else if (code === 'm') {
-                isStrikethrough = true;
-                i += 2;
-                continue;
-            } else if (code === 'r') {
-                currentColor = '';
-                isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-                i += 2;
-                continue;
-            }
-        }
-
-        const char = raw[i];
-        let style = [];
-        if (currentColor) style.push('color:' + currentColor);
-        if (isBold) style.push('font-weight:800');
-        if (isItalic) style.push('font-style:italic');
-        if (isUnderline && isStrikethrough) {
-            style.push('text-decoration:underline line-through');
-        } else if (isUnderline) {
-            style.push('text-decoration:underline');
-        } else if (isStrikethrough) {
-            style.push('text-decoration:line-through');
-        }
-
-        const safeChar = char === '&' ? '&amp;' : (char === '<' ? '&lt;' : (char === '>' ? '&gt;' : char));
-        if (style.length > 0) {
-            result += `<span style="${style.join(';')}">${safeChar}</span>`;
-        } else {
-            result += safeChar;
-        }
-        i++;
-    }
-    return result;
-}
-
-function atualizarPreviewTagChave(prefix) {
-    const previewEl = document.getElementById(`${prefix}-tag-preview-content`);
-    const modo = document.getElementById(`${prefix}-cor_tipo`)?.value || 'colorwheel';
-    const nomeInput = document.getElementById(`${prefix}-nome`) || document.getElementById(prefix === 'criar-chave' ? 'criar-nome' : 'edit-nome');
-    const nomeChave = (nomeInput?.value || 'PACOTE').trim() || 'PACOTE';
-
-    let previewHtml = '';
-
-    if (modo === 'string') {
-        const str = (document.getElementById(`${prefix}-cor_string`)?.value || '').trim();
-        if (!str) {
-            previewHtml = '<span class="text-muted" style="font-weight: 400; font-size: 0.8rem; font-style: italic;">Sem cor definida</span>';
-        } else {
-            const parsed = parseMinecraftString(str);
-            if (!parsed) {
-                previewHtml = '<span class="text-warning" style="font-size: 0.78rem;">Formato inválido</span>';
-            } else {
-                previewHtml = parsed;
-            }
-        }
-    } else {
-        const c1 = document.getElementById(`${prefix}-cor1`)?.value || '#FFD700';
-        const c2 = document.getElementById(`${prefix}-cor2`)?.value || '#FFA500';
-        const hasCustomGrad = c1 && c2 && (c1.toLowerCase() !== c2.toLowerCase()) && (c1 !== '#ffffff' || c2 !== '#ffffff');
-
-        const titleStyle = hasCustomGrad
-            ? `background: linear-gradient(135deg, ${c1}, ${c2}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-weight: 800;`
-            : `color: ${c1}; font-weight: 800;`;
-
-        previewHtml = `<span style="${titleStyle}">${escapeHtml(nomeChave)}</span>`;
-    }
-
-    if (previewEl) previewEl.innerHTML = previewHtml;
-}
-
-function definirModoCorChave(prefix, modo) {
-    const inputModo = document.getElementById(`${prefix}-cor_tipo`);
-    const panelColorwheel = document.getElementById(`${prefix}-panel-colorwheel`);
-    const panelString = document.getElementById(`${prefix}-panel-string`);
-    const btnColorwheel = document.getElementById(`${prefix}-btn-mode-colorwheel`);
-    const btnString = document.getElementById(`${prefix}-btn-mode-string`);
-    const stringHelper = document.getElementById(`${prefix}-string-helper`);
-
-    if (inputModo) inputModo.value = modo;
-
-    if (modo === 'string') {
-        if (panelColorwheel) panelColorwheel.style.display = 'none';
-        if (panelString) panelString.style.display = 'block';
-        if (btnColorwheel) btnColorwheel.classList.remove('active');
-        if (btnString) btnString.classList.add('active');
-        if (stringHelper) stringHelper.style.display = 'flex';
-        fecharSeletorCorChave(prefix);
-    } else {
-        if (panelColorwheel) panelColorwheel.style.display = 'block';
-        if (panelString) panelString.style.display = 'none';
-        if (btnColorwheel) btnColorwheel.classList.add('active');
-        if (btnString) btnString.classList.remove('active');
-        if (stringHelper) stringHelper.style.display = 'none';
-    }
-
-    atualizarPreviewTagChave(prefix);
-}
-
-function atualizarMiniGradienteChave(prefix) {
-    const c1 = document.getElementById(`${prefix}-cor1`)?.value || '#FFD700';
-    const c2 = document.getElementById(`${prefix}-cor2`)?.value || '#FFA500';
-    const bar = document.getElementById(`${prefix}-scratch-mini-gradient-bar`);
-    if (bar) {
-        bar.style.background = `linear-gradient(90deg, ${c1}, ${c2})`;
-    }
-}
-
-function abrirSeletorCorChave(prefix, slot, event) {
-    if (event) event.stopPropagation();
-    activeColorSlots[prefix] = slot;
-
-    document.getElementById(`${prefix}-swatch-cor1-btn`)?.classList.toggle('active', slot === 'cor1');
-    document.getElementById(`${prefix}-swatch-cor2-btn`)?.classList.toggle('active', slot === 'cor2');
-
-    const inputVal = document.getElementById(`${prefix}-${slot}`)?.value || (slot === 'cor1' ? '#FFD700' : '#FFA500');
-    const title = document.getElementById(`${prefix}-scratch-popover-title`);
-    if (title) title.textContent = slot === 'cor1' ? 'Cor Inicial (Gradiente)' : 'Cor Final (Gradiente)';
-
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = inputVal;
-
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = inputVal.replace('#', '').toUpperCase();
-
-    const popover = document.getElementById(`${prefix}-scratch-popover`);
-    if (popover) popover.style.display = 'block';
-}
-
-function fecharSeletorCorChave(prefix) {
-    const popover = document.getElementById(`${prefix}-scratch-popover`);
-    if (popover) popover.style.display = 'none';
-    document.getElementById(`${prefix}-swatch-cor1-btn`)?.classList.remove('active');
-    document.getElementById(`${prefix}-swatch-cor2-btn`)?.classList.remove('active');
-}
-
-function aplicarCorChave(prefix, hex) {
-    if (!hex.startsWith('#')) hex = '#' + hex;
-    const slot = activeColorSlots[prefix] || 'cor1';
-    const input = document.getElementById(`${prefix}-${slot}`);
-    if (input) {
-        input.value = hex;
-    }
-
-    const swatch = document.getElementById(`${prefix}-preview-swatch-${slot}`);
-    if (swatch) swatch.style.backgroundColor = hex;
-
-    atualizarMiniGradienteChave(prefix);
-    atualizarPreviewTagChave(prefix);
-}
-
-function onNativeColorChangeChave(prefix, hex) {
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = hex.replace('#', '').toUpperCase();
-    aplicarCorChave(prefix, hex);
-}
-
-function onHexInputChangeChave(prefix, val) {
-    const clean = val.trim().replace('#', '');
-    if (/^[0-9A-Fa-f]{6}$/.test(clean)) {
-        const hex = '#' + clean.toUpperCase();
-        const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-        if (nativePicker) nativePicker.value = hex;
-        aplicarCorChave(prefix, hex);
-    }
-}
-
-function setPresetColorChave(prefix, hex) {
-    const nativePicker = document.getElementById(`${prefix}-scratch-native-picker`);
-    if (nativePicker) nativePicker.value = hex;
-    const hexInput = document.getElementById(`${prefix}-scratch-hex-input`);
-    if (hexInput) hexInput.value = hex.replace('#', '').toUpperCase();
-    aplicarCorChave(prefix, hex);
-}
-
-function trocarCoresGradienteChave(prefix, e) {
-    if (e) e.stopPropagation();
-    const c1Input = document.getElementById(`${prefix}-cor1`);
-    const c2Input = document.getElementById(`${prefix}-cor2`);
-    if (!c1Input || !c2Input) return;
-
-    const temp = c1Input.value;
-    c1Input.value = c2Input.value;
-    c2Input.value = temp;
-
-    const sw1 = document.getElementById(`${prefix}-preview-swatch-cor1`);
-    const sw2 = document.getElementById(`${prefix}-preview-swatch-cor2`);
-    if (sw1) sw1.style.backgroundColor = c1Input.value;
-    if (sw2) sw2.style.backgroundColor = c2Input.value;
-
-    atualizarMiniGradienteChave(prefix);
-    atualizarPreviewTagChave(prefix);
-}
-
-function resetarCoresPadraoChave(prefix) {
-    const def1 = '#FFD700';
-    const def2 = '#FFA500';
-    const c1Input = document.getElementById(`${prefix}-cor1`);
-    const c2Input = document.getElementById(`${prefix}-cor2`);
-    if (c1Input) c1Input.value = def1;
-    if (c2Input) c2Input.value = def2;
-
-    const sw1 = document.getElementById(`${prefix}-preview-swatch-cor1`);
-    const sw2 = document.getElementById(`${prefix}-preview-swatch-cor2`);
-    if (sw1) sw1.style.backgroundColor = def1;
-    if (sw2) sw2.style.backgroundColor = def2;
-
-    fecharSeletorCorChave(prefix);
-    atualizarMiniGradienteChave(prefix);
-    atualizarPreviewTagChave(prefix);
-}
-
-function limparCorStringChave(prefix) {
-    const input = document.getElementById(`${prefix}-cor_string`);
-    if (input) {
-        input.value = '';
-        input.focus();
-    }
-    atualizarPreviewTagChave(prefix);
-}
-
-function preencherExemploStringChave(prefix) {
-    const input = document.getElementById(`${prefix}-cor_string`);
-    if (input) {
-        input.value = '&#FFD700&lChave &#FFA500&lMítica';
-    }
-    atualizarPreviewTagChave(prefix);
-}
+McStyleEditor.registerPrefixes(['criar-chave', 'edit-chave']);
 
 document.addEventListener('DOMContentLoaded', function() {
     const servidoresMap = <?php echo json_encode($servidoresMap, JSON_UNESCAPED_UNICODE); ?>;
@@ -1259,44 +952,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
     // Inicialização do preview de criação
-    atualizarMiniGradienteChave('criar-chave');
-    atualizarPreviewTagChave('criar-chave');
+    McStyleEditor.atualizarMiniGradiente('criar-chave');
+    McStyleEditor.atualizarPreview('criar-chave');
 
     // Atualiza preview em tempo real ao alterar o nome
-    document.getElementById('criar-nome')?.addEventListener('input', () => atualizarPreviewTagChave('criar-chave'));
-    document.getElementById('edit-nome')?.addEventListener('input', () => atualizarPreviewTagChave('edit-chave'));
-
-    // Fechar popover ao clicar fora
-    document.addEventListener('click', function(e) {
-        if (!e.target.closest('.scratch-gradient-wrapper')) {
-            fecharSeletorCorChave('criar-chave');
-            fecharSeletorCorChave('edit-chave');
-        }
-    });
+    document.getElementById('criar-nome')?.addEventListener('input', () => McStyleEditor.atualizarPreview('criar-chave'));
+    document.getElementById('edit-nome')?.addEventListener('input', () => McStyleEditor.atualizarPreview('edit-chave'));
 
     // Image previews
-    function setupImagePreview(inputId, imgId) {
-        const input = document.getElementById(inputId);
-        const img = document.getElementById(imgId);
-        const nameEl = document.getElementById(inputId + '-name');
-        if (input && img) {
-            input.addEventListener('change', function() {
-                if (this.files && this.files[0]) {
-                    if (nameEl) nameEl.textContent = this.files[0].name;
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        img.src = e.target.result;
-                        img.style.opacity = '1';
-                    };
-                    reader.readAsDataURL(this.files[0]);
-                } else if (nameEl) {
-                    nameEl.textContent = 'Nenhum arquivo selecionado';
-                }
-            });
-        }
-    }
-    setupImagePreview('criar-imagem-upload', 'criar-preview-img');
-    setupImagePreview('edit-imagem-upload', 'edit-preview-img');
+    AdminUtils.setupImagePreview('criar-imagem-upload', 'criar-preview-img', { mode: 'img', opacity: '1', emptyName: 'Nenhum arquivo selecionado' });
+    AdminUtils.setupImagePreview('edit-imagem-upload', 'edit-preview-img', { mode: 'img', opacity: '1', emptyName: 'Nenhum arquivo selecionado' });
 
     const removerImgChk = document.getElementById('edit-remover-imagem');
     if (removerImgChk) {
@@ -1349,25 +1014,13 @@ document.addEventListener('DOMContentLoaded', function() {
         btnAddEdit.addEventListener('click', () => addVantagemRow('container-vantagens-edit'));
     }
 
-    function atualizarContadores() {
-        const ativas = document.querySelectorAll('#lista-chaves-ativas tr[data-id]').length;
-        const inativas = document.querySelectorAll('#lista-chaves-inativas tr[data-id]').length;
-        const total = ativas + inativas;
-
-        const totalEl = document.querySelector('[data-item-counter]');
-        if (totalEl) totalEl.textContent = total + ' ' + (total === 1 ? 'pacote' : 'pacotes');
-
-        const totalAtivosSummary = document.querySelector('[data-item-counter-ativos-summary]');
-        if (totalAtivosSummary) totalAtivosSummary.textContent = ativas + ' ' + (ativas === 1 ? 'ativo' : 'ativos');
-
-        const totalInativosSummary = document.querySelector('[data-item-counter-inativos-summary]');
-        if (totalInativosSummary) totalInativosSummary.textContent = inativas + ' ' + (inativas === 1 ? 'inativo' : 'inativos');
-
-        const totalAtivosHeader = document.querySelector('[data-item-counter-ativos]');
-        if (totalAtivosHeader) totalAtivosHeader.textContent = ativas + ' ' + (ativas === 1 ? 'pacote' : 'pacotes');
-
-        const totalInativosHeader = document.querySelector('[data-item-counter-inativos]');
-        if (totalInativosHeader) totalInativosHeader.textContent = inativas + ' ' + (inativas === 1 ? 'pacote' : 'pacotes');
+    function atualizarContadoresChaves() {
+        AdminUtils.atualizarContadores({
+            activeSelector: '#lista-chaves-ativas tr[data-id]',
+            inactiveSelector: '#lista-chaves-inativas tr[data-id]',
+            singular: 'pacote',
+            plural: 'pacotes',
+        });
     }
 
     function abrirModalEditarChave(row) {
@@ -1395,9 +1048,9 @@ document.addEventListener('DOMContentLoaded', function() {
         if (sw2) sw2.style.backgroundColor = cor2;
         document.getElementById('edit-chave-cor_string').value = corString;
 
-        definirModoCorChave('edit-chave', corTipo);
-        atualizarMiniGradienteChave('edit-chave');
-        atualizarPreviewTagChave('edit-chave');
+        McStyleEditor.definirModo('edit-chave', corTipo);
+        McStyleEditor.atualizarMiniGradiente('edit-chave');
+        McStyleEditor.atualizarPreview('edit-chave');
 
         document.getElementById('edit-destaque').checked = (d.destaque === '1');
         document.getElementById('edit-ativo').checked = (d.ativo === '1');
@@ -1563,9 +1216,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (bsModalCriar) bsModalCriar.hide();
                 formCriar.reset();
-                resetarCoresPadraoChave('criar-chave');
-                definirModoCorChave('criar-chave', 'colorwheel');
-                atualizarPreviewTagChave('criar-chave');
+                McStyleEditor.resetarCores('criar-chave');
+                McStyleEditor.definirModo('criar-chave', 'colorwheel');
+                McStyleEditor.atualizarPreview('criar-chave');
                 document.getElementById('criar-preview-img').src = '/assets/images/logo.webp';
                 document.getElementById('criar-preview-img').style.opacity = '0.35';
                 const criarImgNameEl = document.getElementById('criar-imagem-upload-name');
@@ -1583,7 +1236,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => novaLinha.classList.remove('table-row-highlight'), 1000);
                 }
 
-                atualizarContadores();
+                atualizarContadoresChaves();
                 AdminToast.success(res.mensagem || 'Pacote cadastrado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao cadastrar pacote.');
@@ -1637,7 +1290,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
-                atualizarContadores();
+                atualizarContadoresChaves();
                 AdminToast.success(res.mensagem || 'Pacote atualizado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao atualizar pacote.');
@@ -1650,17 +1303,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de deep link ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`chave-row-${editId}`);
-        if (row) {
-            abrirModalEditarChave(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'chave-row-',
+        onEdit: abrirModalEditarChave,
+    });
 });
 </script>
 

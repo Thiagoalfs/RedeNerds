@@ -1,42 +1,31 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: /admin/wiki/categorias.php");
-    exit;
+$redirect = '/admin/wiki/categorias.php';
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    adminResponderErro("Método não permitido.", 405, $redirect);
 }
-
-// CSRF
-$tokenRecebido = $_POST['csrf_token'] ?? '';
-if (!validarCsrfToken($tokenRecebido)) {
-    header("Location: /admin/wiki/categorias.php?erro=" . urlencode("Token CSRF inválido ou expirado."));
-    exit;
-}
+exigirCSRF();
 
 $id = (int)($_POST['id'] ?? 0);
-$nome = trim($_POST['nome'] ?? '');
-$icone = trim($_POST['icone'] ?? 'fa-solid fa-folder');
+$nome = trim((string)($_POST['nome'] ?? ''));
+$icone = trim((string)($_POST['icone'] ?? 'fa-solid fa-folder')) ?: 'fa-solid fa-folder';
 $ordem = (int)($_POST['ordem'] ?? 0);
 
-if ($id <= 0 || empty($nome)) {
-    header("Location: /admin/wiki/categorias.php?erro=" . urlencode("Dados inválidos para edição."));
-    exit;
-}
-
-if (empty($icone)) {
-    $icone = 'fa-solid fa-folder';
+if ($id <= 0 || $nome === '') {
+    adminResponderErro("Dados inválidos para edição.", 400, $redirect);
 }
 
 try {
-    $versaoHash = trim($_POST['_versao_hash'] ?? '');
+    $versaoHash = trim((string)($_POST['_versao_hash'] ?? ''));
     $pdo->beginTransaction();
-    $catAtual = exigirConcorrenciaEdicao($pdo, 'wiki_categorias', $id, $versaoHash, [], false, '/admin/wiki/categorias.php');
+    $catAtual = exigirConcorrenciaEdicao($pdo, 'wiki_categorias', $id, $versaoHash, [], adminIsAjax(), $redirect);
 
     $servidorId = (int)$catAtual['servidor_id'];
 
     $stmtUpdate = $pdo->prepare("
-        UPDATE wiki_categorias 
-        SET nome = :nome, icone = :icone, ordem = :ordem 
+        UPDATE wiki_categorias
+        SET nome = :nome, icone = :icone, ordem = :ordem
         WHERE id = :id
     ");
     $stmtUpdate->execute([
@@ -48,10 +37,15 @@ try {
     $pdo->commit();
     registrarLogAdmin($pdo, 'editar', 'wiki_categorias', "Editou categoria da wiki '{$nome}' (#{$id})", $id);
 
-    header("Location: /admin/wiki/categorias.php?servidor_id=$servidorId&sucesso=editado");
+    if (adminIsAjax()) {
+        adminResponderJson(["success" => true, "mensagem" => "Categoria atualizada com sucesso."]);
+    }
+    header("Location: {$redirect}?servidor_id={$servidorId}&sucesso=editado");
     exit;
-
 } catch (Exception $e) {
-    header("Location: /admin/wiki/categorias.php?erro=" . urlencode("Erro ao atualizar categoria: " . $e->getMessage()));
-    exit;
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    error_log("Erro ao atualizar categoria da wiki: " . $e->getMessage());
+    adminResponderErro("Erro ao atualizar categoria no banco de dados.", 500, $redirect);
 }

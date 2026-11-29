@@ -10,19 +10,8 @@ echo "======================================================================\n";
 echo "       INICIANDO SUITE DE TESTES: SEGURANÇA E PAGAMENTOS LOJA         \n";
 echo "======================================================================\n\n";
 
-$testFiles = [
-    __DIR__ . "/ip_helper_test.php",
-    __DIR__ . "/localidade_test.php",
-    __DIR__ . "/cupom_idempotencia_test.php",
-    __DIR__ . "/webhook_atomicidade_test.php",
-    __DIR__ . "/sem_token_503_test.php",
-    __DIR__ . "/chaves_loja_test.php",
-    __DIR__ . "/audit_fixes_test.php",
-    __DIR__ . "/concorrencia_test.php",
-    __DIR__ . "/ranking_doadores_test.php",
-    __DIR__ . "/expiracao_pedidos_test.php",
-    __DIR__ . "/presente_checkout_test.php"
-];
+$testFiles = glob(__DIR__ . '/*_test.php') ?: [];
+sort($testFiles, SORT_STRING);
 
 $total = count($testFiles);
 $pass = 0;

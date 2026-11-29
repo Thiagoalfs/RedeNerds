@@ -3,7 +3,6 @@ $paginaAtiva = 'dashboard';
 $tituloPagina = 'Dashboard';
 require_once __DIR__ . "/includes/admin_header.php";
 require_once __DIR__ . "/includes/servidores_admin.php";
-require_once __DIR__ . "/../api/loja/expiracao_helper.php";
 
 // 1. Consulta Métricas & KPIs
 $totalFaturamento = 0.00;
@@ -15,8 +14,6 @@ $pedidosMesAnterior = 0;
 $totalPedidosPendentes = 0;
 $totalCuponsAtivos = 0;
 $totalUsosCupons = 0;
-$totalServidores = 0;
-$totalNoticias = 0;
 $ticketMedioMes = 0.00;
 $ultimosPedidos = [];
 $servidoresMap = [];
@@ -25,7 +22,6 @@ $metodosPagamento = [];
 
 try {
     if (isset($pdo) && $pdo instanceof PDO) {
-        expirarPedidosPendentes($pdo);
         $servidoresMap = carregarServidoresAdmin($pdo)['mapa'];
 
         // Métricas consolidadas de faturamento e vendas com comparação com o mês anterior
@@ -81,10 +77,6 @@ try {
         // Cupons
         $totalCuponsAtivos = (int)$pdo->query("SELECT COUNT(*) FROM cupons WHERE ativo = 1 AND expira_em >= NOW()")->fetchColumn();
         $totalUsosCupons = (int)$pdo->query("SELECT COALESCE(SUM(usos_total), 0) FROM cupons")->fetchColumn();
-
-        // Servidores & Novidades
-        $totalServidores = (int)$pdo->query("SELECT COUNT(*) FROM servidores WHERE enabled = 1")->fetchColumn();
-        $totalNoticias = (int)$pdo->query("SELECT COUNT(*) FROM novidades")->fetchColumn();
 
         // Últimos 8 Pedidos
         $stmtUltimos = $pdo->query("SELECT * FROM pedidos ORDER BY id DESC LIMIT 8");

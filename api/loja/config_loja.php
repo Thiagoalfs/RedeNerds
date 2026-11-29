@@ -7,6 +7,9 @@
 declare(strict_types=1);
 date_default_timezone_set('America/Sao_Paulo');
 
+require_once __DIR__ . '/mp_helper.php';
+require_once __DIR__ . '/expiracao_helper.php';
+
 /**
  * Retorna a URL base oficial do site de forma estrita e segura.
  * Nunca utiliza headers dinâmicos como HTTP_HOST.
@@ -31,12 +34,22 @@ function aplicarCorsLoja(): void {
     if (in_array($origin, $allowedOrigins, true)) {
         header("Access-Control-Allow-Origin: {$origin}");
     } else {
-        // Fallback para o domínio principal
         header("Access-Control-Allow-Origin: https://redenerds.com.br");
     }
 
     header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
     header("Access-Control-Allow-Headers: Content-Type, X-API-Key, Authorization");
+}
+
+/**
+ * Valida se uma string de Access Token do Mercado Pago é utilizável (não vazia e não placeholder).
+ */
+function mercadoPagoTokenValido(?string $token): bool {
+    $t = trim((string)$token);
+    return $t !== ''
+        && stripos($t, 'SEU-ACCESS-TOKEN') === false
+        && stripos($t, 'DEMO_TOKEN') === false
+        && !preg_match('/(APP_USR-xxxx|seu_token|placeholder)/i', $t);
 }
 
 /**
@@ -48,10 +61,7 @@ function obterMercadoPagoAccessToken(): ?string {
         return null;
     }
     $token = trim((string)MERCADO_PAGO_ACCESS_TOKEN);
-    if (empty($token) || strpos($token, 'APP_USR-SEU-ACCESS-TOKEN') !== false || strpos($token, 'DEMO_TOKEN') !== false) {
-        return null;
-    }
-    return $token;
+    return mercadoPagoTokenValido($token) ? $token : null;
 }
 
 /**
@@ -67,12 +77,18 @@ function responder503ServicoIndisponivel(string $logDetalhe): void {
 }
 
 /**
- * Garante automaticamente que a tabela chaves e a tabela pedidos existam,
- * renomeando pedidos_vip para pedidos se necessário, e configurando todas as colunas.
+ * Formata a descrição padrão de item para cobranças no Mercado Pago.
  */
-function garantirSchemaTabelaPedidos(?PDO $pdo): void {
-    // shortcut: schema is fully migrated via migrations/; no runtime DDL on user requests
-    return;
+function formatarDescricaoCheckout(string $tipoProduto, string $itemNome, string $servidor, string $nick, int $quantidade = 1): string {
+    $prefixo = ($tipoProduto === 'chave') ? "{$quantidade}x {$itemNome}" : $itemNome;
+    return "Rede Nerd - {$prefixo} ({$servidor}) - Jogador: {$nick}";
+}
+
+/**
+ * Indica se o identificador de servidor representa entrega global (todos os servidores).
+ */
+function isServidorGlobal(?string $servidor): bool {
+    return in_array(strtolower(trim((string)$servidor)), ['todos', 'global', 'rede', 'todos os servidores'], true);
 }
 
 /**
@@ -88,10 +104,7 @@ function extrairDadosDescricaoPagamento(string $descricao, array $paymentInfo = 
     $itemNome = $metadata['item_nome'] ?? ($metadata['vip_nome'] ?? null);
     $nick = $metadata['nick'] ?? null;
 
-    // Se a metadata não contiver todos os dados, extrai da descrição com suporte a múltiplos formatos
     if (empty($nick) || empty($itemNome)) {
-        // Formato 1: "Rede Nerd - 5x Chave Mítica (Survival) - Jogador: Thiago" ou "... - Player: Thiago"
-        // Formato 2: "Rede Nerd - Chave Mítica - Nick: Thiago (Survival)"
         if (preg_match('/Rede Nerd\s*-\s*(?:(\d+)x\s+)?(.*?)\s*(?:\((.*?)\))?\s*-\s*(?:Jogador|Nick|Player):\s*([a-zA-Z0-9_]+)(?:\s*\((.*?)\))?/i', $descricao, $m)) {
             if (!empty($m[1])) {
                 $quantidade = (int)$m[1];
@@ -141,8 +154,6 @@ function extrairDadosDescricaoPagamento(string $descricao, array $paymentInfo = 
  * @return bool Retorna true SOMENTE se esta execução foi a responsável por inserir a linha (rowCount === 1).
  */
 function autoRecuperarPedidoMercadoPago(PDO $pdo, string $externalRef, mixed $paymentId, array $paymentInfo): bool {
-    garantirSchemaTabelaPedidos($pdo);
-
     $extraidos = extrairDadosDescricaoPagamento((string)($paymentInfo['description'] ?? ''), $paymentInfo);
     $valorPago = (float)($paymentInfo['transaction_amount'] ?? 0);
     $metodoPgto = strtolower((string)($paymentInfo['payment_method_id'] ?? 'pix'));
@@ -190,7 +201,6 @@ function autoRecuperarPedidoMercadoPago(PDO $pdo, string $externalRef, mixed $pa
 
         return ($stmtIns->rowCount() === 1);
     } catch (\Throwable $e) {
-        // Se disparar Duplicate Key (1062) devido a chamada concorrente, retorna false com segurança
         return false;
     }
 }
@@ -198,57 +208,26 @@ function autoRecuperarPedidoMercadoPago(PDO $pdo, string $externalRef, mixed $pa
 /**
  * Cancela ativamente um pagamento pendente na API do Mercado Pago.
  * Essencial para invalidar o QR Code PIX no Banco Central imediatamente após a expiração.
- *
- * @param string|int $mpPaymentId Identificador do pagamento no Mercado Pago
- * @return bool True se o cancelamento foi aceito ou se já estava cancelado
  */
 function cancelarPagamentoMercadoPago(string|int $mpPaymentId): bool {
     $token = obterMercadoPagoAccessToken();
-    if (!$token || empty($mpPaymentId)) {
-        return false;
-    }
-
     $idLimpo = trim((string)$mpPaymentId);
-    if (!preg_match('/^[0-9]+$/', $idLimpo)) {
+    if (!$token || !preg_match('/^[0-9]+$/', $idLimpo)) {
         return false;
     }
 
-    $url = "https://api.mercadopago.com/v1/payments/" . urlencode($idLimpo);
-    $payloadJson = json_encode(['status' => 'cancelled']);
-
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_CUSTOMREQUEST => 'PUT',
-        CURLOPT_POSTFIELDS => $payloadJson,
-        CURLOPT_HTTPHEADER => [
-            "Authorization: Bearer {$token}",
-            "Content-Type: application/json"
-        ],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_TIMEOUT => 6,
-        CURLOPT_CONNECTTIMEOUT => 3
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-    curl_close($ch);
-
-    if ($curlError) {
-        error_log("[MERCADO PAGO CANCEL] Erro cURL ao cancelar pagamento {$idLimpo}: {$curlError}");
+    $res = mpRequisicao('PUT', '/v1/payments/' . urlencode($idLimpo), $token, ['status' => 'cancelled'], [], 6);
+    if ($res['curl_error'] !== '') {
+        error_log("[MERCADO PAGO CANCEL] Erro cURL ao cancelar pagamento {$idLimpo}: {$res['curl_error']}");
         return false;
     }
 
-    $data = json_decode((string)$response, true);
-    $statusRetornado = strtolower((string)($data['status'] ?? ''));
-
-    $sucesso = ($httpCode >= 200 && $httpCode < 300) || $statusRetornado === 'cancelled';
+    $statusRetornado = strtolower((string)($res['data']['status'] ?? ''));
+    $sucesso = $res['ok'] || $statusRetornado === 'cancelled';
     if ($sucesso) {
         error_log("[MERCADO PAGO CANCEL] Pagamento {$idLimpo} cancelado com sucesso no gateway.");
     } else {
-        error_log("[MERCADO PAGO CANCEL] Resposta {$httpCode} ao cancelar {$idLimpo}: " . json_encode($data));
+        error_log("[MERCADO PAGO CANCEL] Resposta {$res['http_code']} ao cancelar {$idLimpo}: " . json_encode($res['data']));
     }
 
     return $sucesso;
@@ -256,28 +235,36 @@ function cancelarPagamentoMercadoPago(string|int $mpPaymentId): bool {
 
 /**
  * Valida os dados de entrada do checkout, consulta produto/servidor/cupom no banco
- * e calcula o valor final (Zero-Trust) de forma única para PIX, Cartão e Internacional.
- *
- * @return array{ok:bool,status?:int,erro?:string,nick?:string,tipo_conta?:string,servidor?:string,servidor_id?:int,tipo_produto?:string,item_id?:int,item_nome?:string,quantidade?:int,valor_original?:float,desconto_aplicado?:float,valor?:float,cupom_codigo?:?string}
+ * e calcula o valor final (Zero-Trust) de forma única para PIX, Cartão, Internacional e validação de cupom.
  */
-function prepararCheckoutLoja(PDO $pdo, array $data): array {
+function prepararCheckoutLoja(PDO $pdo, array $data, bool $exigirCliente = true): array {
     $nick = trim((string)($data['nick'] ?? ''));
-    $destinatarioRaw = trim((string)($data['destinatario'] ?? ''));
     $destinatario = null;
-    if ($destinatarioRaw !== '') {
-        if (strlen($destinatarioRaw) < 3 || strlen($destinatarioRaw) > 16 || !preg_match('/^[a-zA-Z0-9_]+$/', $destinatarioRaw)) {
-            return ['ok' => false, 'status' => 400, 'erro' => 'Nick do destinatário inválido. Use de 3 a 16 caracteres alfanuméricos ou underline.'];
+    if ($exigirCliente) {
+        $destinatarioRaw = trim((string)($data['destinatario'] ?? ''));
+        if ($destinatarioRaw !== '') {
+            if (strlen($destinatarioRaw) < 3 || strlen($destinatarioRaw) > 16 || !preg_match('/^[a-zA-Z0-9_]+$/', $destinatarioRaw)) {
+                return ['ok' => false, 'status' => 400, 'erro' => 'Nick do destinatário inválido. Use de 3 a 16 caracteres alfanuméricos ou underline.'];
+            }
+            if (strcasecmp($destinatarioRaw, $nick) !== 0) {
+                $destinatario = $destinatarioRaw;
+            }
         }
-        if (strcasecmp($destinatarioRaw, $nick) !== 0) {
-            $destinatario = $destinatarioRaw;
+        if ($nick === '' || strlen($nick) < 3 || strlen($nick) > 16 || !preg_match('/^[a-zA-Z0-9_]+$/', $nick)) {
+            return ['ok' => false, 'status' => 400, 'erro' => 'Nick inválido. Use de 3 a 16 caracteres alfanuméricos ou underline.'];
         }
     }
+
     $tipoConta = strtolower(trim((string)($data['tipo_conta'] ?? 'original')));
     if (!in_array($tipoConta, ['original', 'pirata'], true)) {
         $tipoConta = 'original';
     }
 
     $servidor = trim((string)($data['servidor'] ?? ''));
+    if ($exigirCliente && $servidor === '') {
+        return ['ok' => false, 'status' => 400, 'erro' => 'Selecione o servidor onde deseja receber o produto.'];
+    }
+
     $tipoProduto = strtolower(trim((string)($data['tipo_produto'] ?? 'vip')));
     if (!in_array($tipoProduto, ['vip', 'chave'], true)) {
         $tipoProduto = 'vip';
@@ -292,12 +279,6 @@ function prepararCheckoutLoja(PDO $pdo, array $data): array {
     if ($quantidade > 100) $quantidade = 100;
     if ($tipoProduto === 'vip') $quantidade = 1;
 
-    if ($nick === '' || strlen($nick) < 3 || strlen($nick) > 16 || !preg_match('/^[a-zA-Z0-9_]+$/', $nick)) {
-        return ['ok' => false, 'status' => 400, 'erro' => 'Nick inválido. Use de 3 a 16 caracteres alfanuméricos ou underline.'];
-    }
-    if ($servidor === '') {
-        return ['ok' => false, 'status' => 400, 'erro' => 'Selecione o servidor onde deseja receber o produto.'];
-    }
     if ($itemId <= 0) {
         return ['ok' => false, 'status' => 400, 'erro' => 'Identificador do produto inválido.'];
     }
@@ -311,31 +292,41 @@ function prepararCheckoutLoja(PDO $pdo, array $data): array {
         return ['ok' => false, 'status' => 404, 'erro' => ($tipoProduto === 'chave' ? 'Pacote' : 'Pacote VIP') . ' não encontrado ou inativo.'];
     }
 
-    $valorOriginal = round((float)$itemRow['preco'] * $quantidade, 2);
+    $precoUnitario = (float)$itemRow['preco'];
+    $valorOriginal = round($precoUnitario * $quantidade, 2);
     if ($valorOriginal <= 0) {
         return ['ok' => false, 'status' => 400, 'erro' => 'Valor do produto inválido.'];
     }
 
-    $srvSlug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $servidor));
-    $stmtCheckSrv = $pdo->prepare("SELECT id, servername, nome, enabled FROM servidores WHERE (servername = :srv OR nome = :srvSlug) LIMIT 1");
-    $stmtCheckSrv->execute([':srv' => $servidor, ':srvSlug' => $srvSlug]);
-    $srvRow = $stmtCheckSrv->fetch(PDO::FETCH_ASSOC);
-
-    if (!$srvRow || (isset($srvRow['enabled']) && (int)$srvRow['enabled'] === 0)) {
-        return ['ok' => false, 'status' => 400, 'erro' => 'O servidor selecionado é inválido ou está desabilitado.'];
-    }
-
-    $servidorId = (int)$srvRow['id'];
-    $servidorNome = (string)$srvRow['servername'];
-
+    $servidorId = 0;
+    $servidorNome = '';
     $itemServidorId = (int)($itemRow['servidor_id'] ?? 0);
-    if ($itemServidorId > 0 && $itemServidorId !== $servidorId) {
-        return ['ok' => false, 'status' => 400, 'erro' => "O pacote selecionado não pertence ao servidor {$servidorNome}."];
+
+    if ($servidor !== '') {
+        $srvSlug = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $servidor));
+        $stmtCheckSrv = $pdo->prepare("SELECT id, servername, nome, enabled FROM servidores WHERE (servername = :srv OR nome = :srvSlug) LIMIT 1");
+        $stmtCheckSrv->execute([':srv' => $servidor, ':srvSlug' => $srvSlug]);
+        $srvRow = $stmtCheckSrv->fetch(PDO::FETCH_ASSOC);
+
+        if (!$srvRow || (isset($srvRow['enabled']) && (int)$srvRow['enabled'] === 0)) {
+            return ['ok' => false, 'status' => 400, 'erro' => 'O servidor selecionado é inválido ou está desabilitado.'];
+        }
+
+        $servidorId = (int)$srvRow['id'];
+        $servidorNome = (string)$srvRow['servername'];
+
+        if ($itemServidorId > 0 && $itemServidorId !== $servidorId) {
+            return ['ok' => false, 'status' => 400, 'erro' => "O pacote selecionado não pertence ao servidor {$servidorNome}."];
+        }
+    } elseif ($itemServidorId > 0) {
+        // Quando validar_cupom.php não recebe o servidor, infere pelo servidor próprio do item
+        $servidorId = $itemServidorId;
     }
 
     $valor = $valorOriginal;
     $descontoAplicado = 0.00;
     $cupomCodigo = null;
+    $cupomPorcentagem = 0.0;
     $cupomEnviado = strtoupper(trim((string)($data['cupom'] ?? '')));
 
     if ($cupomEnviado !== '') {
@@ -354,14 +345,15 @@ function prepararCheckoutLoja(PDO $pdo, array $data): array {
             return ['ok' => false, 'status' => 400, 'erro' => "O cupom '{$cupomEnviado}' expirou em " . date('d/m/Y H:i', $expiraTs) . "."];
         }
         $cupomServidorId = (int)($cupomRow['servidor_id'] ?? 0);
-        if ($cupomServidorId > 0 && $cupomServidorId !== $servidorId) {
+        if ($cupomServidorId > 0 && $servidorId > 0 && $cupomServidorId !== $servidorId) {
             $stmtSrvNome = $pdo->prepare("SELECT servername FROM servidores WHERE id = :id LIMIT 1");
             $stmtSrvNome->execute([':id' => $cupomServidorId]);
             $srvNome = $stmtSrvNome->fetchColumn() ?: 'outro servidor';
             return ['ok' => false, 'status' => 400, 'erro' => "O cupom '{$cupomEnviado}' é válido exclusivamente para compras no servidor {$srvNome}."];
         }
 
-        $descontoAplicado = round($valorOriginal * ((float)$cupomRow['porcentagem_desconto'] / 100), 2);
+        $cupomPorcentagem = (float)$cupomRow['porcentagem_desconto'];
+        $descontoAplicado = round($valorOriginal * ($cupomPorcentagem / 100), 2);
         $valor = max(0.01, round($valorOriginal - $descontoAplicado, 2));
         $cupomCodigo = (string)$cupomRow['codigo'];
     }
@@ -377,9 +369,11 @@ function prepararCheckoutLoja(PDO $pdo, array $data): array {
         'item_id' => $itemId,
         'item_nome' => (string)$itemRow['nome'],
         'quantidade' => $quantidade,
+        'preco_unitario' => $precoUnitario,
         'valor_original' => $valorOriginal,
         'desconto_aplicado' => $descontoAplicado,
         'valor' => $valor,
         'cupom_codigo' => $cupomCodigo,
+        'cupom_porcentagem' => $cupomPorcentagem,
     ];
 }

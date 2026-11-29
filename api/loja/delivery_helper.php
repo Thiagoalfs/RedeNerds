@@ -6,46 +6,83 @@
  */
 
 if (!defined('DELIVERY_API_URL') && !defined('DELIVERY_SERVERS')) {
-    $configPaths = [
-        __DIR__ . "/../../../config.php",
-        __DIR__ . "/../../config.php",
-        __DIR__ . "/../config.php",
-        __DIR__ . "/config.php",
-        ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-        ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-    ];
-    foreach ($configPaths as $cp) {
-        if (!empty($cp) && file_exists($cp)) {
-            require_once $cp;
-            break;
-        }
-    }
+    require_once __DIR__ . '/../bootstrap.php';
 }
 
 if (!defined('DELIVERY_SERVERS')) {
     define('DELIVERY_SERVERS', []);
 }
-
 if (!defined('DELIVERY_API_URL')) {
     define('DELIVERY_API_URL', '');
 }
-
 if (!defined('DELIVERY_API_TOKEN')) {
     define('DELIVERY_API_TOKEN', '');
 }
 
+require_once __DIR__ . '/config_loja.php';
+require_once __DIR__ . '/cupom_helper.php';
+require_once __DIR__ . '/discord_loja_helper.php';
+
+if (!function_exists('executarPostEntrega')) {
+function executarPostEntrega(string $url, string $token, array $payload): array {
+    $headers = [
+        'Content-Type: application/json',
+        'Accept: application/json',
+    ];
+    if ($token !== '') {
+        $headers[] = 'Authorization: Bearer ' . $token;
+        $headers[] = 'X-API-Key: ' . $token;
+    }
+
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_TIMEOUT => 12,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_SSL_VERIFYPEER => true,
+        CURLOPT_SSL_VERIFYHOST => 2,
+    ]);
+
+    $response = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlError = curl_error($ch);
+    if (PHP_VERSION_ID < 80500) {
+        @curl_close($ch);
+    }
+
+    return [
+        'success'   => ($httpCode >= 200 && $httpCode < 300),
+        'http_code' => $httpCode,
+        'response'  => $response,
+        'error'     => $curlError ?: null,
+    ];
+}
+}
+
+if (!function_exists('marcarPedidoEntregue')) {
+function marcarPedidoEntregue(PDO $pdo, string $orderId): void {
+    if ($orderId === '') {
+        return;
+    }
+    try {
+        if (is_numeric($orderId)) {
+            $stmt = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE id = :id");
+            $stmt->execute([':id' => (int)$orderId]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE txid = :txid");
+            $stmt->execute([':txid' => $orderId]);
+        }
+    } catch (Exception $e) {
+        error_log("AVISO DELIVERY: Falha ao marcar entregue = 1: " . $e->getMessage());
+    }
+}
+}
 
 /**
  * Envia uma ordem de entrega de produto (VIP / Chave) para a API do servidor Minecraft.
- *
- * Estrutura do payload JSON enviado:
- * {
- *   "server": "slug-do-servidor",
- *   "orderId": "NERD-123456789",
- *   "packageId": "vip-mvp",
- *   "player": "NickDoJogador",
- *   "quantity": 1
- * }
  *
  * @param array|int|string $pedido Dados do pedido (array) ou ID/txid do pedido
  * @param PDO|null $pdo Conexão PDO (opcional)
@@ -57,48 +94,28 @@ function enviarEntregaVip($pedido, $pdo = null) {
         global $pdo;
     }
 
-    // Se foi passado apenas o ID ou TXID, busca os dados completos no banco
     if (!is_array($pedido) && $pdo instanceof PDO) {
         $idOrTxid = trim((string)$pedido);
-        if (is_numeric($idOrTxid)) {
-            $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE id = :id LIMIT 1");
-            $stmt->execute([':id' => (int)$idOrTxid]);
-        } else {
-            $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE txid = :txid LIMIT 1");
-            $stmt->execute([':txid' => $idOrTxid]);
-        }
+        $col = is_numeric($idOrTxid) ? 'id' : 'txid';
+        $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE {$col} = :val LIMIT 1");
+        $stmt->execute([':val' => is_numeric($idOrTxid) ? (int)$idOrTxid : $idOrTxid]);
         $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
     if (empty($pedido) || !is_array($pedido)) {
         error_log("ERRO DELIVERY: Pedido inválido ou não encontrado para entrega.");
-        return [
-            'success' => false,
-            'http_code' => 0,
-            'response' => null,
-            'error' => 'Pedido não encontrado'
-        ];
+        return ['success' => false, 'http_code' => 0, 'response' => null, 'error' => 'Pedido não encontrado'];
     }
 
-    // 1. Order ID (identificador único do pedido, preferencialmente o txid ex: NERD-...)
-    $orderId = '';
-    if (!empty($pedido['txid'])) {
-        $orderId = (string)$pedido['txid'];
-    } elseif (!empty($pedido['orderId'])) {
-        $orderId = (string)$pedido['orderId'];
-    } elseif (!empty($pedido['mp_payment_id'])) {
-        $orderId = (string)$pedido['mp_payment_id'];
-    } elseif (!empty($pedido['id'])) {
-        $orderId = (string)$pedido['id'];
-    }
+    $orderId = (string)($pedido['txid'] ?: ($pedido['orderId'] ?? ($pedido['mp_payment_id'] ?? ($pedido['id'] ?? ''))));
 
-    // 2. Player (Destinatário do presente, se informado; caso contrário, o próprio comprador)
+    // Destinatário do presente, se informado; caso contrário, o próprio comprador
     $destinatario = trim((string)($pedido['destinatario'] ?? ''));
     $player = $destinatario !== ''
         ? $destinatario
         : trim((string)($pedido['nick'] ?? ($pedido['player'] ?? '')));
 
-    // 3. Server Slug (Puxa o slug 'nome' do banco de dados na tabela servidores)
+    // Resolve o slug do servidor na tabela servidores
     $serverSlug = '';
     $servidorId = isset($pedido['servidor_id']) && is_numeric($pedido['servidor_id']) ? (int)$pedido['servidor_id'] : 0;
     $rawServidor = trim((string)($pedido['servidor'] ?? ($pedido['server'] ?? '')));
@@ -113,7 +130,7 @@ function enviarEntregaVip($pedido, $pdo = null) {
                     $serverSlug = (string)$srvRow['nome'];
                 }
             }
-            if (empty($serverSlug) && !empty($rawServidor)) {
+            if ($serverSlug === '' && $rawServidor !== '') {
                 $stmtSrv = $pdo->prepare("SELECT nome FROM servidores WHERE servername = :srv OR nome = :srv LIMIT 1");
                 $stmtSrv->execute([':srv' => $rawServidor]);
                 $srvRow = $stmtSrv->fetch(PDO::FETCH_ASSOC);
@@ -126,55 +143,37 @@ function enviarEntregaVip($pedido, $pdo = null) {
         }
     }
 
-    if (empty($serverSlug)) {
+    if ($serverSlug === '') {
         $serverSlug = strtolower(preg_replace('/[^a-zA-Z0-9_-]/', '', $rawServidor));
     }
 
-    // 4. Package ID & Quantidade
+    // Resolve packageId & quantidade
     $packageId = '';
     $tipoProduto = strtolower(trim((string)($pedido['tipo_produto'] ?? 'vip')));
-    $quantidade = (int)($pedido['quantidade'] ?? 1);
-    if ($quantidade < 1) $quantidade = 1;
+    $quantidade = max(1, (int)($pedido['quantidade'] ?? 1));
 
     $vipId = $pedido['vip_id'] ?? null;
     $chaveId = $pedido['chave_id'] ?? null;
     $itemNome = $pedido['vip_nome'] ?? ($pedido['item_nome'] ?? null);
+    $tabelaPkg = ($tipoProduto === 'chave' || !empty($chaveId)) ? 'chaves' : 'vips';
+    $refIdPkg = ($tabelaPkg === 'chaves') ? $chaveId : $vipId;
 
     if ($pdo instanceof PDO) {
         try {
-            if ($tipoProduto === 'chave' || !empty($chaveId)) {
-                if (!empty($chaveId)) {
-                    $stmtChave = $pdo->prepare("SELECT packageId FROM chaves WHERE id = :id LIMIT 1");
-                    $stmtChave->execute([':id' => (int)$chaveId]);
-                    $chaveRow = $stmtChave->fetch(PDO::FETCH_ASSOC);
-                    if ($chaveRow && !empty($chaveRow['packageId'])) {
-                        $packageId = $chaveRow['packageId'];
-                    }
+            if (!empty($refIdPkg)) {
+                $stmtPkg = $pdo->prepare("SELECT packageId FROM {$tabelaPkg} WHERE id = :id LIMIT 1");
+                $stmtPkg->execute([':id' => (int)$refIdPkg]);
+                $pkgRow = $stmtPkg->fetch(PDO::FETCH_ASSOC);
+                if ($pkgRow && !empty($pkgRow['packageId'])) {
+                    $packageId = (string)$pkgRow['packageId'];
                 }
-                if (empty($packageId) && !empty($itemNome)) {
-                    $stmtChave = $pdo->prepare("SELECT packageId FROM chaves WHERE nome = :nome LIMIT 1");
-                    $stmtChave->execute([':nome' => $itemNome]);
-                    $chaveRow = $stmtChave->fetch(PDO::FETCH_ASSOC);
-                    if ($chaveRow && !empty($chaveRow['packageId'])) {
-                        $packageId = $chaveRow['packageId'];
-                    }
-                }
-            } else {
-                if (!empty($vipId)) {
-                    $stmtVip = $pdo->prepare("SELECT packageId FROM vips WHERE id = :id LIMIT 1");
-                    $stmtVip->execute([':id' => (int)$vipId]);
-                    $vipRow = $stmtVip->fetch(PDO::FETCH_ASSOC);
-                    if ($vipRow && !empty($vipRow['packageId'])) {
-                        $packageId = $vipRow['packageId'];
-                    }
-                }
-                if (empty($packageId) && !empty($itemNome)) {
-                    $stmtVip = $pdo->prepare("SELECT packageId FROM vips WHERE nome = :nome LIMIT 1");
-                    $stmtVip->execute([':nome' => $itemNome]);
-                    $vipRow = $stmtVip->fetch(PDO::FETCH_ASSOC);
-                    if ($vipRow && !empty($vipRow['packageId'])) {
-                        $packageId = $vipRow['packageId'];
-                    }
+            }
+            if ($packageId === '' && !empty($itemNome)) {
+                $stmtPkg = $pdo->prepare("SELECT packageId FROM {$tabelaPkg} WHERE nome = :nome LIMIT 1");
+                $stmtPkg->execute([':nome' => $itemNome]);
+                $pkgRow = $stmtPkg->fetch(PDO::FETCH_ASSOC);
+                if ($pkgRow && !empty($pkgRow['packageId'])) {
+                    $packageId = (string)$pkgRow['packageId'];
                 }
             }
         } catch (Exception $e) {
@@ -182,7 +181,7 @@ function enviarEntregaVip($pedido, $pdo = null) {
         }
     }
 
-    if (empty($packageId)) {
+    if ($packageId === '') {
         $packageId = (string)($pedido['packageId'] ?? ($chaveId ?: ($vipId ?? '')));
     }
 
@@ -195,8 +194,7 @@ function enviarEntregaVip($pedido, $pdo = null) {
             $vipRowCheck = $stmtVipCheck->fetch(PDO::FETCH_ASSOC);
             if ($vipRowCheck) {
                 $vSrvId = !empty($vipRowCheck['servidor_id']) ? (int)$vipRowCheck['servidor_id'] : 0;
-                $vSrvRaw = strtolower(trim((string)($vipRowCheck['servidor'] ?? '')));
-                if ($vSrvId === 0 || in_array($vSrvRaw, ['todos', 'global', 'rede', 'todos os servidores'], true)) {
+                if ($vSrvId === 0 || isServidorGlobal($vipRowCheck['servidor'] ?? '')) {
                     $isMultiservidor = true;
                 }
             }
@@ -204,194 +202,125 @@ function enviarEntregaVip($pedido, $pdo = null) {
             error_log("AVISO DELIVERY: Erro ao checar VIP multiservidor: " . $e->getMessage());
         }
     }
-    if (!$isMultiservidor && ($servidorId === 0 || in_array(strtolower($rawServidor), ['todos', 'global', 'rede', 'todos os servidores'], true))) {
-        if ($tipoProduto === 'vip') {
-            $isMultiservidor = true;
-        }
+    if (!$isMultiservidor && $tipoProduto === 'vip' && ($servidorId === 0 || isServidorGlobal($rawServidor))) {
+        $isMultiservidor = true;
     }
 
-    // Monta o payload JSON exatamente na estrutura requerida pela API
     $payload = [
-        "server"    => (string)$serverSlug,
-        "orderId"   => (string)$orderId,
-        "packageId" => (string)$packageId,
-        "player"    => (string)$player,
-        "quantity"  => (int)$quantidade
+        "server"    => $serverSlug,
+        "orderId"   => $orderId,
+        "packageId" => $packageId,
+        "player"    => $player,
+        "quantity"  => $quantidade,
     ];
 
-    // 5. Se o VIP for Multiservidor, envia um POST para TODOS os endpoints configurados na rede
     if ($isMultiservidor && defined('DELIVERY_SERVERS') && is_array(DELIVERY_SERVERS) && count(DELIVERY_SERVERS) > 0) {
         $respostasMulti = [];
-        $codigosMulti = [];
         $errosMulti = [];
         $algumSucesso = false;
 
         foreach (DELIVERY_SERVERS as $srvKey => $srvConfig) {
             $targetUrl = is_array($srvConfig) ? trim((string)($srvConfig['url'] ?? '')) : '';
             $targetToken = is_array($srvConfig) ? trim((string)($srvConfig['token'] ?? '')) : '';
-
-            if (empty($targetUrl)) continue;
+            if ($targetUrl === '') continue;
 
             $srvPayload = $payload;
             $srvPayload['server'] = (string)$srvKey;
+            $res = executarPostEntrega($targetUrl, $targetToken, $srvPayload);
 
-            $jsonBody = json_encode($srvPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-            $headers = [
-                'Content-Type: application/json',
-                'Accept: application/json'
-            ];
-            if (!empty($targetToken)) {
-                $headers[] = 'Authorization: Bearer ' . $targetToken;
-                $headers[] = 'Authorization: ' . $targetToken;
-                $headers[] = 'token: ' . $targetToken;
-                $headers[] = 'X-Token: ' . $targetToken;
+            $respostasMulti[$srvKey] = $res['response'];
+            if ($res['error']) {
+                $errosMulti[$srvKey] = $res['error'];
             }
 
-            $ch = curl_init($targetUrl);
-            curl_setopt_array($ch, [
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $jsonBody,
-                CURLOPT_HTTPHEADER => $headers,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 12,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_SSL_VERIFYPEER => true,
-                CURLOPT_SSL_VERIFYHOST => 2
-            ]);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            $curlError = curl_error($ch);
-            curl_close($ch);
-
-            $respostasMulti[$srvKey] = $response;
-            $codigosMulti[$srvKey] = $httpCode;
-            if ($curlError) $errosMulti[$srvKey] = $curlError;
-
-            $sucessoThis = ($httpCode >= 200 && $httpCode < 300);
-            if ($sucessoThis) {
+            if ($res['success']) {
                 $algumSucesso = true;
-                error_log("DELIVERY MULTISERVIDOR SUCESSO: Pedido #{$orderId} ativado em '{$srvKey}' para '{$player}' ({$packageId}) - HTTP {$httpCode}");
+                error_log("DELIVERY MULTISERVIDOR SUCESSO: Pedido #{$orderId} ativado em '{$srvKey}' para '{$player}' ({$packageId}) - HTTP {$res['http_code']}");
             } else {
-                error_log("DELIVERY MULTISERVIDOR ERRO: Falha ao ativar em '{$srvKey}' para '{$player}' ({$packageId}): HTTP {$httpCode} - {$curlError} - {$response}");
+                error_log("DELIVERY MULTISERVIDOR ERRO: Falha ao ativar em '{$srvKey}' para '{$player}' ({$packageId}): HTTP {$res['http_code']} - {$res['error']} - {$res['response']}");
             }
         }
 
-        if ($algumSucesso && $pdo instanceof PDO && !empty($orderId)) {
-            try {
-                if (is_numeric($orderId)) {
-                    $upEntregue = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE id = :id");
-                    $upEntregue->execute([':id' => (int)$orderId]);
-                } else {
-                    $upEntregue = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE txid = :txid");
-                    $upEntregue->execute([':txid' => $orderId]);
-                }
-            } catch (Exception $e) {
-                error_log("AVISO DELIVERY: Falha ao marcar entregue = 1: " . $e->getMessage());
-            }
+        if ($algumSucesso && $pdo instanceof PDO) {
+            marcarPedidoEntregue($pdo, $orderId);
         }
 
         return [
-            'success' => $algumSucesso,
+            'success'   => $algumSucesso,
             'http_code' => $algumSucesso ? 200 : 502,
-            'response' => $respostasMulti,
-            'error' => !empty($errosMulti) ? json_encode($errosMulti) : null
+            'response'  => $respostasMulti,
+            'error'     => !empty($errosMulti) ? json_encode($errosMulti) : null,
         ];
     }
 
-    // 5. Determina a URL e o Token específicos para o servidor de destino a partir do config.php
     $deliveryUrl = '';
     $deliveryToken = '';
 
     if (defined('DELIVERY_SERVERS') && is_array(DELIVERY_SERVERS)) {
-        $slugNormalizado = strtolower(preg_replace('/[^a-z0-9_-]/', '', (string)$serverSlug));
-
+        $slugNormalizado = strtolower(preg_replace('/[^a-z0-9_-]/', '', $serverSlug));
         foreach (DELIVERY_SERVERS as $srvKey => $srvConfig) {
             $keyNorm = strtolower(preg_replace('/[^a-z0-9_-]/', '', (string)$srvKey));
-            if ($keyNorm === $slugNormalizado || strcasecmp((string)$srvKey, (string)$serverSlug) === 0) {
-                if (is_array($srvConfig) && !empty($srvConfig['url'])) {
-                    $deliveryUrl = trim((string)$srvConfig['url']);
-                    $deliveryToken = trim((string)($srvConfig['token'] ?? ''));
-                    break;
-                }
+            if (($keyNorm === $slugNormalizado || strcasecmp((string)$srvKey, $serverSlug) === 0)
+                && is_array($srvConfig) && !empty($srvConfig['url'])) {
+                $deliveryUrl = trim((string)$srvConfig['url']);
+                $deliveryToken = trim((string)($srvConfig['token'] ?? ''));
+                break;
             }
         }
     }
 
-    // Se não encontrou endpoint específico no array, utiliza o fallback geral
-    if (empty($deliveryUrl) && defined('DELIVERY_API_URL') && !empty(DELIVERY_API_URL)) {
+    if ($deliveryUrl === '' && defined('DELIVERY_API_URL') && !empty(DELIVERY_API_URL)) {
         $deliveryUrl = trim((string)DELIVERY_API_URL);
         $deliveryToken = defined('DELIVERY_API_TOKEN') ? trim((string)DELIVERY_API_TOKEN) : '';
     }
 
-    if (empty($deliveryUrl)) {
+    if ($deliveryUrl === '') {
         error_log("ERRO DELIVERY: Nenhuma URL de entrega configurada para o servidor '{$serverSlug}' no config.php.");
         return [
-            'success' => false,
+            'success'   => false,
             'http_code' => 0,
-            'response' => null,
-            'error' => "URL de entrega não configurada para o servidor '{$serverSlug}' no config.php"
+            'response'  => null,
+            'error'     => "URL de entrega não configurada para o servidor '{$serverSlug}' no config.php",
         ];
     }
 
-    $headers = [
-        'Content-Type: application/json',
-        'Accept: application/json'
-    ];
+    $res = executarPostEntrega($deliveryUrl, $deliveryToken, $payload);
 
-    if (!empty($deliveryToken)) {
-        $headers[] = 'Authorization: Bearer ' . $deliveryToken;
-        $headers[] = 'Authorization: ' . $deliveryToken;
-        $headers[] = 'token: ' . $deliveryToken;
-        $headers[] = 'X-Token: ' . $deliveryToken;
-    }
-
-    $jsonBody = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-    $ch = curl_init($deliveryUrl);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => $jsonBody,
-        CURLOPT_HTTPHEADER => $headers,
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 12,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_SSL_VERIFYHOST => 2
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $curlError = curl_error($ch);
-
-    $sucesso = ($httpCode >= 200 && $httpCode < 300);
-
-    if ($sucesso) {
-        error_log("DELIVERY SUCESSO: Pedido #{$orderId} enviado para '{$player}' ({$packageId} no servidor '{$serverSlug}') - HTTP {$httpCode}");
-        if ($pdo instanceof PDO && !empty($orderId)) {
-            try {
-                if (is_numeric($orderId)) {
-                    $upEntregue = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE id = :id");
-                    $upEntregue->execute([':id' => (int)$orderId]);
-                } else {
-                    $upEntregue = $pdo->prepare("UPDATE pedidos SET entregue = 1 WHERE txid = :txid");
-                    $upEntregue->execute([':txid' => $orderId]);
-                }
-            } catch (Exception $e) {
-                error_log("AVISO DELIVERY: Falha ao marcar entregue = 1 no banco: " . $e->getMessage());
-            }
+    if ($res['success']) {
+        error_log("DELIVERY SUCESSO: Pedido #{$orderId} enviado para '{$player}' ({$packageId} no servidor '{$serverSlug}') - HTTP {$res['http_code']}");
+        if ($pdo instanceof PDO) {
+            marcarPedidoEntregue($pdo, $orderId);
         }
     } else {
-        error_log("DELIVERY ERRO: Falha ao enviar Pedido #{$orderId} ({$packageId} no servidor '{$serverSlug}'): HTTP {$httpCode} - Erro: {$curlError} - Resposta: {$response}");
+        error_log("DELIVERY ERRO: Falha ao enviar Pedido #{$orderId} ({$packageId} no servidor '{$serverSlug}'): HTTP {$res['http_code']} - Erro: {$res['error']} - Resposta: {$res['response']}");
     }
 
-    return [
-        'success' => $sucesso,
-        'http_code' => $httpCode,
-        'response' => $response,
-        'error' => $curlError ?: null
-    ];
+    return $res;
+}
+}
+
+/**
+ * Executa o pipeline pós-pagamento para um pedido recém-aprovado:
+ * cômputo idempotente de cupom, notificação no Discord e despacho para o servidor.
+ */
+if (!function_exists('finalizarPedidoAprovado')) {
+function finalizarPedidoAprovado(PDO $pdo, array $pedido): void {
+    $txid = trim((string)($pedido['txid'] ?? ''));
+    if ($txid !== '') {
+        registrarUsoCupomSePago($pdo, $txid);
+    }
+
+    try {
+        enviarNotificacaoCompraDiscord($pdo, $pedido);
+    } catch (Throwable $e) {
+        error_log("Erro ao disparar webhook Discord ({$txid}): " . $e->getMessage());
+    }
+
+    try {
+        enviarEntregaVip($pedido, $pdo);
+    } catch (Throwable $e) {
+        error_log("Erro ao disparar entrega VIP ({$txid}): " . $e->getMessage());
+    }
 }
 }
 

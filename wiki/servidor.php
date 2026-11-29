@@ -1,22 +1,5 @@
 <?php
-$configPaths = [
-    __DIR__ . "/config.php",
-    __DIR__ . "/../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../../../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-if ($configPath) {
-    require_once $configPath;
-}
-
+require_once __DIR__ . '/../api/bootstrap.php';
 require_once __DIR__ . "/wiki_helper.php";
 
 $slug = trim($_GET['s'] ?? '');
@@ -185,7 +168,7 @@ window.executarBuscaWiki = function(query) {
     });
 
     if (searchLabel) {
-        searchLabel.innerHTML = `Mostrando resultados para: <strong>"${escapeHtml(query)}"</strong>`;
+        searchLabel.innerHTML = `Mostrando resultados para: <strong>"${RNUtils.escapeHTML(query)}"</strong>`;
     }
     if (searchCount) {
         searchCount.textContent = `${filtrados.length} ${filtrados.length === 1 ? 'tópico' : 'tópicos'}`;
@@ -197,7 +180,7 @@ window.executarBuscaWiki = function(query) {
         resultsContainer.innerHTML = `
             <div class="p-4 text-center text-muted border rounded bg-light">
                 <i class="fa-solid fa-magnifying-glass fs-3 text-muted mb-2 d-block"></i>
-                Nenhum tópico encontrado com o termo "<strong>${escapeHtml(query)}</strong>".
+                Nenhum tópico encontrado com o termo "<strong>${RNUtils.escapeHTML(query)}</strong>".
                 <p class="small text-muted mt-1 mb-0">Tente buscar por outras palavras-chave ou use as categorias ao lado.</p>
             </div>
         `;
@@ -208,17 +191,17 @@ window.executarBuscaWiki = function(query) {
         const url = `artigo.php?s=${encodeURIComponent(window.wikiServidorSlug)}&slug=${encodeURIComponent(art.slug)}`;
         const catBadge = art.categoria_nome ? `
             <span class="badge bg-light text-primary border mb-1" style="font-size: 0.72rem;">
-                <i class="${escapeHtml(art.categoria_icone || 'fa-solid fa-folder')} me-1"></i>${escapeHtml(art.categoria_nome)}
+                <i class="${RNUtils.escapeHTML(art.categoria_icone || 'fa-solid fa-folder')} me-1"></i>${RNUtils.escapeHTML(art.categoria_nome)}
             </span>
         ` : '';
 
-        const resumo = art.resumo ? `<p class="text-muted small mb-0 mt-1">${escapeHtml(art.resumo)}</p>` : '';
+        const resumo = art.resumo ? `<p class="text-muted small mb-0 mt-1">${RNUtils.escapeHTML(art.resumo)}</p>` : '';
 
         return `
             <a href="${url}" class="list-group-item list-group-item-action d-flex align-items-center justify-content-between py-3">
                 <div class="min-w-0 pe-2">
                     ${catBadge}
-                    <h6 class="fw-bold mb-0 text-dark">${escapeHtml(art.titulo)}</h6>
+                    <h6 class="fw-bold mb-0 text-dark">${RNUtils.escapeHTML(art.titulo)}</h6>
                     ${resumo}
                 </div>
                 <span class="text-primary small fw-semibold text-nowrap ms-3">Ler guia <i class="fa-solid fa-arrow-right"></i></span>
@@ -226,16 +209,6 @@ window.executarBuscaWiki = function(query) {
         `;
     }).join('');
 };
-
-function escapeHtml(str) {
-    if (!str) return '';
-    return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-}
 </script>
 
 <?php require_once __DIR__ . "/includes/wiki_footer.php"; ?>

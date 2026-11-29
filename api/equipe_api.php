@@ -14,27 +14,7 @@ header('Access-Control-Allow-Methods: GET');
 require_once __DIR__ . "/rate_limiter.php";
 exigirRateLimit('api_equipe', 60, 60);
 
-$configPaths = [
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    echo json_encode([]);
-    exit;
-}
-
-require_once $configPath;
+require_once __DIR__ . "/bootstrap.php";
 require_once __DIR__ . "/auth_api.php";
 verificarAcessoApi();
 

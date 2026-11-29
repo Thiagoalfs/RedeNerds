@@ -3,6 +3,7 @@ $paginaAtiva = 'pedidos';
 $tituloPagina = 'Pedidos';
 require_once __DIR__ . "/../includes/admin_header.php";
 require_once __DIR__ . "/../../api/loja/expiracao_helper.php";
+require_once __DIR__ . "/filtros_helper.php";
 
 if (!defined('POR_PAGINA')) {
     define('POR_PAGINA', 15);
@@ -36,44 +37,12 @@ try {
             $servidoresMap[$s['id']] = $s;
         }
 
-        if (!empty($filtroStatus)) {
-            $where[] = "status = :status";
-            $params[':status'] = $filtroStatus;
-        }
-
-        if (!empty($filtroMetodo)) {
-            $where[] = "metodo_pagamento = :metodo";
-            $params[':metodo'] = $filtroMetodo;
-        }
-
-        if (!empty($filtroServidor)) {
-            $srvMatch = null;
-            foreach ($servidoresList as $s) {
-                if ((string)$s['id'] === $filtroServidor || strcasecmp($s['servername'], $filtroServidor) === 0 || strcasecmp($s['nome'], $filtroServidor) === 0) {
-                    $srvMatch = $s;
-                    break;
-                }
-            }
-
-            if ($srvMatch) {
-                $where[] = "(servidor_id = :srv_id OR servidor = :srv_name OR servidor = :srv_nome OR servidor LIKE :srv_like)";
-                $params[':srv_id'] = (int)$srvMatch['id'];
-                $params[':srv_name'] = $srvMatch['servername'];
-                $params[':srv_nome'] = $srvMatch['nome'];
-                $params[':srv_like'] = "%{$srvMatch['servername']}%";
-            } else {
-                $where[] = "(servidor_id = :srv_id OR servidor LIKE :srv_like)";
-                $params[':srv_id'] = is_numeric($filtroServidor) ? (int)$filtroServidor : 0;
-                $params[':srv_like'] = "%{$filtroServidor}%";
-            }
-        }
-
-        if (!empty($busca)) {
-            $where[] = "(nick LIKE :busca OR destinatario LIKE :busca OR txid LIKE :busca OR payer_email LIKE :busca OR payer_cpf LIKE :busca OR servidor LIKE :busca OR vip_nome LIKE :busca)";
-            $params[':busca'] = "%{$busca}%";
-        }
-
-        $whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
+        ['whereSql' => $whereSql, 'params' => $params] = pedidosConstruirFiltros($pdo, [
+            'status' => $filtroStatus,
+            'metodo' => $filtroMetodo,
+            'servidor' => $filtroServidor,
+            'busca' => $busca,
+        ], $servidoresList);
 
         $stmtCount = $pdo->prepare("SELECT COUNT(*) FROM pedidos $whereSql");
         $stmtCount->execute($params);

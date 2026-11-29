@@ -40,23 +40,25 @@ class TestSpy {
     }
 }
 
-// Stubs para funções de entrega e notificação
-if (!function_exists('enviarEntregaVip')) {
-    function enviarEntregaVip($pedido, $pdo = null): array {
-        TestSpy::$entregasVip[] = $pedido;
-        return ['success' => true, 'http_code' => 200, 'response' => 'ok', 'error' => null];
+// Stubs para funções de entrega e notificação (podem ser desativados definindo TEST_NO_DELIVERY_STUBS)
+if (!defined('TEST_NO_DELIVERY_STUBS')) {
+    if (!function_exists('enviarEntregaVip')) {
+        function enviarEntregaVip($pedido, $pdo = null): array {
+            TestSpy::$entregasVip[] = $pedido;
+            return ['success' => true, 'http_code' => 200, 'response' => 'ok', 'error' => null];
+        }
     }
-}
 
-if (!function_exists('enviarNotificacaoCompraDiscord')) {
-    function enviarNotificacaoCompraDiscord($nick, $tipoConta, $servidor, $vipNome, $valor, $txid, $cor = '#7DB9DF', $metodo = 'pix', $parcelas = 1, $total = null, $cupom = null, $desconto = 0.0): bool {
-        TestSpy::$discordNotificacoes[] = [
-            'nick' => $nick,
-            'txid' => $txid,
-            'valor' => $valor,
-            'cupom' => $cupom
-        ];
-        return true;
+    if (!function_exists('enviarNotificacaoCompraDiscord')) {
+        function enviarNotificacaoCompraDiscord(PDO $pdo, array $pedido): bool {
+            TestSpy::$discordNotificacoes[] = [
+                'nick' => $pedido['nick'] ?? '',
+                'txid' => $pedido['txid'] ?? '',
+                'valor' => $pedido['valor'] ?? 0,
+                'cupom' => $pedido['cupom_codigo'] ?? ($pedido['cupom'] ?? null)
+            ];
+            return true;
+        }
     }
 }
 
@@ -112,14 +114,11 @@ class MockPDOStatement extends PDOStatement {
 
 class MockPDO extends PDO {
     public array $pedidos = [];
-    public array $pedidos_vip = []; // Alias retrocompatível
     public array $cupons = [];
-    public array $rate_limits_loja = [];
     private bool $inTransaction = false;
     private array $snapshot = [];
 
     public function __construct() {
-        $this->pedidos_vip =& $this->pedidos;
         $this->cupons['PROMO10'] = [
             'id' => 1,
             'codigo' => 'PROMO10',
@@ -135,8 +134,7 @@ class MockPDO extends PDO {
         $this->inTransaction = true;
         $this->snapshot = [
             'pedidos' => $this->pedidos,
-            'cupons' => $this->cupons,
-            'rate_limits_loja' => $this->rate_limits_loja
+            'cupons' => $this->cupons
         ];
         return true;
     }
@@ -150,9 +148,7 @@ class MockPDO extends PDO {
     public function rollBack(): bool {
         if ($this->inTransaction && !empty($this->snapshot)) {
             $this->pedidos = $this->snapshot['pedidos'];
-            $this->pedidos_vip =& $this->pedidos;
             $this->cupons = $this->snapshot['cupons'];
-            $this->rate_limits_loja = $this->snapshot['rate_limits_loja'];
         }
         $this->inTransaction = false;
         $this->snapshot = [];
@@ -181,8 +177,8 @@ class MockPDO extends PDO {
     public function handleQuery(string $sql, array $params): array {
         $normalized = preg_replace('/\s+/', ' ', trim($sql));
 
-        // SELECT ... FROM pedidos / pedidos_vip WHERE txid = ...
-        if (stripos($normalized, 'SELECT') === 0 && (stripos($normalized, 'FROM pedidos') !== false || stripos($normalized, 'FROM pedidos_vip') !== false)) {
+        // SELECT ... FROM pedidos WHERE txid = ...
+        if (stripos($normalized, 'SELECT') === 0 && stripos($normalized, 'FROM pedidos') !== false) {
             if (stripos($normalized, "status = 'pago'") !== false && (stripos($normalized, 'entregue = 0') !== false || stripos($normalized, 'entregue IS NULL') !== false)) {
                 $rows = [];
                 foreach ($this->pedidos as $row) {
@@ -223,8 +219,8 @@ class MockPDO extends PDO {
             return ['rows' => [], 'affected' => 0];
         }
 
-        // INSERT INTO pedidos / pedidos_vip
-        if (stripos($normalized, 'INSERT INTO pedidos') === 0 || stripos($normalized, 'INSERT INTO pedidos_vip') === 0) {
+        // INSERT INTO pedidos
+        if (stripos($normalized, 'INSERT INTO pedidos') === 0) {
             $txid = $params[':txid'] ?? ('NERD-' . uniqid());
             $this->pedidos[$txid] = [
                 'id' => count($this->pedidos) + 1,
@@ -243,8 +239,8 @@ class MockPDO extends PDO {
             return ['rows' => [], 'affected' => 1];
         }
 
-        // UPDATE pedidos / pedidos_vip SET cupom_computado = 1 WHERE txid = :txid AND status = 'pago' AND ...
-        if (stripos($normalized, 'UPDATE pedidos SET cupom_computado = 1') !== false || stripos($normalized, 'UPDATE pedidos_vip SET cupom_computado = 1') !== false) {
+        // UPDATE pedidos SET cupom_computado = 1 WHERE txid = :txid AND status = 'pago' AND ...
+        if (stripos($normalized, 'UPDATE pedidos SET cupom_computado = 1') !== false) {
             $txid = $params[':txid'] ?? '';
             if (!empty($txid) && isset($this->pedidos[$txid])) {
                 if ($this->pedidos[$txid]['status'] === 'pago' && empty($this->pedidos[$txid]['cupom_computado'])) {
@@ -255,8 +251,8 @@ class MockPDO extends PDO {
             return ['rows' => [], 'affected' => 0];
         }
 
-        // UPDATE pedidos / pedidos_vip SET status = 'pago' ... WHERE txid = :txid AND status <> 'pago'
-        if ((stripos($normalized, 'UPDATE pedidos') === 0 || stripos($normalized, 'UPDATE pedidos_vip') === 0) && stripos($normalized, "status = 'pago'") !== false && stripos($normalized, "status <> 'pago'") !== false) {
+        // UPDATE pedidos SET status = 'pago' ... WHERE txid = :txid AND status <> 'pago'
+        if (stripos($normalized, 'UPDATE pedidos') === 0 && stripos($normalized, "status = 'pago'") !== false && stripos($normalized, "status <> 'pago'") !== false) {
             $txid = $params[':txid'] ?? '';
             if (!empty($txid) && isset($this->pedidos[$txid])) {
                 if ($this->pedidos[$txid]['status'] !== 'pago') {
@@ -271,8 +267,8 @@ class MockPDO extends PDO {
             return ['rows' => [], 'affected' => 0];
         }
 
-        // UPDATE pedidos / pedidos_vip SET status = 'pago'
-        if ((stripos($normalized, 'UPDATE pedidos') === 0 || stripos($normalized, 'UPDATE pedidos_vip') === 0) && stripos($normalized, "status = 'pago'") !== false) {
+        // UPDATE pedidos SET status = 'pago'
+        if (stripos($normalized, 'UPDATE pedidos') === 0 && stripos($normalized, "status = 'pago'") !== false) {
             $txid = $params[':txid'] ?? '';
             if (!empty($txid) && isset($this->pedidos[$txid])) {
                 $this->pedidos[$txid]['status'] = 'pago';
@@ -292,8 +288,8 @@ class MockPDO extends PDO {
             return ['rows' => [], 'affected' => 0];
         }
 
-        // UPDATE pedidos / pedidos_vip SET entregue = 1
-        if (stripos($normalized, 'UPDATE pedidos SET entregue = 1') !== false || stripos($normalized, 'UPDATE pedidos_vip SET entregue = 1') !== false) {
+        // UPDATE pedidos SET entregue = 1
+        if (stripos($normalized, 'UPDATE pedidos SET entregue = 1') !== false) {
             $txid = $params[':txid'] ?? '';
             $id = $params[':id'] ?? null;
             foreach ($this->pedidos as &$p) {
@@ -314,7 +310,7 @@ function criarBancoTestes(): PDO {
 }
 
 // Carrega os helpers da aplicação
-require_once __DIR__ . "/../api/loja/ip_helper.php";
+require_once __DIR__ . "/../api/ip_helper.php";
 require_once __DIR__ . "/../api/loja/geo_helper.php";
 require_once __DIR__ . "/../api/loja/cupom_helper.php";
 require_once __DIR__ . "/../api/loja/config_loja.php";

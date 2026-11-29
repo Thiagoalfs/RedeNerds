@@ -4,10 +4,7 @@
  */
 
 if (!function_exists('obterIpRealCliente')) {
-    $ipHelper = __DIR__ . '/../../api/loja/ip_helper.php';
-    if (file_exists($ipHelper)) {
-        require_once $ipHelper;
-    }
+    require_once __DIR__ . '/../../api/ip_helper.php';
 }
 
 if (!function_exists('filtrarDetalhesLog')) {

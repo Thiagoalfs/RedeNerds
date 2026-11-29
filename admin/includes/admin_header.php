@@ -27,6 +27,7 @@ $tituloPagina = $tituloPagina ?? 'Painel Administrativo';
     
     <!-- FOLHA DE ESTILOS CENTRALIZADA -->
     <link rel="stylesheet" href="/admin/admin.css?v=<?php echo file_exists(__DIR__ . '/../admin.css') ? filemtime(__DIR__ . '/../admin.css') : '6'; ?>">
+    <script src="/admin/js/admin_utils.js?v=1"></script>
 
     <!-- SCRIPT DE TEMA (ANTI-FLICKER - PADRÃO DARK) -->
     <script>

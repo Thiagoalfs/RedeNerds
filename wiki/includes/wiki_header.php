@@ -1,22 +1,5 @@
 <?php
-$configPaths = [
-    __DIR__ . "/config.php",
-    __DIR__ . "/../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../../../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-if ($configPath) {
-    require_once $configPath;
-}
-
+require_once __DIR__ . '/../../api/bootstrap.php';
 require_once __DIR__ . "/../wiki_helper.php";
 
 if (session_status() === PHP_SESSION_NONE) {
@@ -109,6 +92,7 @@ $themeColor = $themeColor ?? ($servidorAtual['themecolor'] ?? '#6366f1');
 
     <!-- CSS DA WIKI (Compatível tanto em /wiki/ quanto em root) -->
     <link rel="stylesheet" href="wiki.css?v=6">
+    <script src="/shared/utils.js?v=1"></script>
 </head>
 <body>
     <!-- NAVBAR MINIMALISTA -->

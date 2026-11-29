@@ -7,10 +7,11 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!ip) return;
 
             try {
-                if (navigator.clipboard && window.isSecureContext) {
+                if (window.RNUtils) {
+                    await RNUtils.copyText(ip);
+                } else if (navigator.clipboard && window.isSecureContext) {
                     await navigator.clipboard.writeText(ip);
                 } else {
-                    // Fallback para contextos não-seguros
                     const textarea = document.createElement("textarea");
                     textarea.value = ip;
                     textarea.setAttribute("readonly", "");

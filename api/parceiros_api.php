@@ -16,78 +16,12 @@ header('Access-Control-Allow-Methods: GET');
 require_once __DIR__ . "/rate_limiter.php";
 exigirRateLimit('api_parceiros', 60, 60);
 
-$configPaths = [
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    http_response_code(500);
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
+require_once __DIR__ . "/bootstrap.php";
 require_once __DIR__ . "/auth_api.php";
 verificarAcessoApi();
 
 require_once __DIR__ . "/cache_helper.php";
 verificarEtagCache('parceiros');
-
-$parceirosFallback = [
-    [
-        'id'        => 1,
-        'nome'      => 'Danrique',
-        'foto'      => '/assets/images/danrique.webp',
-        'youtube'   => 'https://www.youtube.com/@Danrique',
-        'tiktok'    => null,
-        'instagram' => null,
-        'twitch'    => null,
-        'kick'      => null,
-        'redes'     => [
-            ['tipo' => 'youtube', 'url' => 'https://www.youtube.com/@Danrique', 'icone' => 'fa-brands fa-youtube', 'classe' => 'yt', 'label' => 'YouTube']
-        ]
-    ],
-    [
-        'id'        => 2,
-        'nome'      => 'Matuzzo',
-        'foto'      => '/assets/images/matuzzo.jpg',
-        'youtube'   => 'https://www.youtube.com/@Matuzzo-MTZ',
-        'tiktok'    => 'https://www.tiktok.com/@matuzzo.mtz',
-        'instagram' => 'https://www.instagram.com/matuzzo.mtz',
-        'twitch'    => null,
-        'kick'      => null,
-        'redes'     => [
-            ['tipo' => 'youtube', 'url' => 'https://www.youtube.com/@Matuzzo-MTZ', 'icone' => 'fa-brands fa-youtube', 'classe' => 'yt', 'label' => 'YouTube'],
-            ['tipo' => 'tiktok', 'url' => 'https://www.tiktok.com/@matuzzo.mtz', 'icone' => 'fa-brands fa-tiktok', 'classe' => 'tiktok', 'label' => 'TikTok'],
-            ['tipo' => 'instagram', 'url' => 'https://www.instagram.com/matuzzo.mtz', 'icone' => 'fa-brands fa-instagram', 'classe' => 'instagram', 'label' => 'Instagram']
-        ]
-    ],
-    [
-        'id'        => 3,
-        'nome'      => 'Xonera Mil Grau',
-        'foto'      => '/assets/images/xonera.png',
-        'youtube'   => 'https://www.youtube.com/@XoneraMilGrau',
-        'tiktok'    => 'https://www.tiktok.com/@xoneramilgrau',
-        'instagram' => null,
-        'twitch'    => null,
-        'kick'      => null,
-        'redes'     => [
-            ['tipo' => 'youtube', 'url' => 'https://www.youtube.com/@XoneraMilGrau', 'icone' => 'fa-brands fa-youtube', 'classe' => 'yt', 'label' => 'YouTube'],
-            ['tipo' => 'tiktok', 'url' => 'https://www.tiktok.com/@xoneramilgrau', 'icone' => 'fa-brands fa-tiktok', 'classe' => 'tiktok', 'label' => 'TikTok']
-        ]
-    ]
-];
 
 $linhas = [];
 
@@ -106,97 +40,54 @@ try {
     $linhas = [];
 }
 
-if (!empty($linhas)) {
-    $parceiros = array_map(function ($p) {
-        $redes = [];
+$validarLink = static function (?string $url): ?string {
+    $url = trim((string)$url);
+    if ($url === '') return null;
+    if (!preg_match('#^https?://#i', $url)) {
+        $url = 'https://' . ltrim($url, '/');
+    }
+    return filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
+};
 
-        $validarLink = function(?string $url): ?string {
-            $url = trim((string)$url);
-            if ($url === '') return null;
-            if (!preg_match('#^https?://#i', $url)) {
-                $url = 'https://' . ltrim($url, '/');
-            }
-            return filter_var($url, FILTER_VALIDATE_URL) ? $url : null;
-        };
+$redesMeta = [
+    'youtube'   => ['icone' => 'fa-brands fa-youtube',   'classe' => 'yt',        'label' => 'YouTube'],
+    'tiktok'    => ['icone' => 'fa-brands fa-tiktok',    'classe' => 'tiktok',    'label' => 'TikTok'],
+    'instagram' => ['icone' => 'fa-brands fa-instagram', 'classe' => 'instagram', 'label' => 'Instagram'],
+    'twitch'    => ['icone' => 'fa-brands fa-twitch',    'classe' => 'twitch',    'label' => 'Twitch'],
+    'kick'      => ['icone' => 'fa-brands fa-kick',      'classe' => 'kick',      'label' => 'Kick'],
+];
 
-        $ytUrl = $validarLink($p['youtube'] ?? null);
-        if ($ytUrl) {
+$parceiros = array_map(function ($p) use ($validarLink, $redesMeta) {
+    $redes = [];
+    $urls = [];
+    foreach ($redesMeta as $campo => $meta) {
+        $url = $validarLink($p[$campo] ?? null);
+        $urls[$campo] = $url;
+        if ($url) {
             $redes[] = [
-                'tipo'   => 'youtube',
-                'url'    => $ytUrl,
-                'icone'  => 'fa-brands fa-youtube',
-                'classe' => 'yt',
-                'label'  => 'YouTube'
+                'tipo'   => $campo,
+                'url'    => $url,
+                'icone'  => $meta['icone'],
+                'classe' => $meta['classe'],
+                'label'  => $meta['label'],
             ];
         }
+    }
 
-        $ttUrl = $validarLink($p['tiktok'] ?? null);
-        if ($ttUrl) {
-            $redes[] = [
-                'tipo'   => 'tiktok',
-                'url'    => $ttUrl,
-                'icone'  => 'fa-brands fa-tiktok',
-                'classe' => 'tiktok',
-                'label'  => 'TikTok'
-            ];
-        }
+    return [
+        'id'        => (int)$p['id'],
+        'nome'      => $p['nome'],
+        'foto'      => !empty($p['foto']) ? $p['foto'] : '/assets/images/logo.webp',
+        'youtube'   => $urls['youtube'],
+        'tiktok'    => $urls['tiktok'],
+        'instagram' => $urls['instagram'],
+        'twitch'    => $urls['twitch'],
+        'kick'      => $urls['kick'],
+        'redes'     => $redes,
+    ];
+}, $linhas);
 
-        $igUrl = $validarLink($p['instagram'] ?? null);
-        if ($igUrl) {
-            $redes[] = [
-                'tipo'   => 'instagram',
-                'url'    => $igUrl,
-                'icone'  => 'fa-brands fa-instagram',
-                'classe' => 'instagram',
-                'label'  => 'Instagram'
-            ];
-        }
-
-        $twUrl = $validarLink($p['twitch'] ?? null);
-        if ($twUrl) {
-            $redes[] = [
-                'tipo'   => 'twitch',
-                'url'    => $twUrl,
-                'icone'  => 'fa-brands fa-twitch',
-                'classe' => 'twitch',
-                'label'  => 'Twitch'
-            ];
-        }
-
-        $kickUrl = $validarLink($p['kick'] ?? null);
-        if ($kickUrl) {
-            $redes[] = [
-                'tipo'   => 'kick',
-                'url'    => $kickUrl,
-                'icone'  => 'fa-brands fa-kick',
-                'classe' => 'kick',
-                'label'  => 'Kick'
-            ];
-        }
-
-        $foto = !empty($p['foto']) ? $p['foto'] : '/assets/images/logo.webp';
-
-        return [
-            'id'        => (int)$p['id'],
-            'nome'      => $p['nome'],
-            'foto'      => $foto,
-            'youtube'   => $ytUrl,
-            'tiktok'    => $ttUrl,
-            'instagram' => $igUrl,
-            'twitch'    => $twUrl,
-            'kick'      => $kickUrl,
-            'redes'     => $redes
-        ];
-    }, $linhas);
-
-    echo json_encode([
-        'success'   => true,
-        'parceiros' => $parceiros,
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    exit;
-}
-
-echo json_encode([
+apiResponderJson([
     'success'   => true,
-    'parceiros' => $parceirosFallback,
-], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    'parceiros' => $parceiros,
+], 200, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

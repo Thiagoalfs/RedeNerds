@@ -1,22 +1,12 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
 
-
 exigirCSRF();
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $id = isset($input['id']) ? (int)$input['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($input['format']) && $input['format'] === 'json');
+$isAjax = adminIsAjax();
+$redirect = '/admin/servidores/';
 
 if ($id > 0 && isset($pdo) && $pdo instanceof PDO) {
     try {
@@ -28,38 +18,20 @@ if ($id > 0 && isset($pdo) && $pdo instanceof PDO) {
             $del = $pdo->prepare("DELETE FROM servidores WHERE id = :id");
             $del->execute([':id' => $id]);
             registrarLogAdmin($pdo, 'deletar', 'servidores', "Deletou servidor '{$srv['servername']}' (#{$id})", $id);
-
-            require_once __DIR__ . "/../../../api/cache_helper.php";
-            invalidarCache('servidores');
-
-            $msg = "Servidor '{$srv['servername']}' deletado com sucesso.";
+            adminInvalidarCache('servidores');
 
             if ($isAjax) {
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => true]);
-                exit;
+                adminResponderJson(["success" => true]);
             }
-
-            header("Location: /admin/servidores/?msg=" . urlencode($msg));
+            header("Location: {$redirect}?msg=" . urlencode("Servidor '{$srv['servername']}' deletado com sucesso."));
             exit;
-        } else {
-            if ($isAjax) {
-                http_response_code(404);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => false, "erro" => "Servidor não encontrado."]);
-                exit;
-            }
         }
+        adminResponderErro("Servidor não encontrado.", 404, $isAjax ? null : $redirect);
     } catch (Exception $e) {
         error_log("Erro ao deletar servidor: " . $e->getMessage());
-        if ($isAjax) {
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["success" => false, "erro" => "Erro ao deletar servidor."]);
-            exit;
-        }
+        adminResponderErro("Erro ao deletar servidor.", 500, $isAjax ? null : $redirect);
     }
 }
 
-header("Location: /admin/servidores/");
+header("Location: {$redirect}");
 exit;

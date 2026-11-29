@@ -1,32 +1,15 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
 
-
 exigirCSRF();
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $id = isset($input['id']) ? (int)$input['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($input['format']) && $input['format'] === 'json');
+$isAjax = adminIsAjax();
+$redirect = '/admin/chaves/';
 
 if ($id <= 0) {
-    if ($isAjax) {
-        http_response_code(400);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "ID inválido."]);
-        exit;
-    }
-    header("Location: /admin/chaves/?erro=" . urlencode("ID de Chave inválido."));
-    exit;
+    adminResponderErro($isAjax ? "ID inválido." : "ID de Chave inválido.", 400, $isAjax ? null : $redirect);
 }
 
 if (isset($pdo) && $pdo instanceof PDO) {
@@ -34,38 +17,29 @@ if (isset($pdo) && $pdo instanceof PDO) {
         $estadoEsperado = isset($input['estado_esperado']) && $input['estado_esperado'] !== '' ? (int)$input['estado_esperado'] : null;
         $res = executarToggleAtomico($pdo, 'chaves', 'ativo', $id, 'nome', $estadoEsperado);
         if (!$res['ok']) {
-            responderErroConcorrencia((int)$res['status'], (string)$res['erro'], $isAjax, '/admin/chaves/');
+            adminResponderErro((string)$res['erro'], (int)$res['status'], $isAjax ? null : $redirect);
         }
         $chave = $res['row'];
         $novoStatus = $res['novo'];
         registrarLogAdmin($pdo, 'toggle', 'chaves', ($novoStatus ? 'Ativou' : 'Desativou') . " chave '{$chave['nome']}' (#{$id})", $id);
-
-        require_once __DIR__ . "/../../../api/cache_helper.php";
-        invalidarCache('chaves');
+        adminInvalidarCache('chaves');
 
         if ($isAjax) {
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode([
+            adminResponderJson([
                 "success" => true,
                 "ativo" => $novoStatus,
                 "_versao_hash" => obterHashAtualRegistro($pdo, 'chaves', $id)
             ]);
-            exit;
         }
 
         $msg = $novoStatus ? "Chave '{$chave['nome']}' ativada com sucesso!" : "Chave '{$chave['nome']}' desativada com sucesso!";
-        header("Location: /admin/chaves/?msg=" . urlencode($msg));
+        header("Location: {$redirect}?msg=" . urlencode($msg));
         exit;
     } catch (Exception $e) {
         error_log("Erro ao alternar status da chave: " . $e->getMessage());
-        if ($isAjax) {
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["success" => false, "erro" => "Erro interno no banco de dados."]);
-            exit;
-        }
+        adminResponderErro("Erro interno no banco de dados.", 500, $isAjax ? null : $redirect);
     }
 }
 
-header("Location: /admin/chaves/");
+header("Location: {$redirect}");
 exit;

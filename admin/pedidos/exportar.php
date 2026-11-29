@@ -10,6 +10,7 @@ if (ob_get_level() === 0) {
 }
 
 require_once __DIR__ . "/../sessao.php";
+require_once __DIR__ . "/filtros_helper.php";
 
 // Rate limit específico da exportação de pedidos (protege contra downloads em massa)
 require_once __DIR__ . "/../../api/rate_limiter.php";
@@ -51,80 +52,22 @@ if (!isset($pdo) || !($pdo instanceof PDO)) {
     exportarPedidosErro("A conexão com o banco de dados não está disponível no momento. Tente novamente em alguns instantes ou contate o suporte.", 500);
 }
 
-$todoPeriodo = !empty($_GET['todo_periodo']) && ($_GET['todo_periodo'] === '1' || $_GET['todo_periodo'] === 'on');
-$dataInicio = trim($_GET['data_inicio'] ?? '');
-$dataFim = trim($_GET['data_fim'] ?? '');
-$filtroServidor = trim($_GET['servidor'] ?? '');
-$apenasAprovados = !empty($_GET['apenas_aprovados']) && ($_GET['apenas_aprovados'] === '1' || $_GET['apenas_aprovados'] === 'on');
-$filtroStatus = trim($_GET['status'] ?? '');
-$filtroMetodo = trim($_GET['metodo'] ?? '');
-$busca = trim($_GET['busca'] ?? '');
-
-$where = [];
-$params = [];
-
-// Filtro de período por data de criação
-if (!$todoPeriodo) {
-    if (!empty($dataInicio) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataInicio)) {
-        $where[] = "criado_em >= :data_inicio";
-        $params[':data_inicio'] = $dataInicio . " 00:00:00";
-    }
-    if (!empty($dataFim) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dataFim)) {
-        $where[] = "criado_em <= :data_fim";
-        $params[':data_fim'] = $dataFim . " 23:59:59";
-    }
+try {
+    ['whereSql' => $whereSql, 'params' => $params] = pedidosConstruirFiltros($pdo, [
+        'todo_periodo' => !empty($_GET['todo_periodo']) && ($_GET['todo_periodo'] === '1' || $_GET['todo_periodo'] === 'on'),
+        'data_inicio' => $_GET['data_inicio'] ?? '',
+        'data_fim' => $_GET['data_fim'] ?? '',
+        'apenas_aprovados' => !empty($_GET['apenas_aprovados']) && ($_GET['apenas_aprovados'] === '1' || $_GET['apenas_aprovados'] === 'on'),
+        'status' => $_GET['status'] ?? '',
+        'metodo' => $_GET['metodo'] ?? '',
+        'servidor' => $_GET['servidor'] ?? '',
+        'busca' => $_GET['busca'] ?? '',
+    ]);
+} catch (Exception $e) {
+    // Falha ao identificar o servidor: NÃO exportar tudo silenciosamente.
+    error_log("Erro ao buscar servidor no exportar: " . $e->getMessage());
+    exportarPedidosErro("Não foi possível aplicar o filtro de servidor selecionado. A exportação foi cancelada para evitar o download de registros fora do filtro. Tente novamente.", 500);
 }
-
-// Filtro por status
-if ($apenasAprovados) {
-    $where[] = "status = 'pago'";
-} elseif (!empty($filtroStatus)) {
-    $where[] = "status = :status";
-    $params[':status'] = $filtroStatus;
-}
-
-// Filtro por método de pagamento
-if (!empty($filtroMetodo)) {
-    $where[] = "metodo_pagamento = :metodo";
-    $params[':metodo'] = $filtroMetodo;
-}
-
-// Filtro por servidor
-if (!empty($filtroServidor)) {
-    try {
-        $stmtSrv = $pdo->prepare("SELECT id, servername, nome FROM servidores WHERE id = :sid OR servername = :sname OR nome = :snome LIMIT 1");
-        $stmtSrv->execute([
-            ':sid' => is_numeric($filtroServidor) ? (int)$filtroServidor : 0,
-            ':sname' => $filtroServidor,
-            ':snome' => $filtroServidor
-        ]);
-        $srvInfo = $stmtSrv->fetch(PDO::FETCH_ASSOC);
-
-        if ($srvInfo) {
-            $where[] = "(servidor_id = :srv_id OR servidor = :srv_name OR servidor = :srv_nome OR servidor LIKE :srv_like)";
-            $params[':srv_id'] = (int)$srvInfo['id'];
-            $params[':srv_name'] = $srvInfo['servername'];
-            $params[':srv_nome'] = $srvInfo['nome'];
-            $params[':srv_like'] = "%{$srvInfo['servername']}%";
-        } else {
-            $where[] = "(servidor_id = :srv_id OR servidor LIKE :srv_like)";
-            $params[':srv_id'] = is_numeric($filtroServidor) ? (int)$filtroServidor : 0;
-            $params[':srv_like'] = "%{$filtroServidor}%";
-        }
-    } catch (Exception $e) {
-        // Falha ao identificar o servidor: NÃO exportar tudo silenciosamente.
-        error_log("Erro ao buscar servidor no exportar: " . $e->getMessage());
-        exportarPedidosErro("Não foi possível aplicar o filtro de servidor selecionado. A exportação foi cancelada para evitar o download de registros fora do filtro. Tente novamente.", 500);
-    }
-}
-
-// Filtro de busca textual
-if (!empty($busca)) {
-    $where[] = "(nick LIKE :busca OR destinatario LIKE :busca OR txid LIKE :busca OR payer_email LIKE :busca OR payer_cpf LIKE :busca OR servidor LIKE :busca OR vip_nome LIKE :busca)";
-    $params[':busca'] = "%{$busca}%";
-}
-
-$whereSql = !empty($where) ? "WHERE " . implode(" AND ", $where) : "";
 
 // Suporte para retorno de contagem assíncrona (estimativa e feedback dinâmico no modal)
 if (!empty($_GET['contar'])) {

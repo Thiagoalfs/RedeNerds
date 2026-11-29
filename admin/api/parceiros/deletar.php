@@ -2,32 +2,15 @@
 require_once __DIR__ . "/../../sessao.php";
 require_once __DIR__ . "/../../parceiros/parceiro_upload.php";
 
-
 exigirCSRF();
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $id = isset($input['id']) ? (int)$input['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($input['format']) && $input['format'] === 'json');
+$isAjax = adminIsAjax();
+$redirect = '/admin/parceiros/';
 
 if ($id <= 0) {
-    if ($isAjax) {
-        http_response_code(400);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "ID inválido."]);
-        exit;
-    }
-    header("Location: /admin/parceiros/?erro=" . urlencode("ID inválido."));
-    exit;
+    adminResponderErro("ID inválido.", 400, $isAjax ? null : $redirect);
 }
 
 if (isset($pdo) && $pdo instanceof PDO) {
@@ -40,41 +23,24 @@ if (isset($pdo) && $pdo instanceof PDO) {
             $del = $pdo->prepare("DELETE FROM parceiros WHERE id = :id");
             $del->execute([':id' => $id]);
             registrarLogAdmin($pdo, 'deletar', 'parceiros', "Deletou parceiro '{$parceiro['nome']}' (#{$id})", $id);
+            adminInvalidarCache('parceiros');
 
-            require_once __DIR__ . "/../../../api/cache_helper.php";
-            invalidarCache('parceiros');
-
-            // Se possuía foto local em /assets/parceiros/, apaga o arquivo físico
             if (!empty($parceiro['foto'])) {
                 apagarFotoParceiroAntigaSeForUpload($parceiro['foto'], '');
             }
 
             if ($isAjax) {
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => true]);
-                exit;
+                adminResponderJson(["success" => true]);
             }
-
-            header("Location: /admin/parceiros/?msg=" . urlencode("Parceiro '{$parceiro['nome']}' excluído com sucesso!"));
+            header("Location: {$redirect}?msg=" . urlencode("Parceiro '{$parceiro['nome']}' excluído com sucesso!"));
             exit;
-        } else {
-            if ($isAjax) {
-                http_response_code(404);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => false, "erro" => "Parceiro não encontrado."]);
-                exit;
-            }
         }
+        adminResponderErro("Parceiro não encontrado.", 404, $isAjax ? null : $redirect);
     } catch (Exception $e) {
         error_log("Erro ao deletar parceiro: " . $e->getMessage());
-        if ($isAjax) {
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["success" => false, "erro" => "Erro interno no banco de dados."]);
-            exit;
-        }
+        adminResponderErro("Erro interno no banco de dados.", 500, $isAjax ? null : $redirect);
     }
 }
 
-header("Location: /admin/parceiros/");
+header("Location: {$redirect}");
 exit;

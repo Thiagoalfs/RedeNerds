@@ -83,69 +83,6 @@
   max-width: 380px;
 }
 
-/* BOX DO IP COM BOTÃO COPIAR */
-.footer-ip-box {
-  background: #0E131E;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  padding: 0.6rem 0.9rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  max-width: 360px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-  user-select: none;
-}
-
-.footer-ip-box:hover {
-  background: #141B2B;
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-.footer-ip-text-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.footer-ip-label {
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #64748B;
-  letter-spacing: 0.5px;
-}
-
-.footer-ip-value {
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: #FFFFFF;
-  letter-spacing: 0.3px;
-  text-transform: uppercase;
-}
-
-.footer-ip-copy-btn {
-  background: transparent;
-  border: none;
-  color: #38BDF8;
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: color 0.15s ease, background-color 0.15s ease;
-}
-
-.footer-ip-copy-btn:hover {
-  color: #FFFFFF;
-  background: rgba(56, 189, 248, 0.15);
-}
-
-.footer-ip-copy-btn.copied {
-  color: #10B981;
-}
-
 /* BOTÕES DE REDES SOCIAIS */
 .footer-social-links {
   display: flex;

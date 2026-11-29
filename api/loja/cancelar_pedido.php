@@ -18,43 +18,13 @@ aplicarCorsLoja();
 require_once __DIR__ . "/../rate_limiter.php";
 exigirRateLimit('loja_cancelar_pedido', 10, 60);
 
-if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+require_once __DIR__ . "/../bootstrap.php";
+apiTratarPreflight();
 
-$configPaths = [
-    __DIR__ . "/../../../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
 require_once __DIR__ . "/../auth_api.php";
 verificarAcessoApi();
 
-// Lê os dados recebidos via JSON, POST ou GET
-$rawInput = file_get_contents('php://input');
-$data = json_decode($rawInput, true);
-if (!is_array($data) || empty($data)) {
-    $data = $_POST;
-}
-
+$data = apiLerInputJson();
 $txid = trim((string)($data['txid'] ?? ($_GET['txid'] ?? '')));
 $statusAlvo = strtolower(trim((string)($data['status'] ?? ($_GET['status'] ?? 'cancelado'))));
 
@@ -62,24 +32,19 @@ if (!in_array($statusAlvo, ['cancelado', 'expirado'], true)) {
     $statusAlvo = 'cancelado';
 }
 
-if (empty($txid)) {
-    http_response_code(400);
-    echo json_encode(["erro" => "txid não informado."], JSON_UNESCAPED_UNICODE);
-    exit;
+if ($txid === '') {
+    apiResponderJson(["erro" => "txid não informado."], 400);
 }
 
 $atualizado = false;
-$mpCancelado = false;
 
 try {
     if (isset($pdo) && $pdo instanceof PDO) {
-        // Busca o pedido para obter o mp_payment_id e garantir que está pendente
         $stmtBusca = $pdo->prepare("SELECT id, status, mp_payment_id FROM pedidos WHERE txid = :txid LIMIT 1");
         $stmtBusca->execute([':txid' => $txid]);
         $ped = $stmtBusca->fetch(PDO::FETCH_ASSOC);
 
         if ($ped && strtolower((string)$ped['status']) === 'pendente') {
-            // 1. Atualiza no banco de dados local
             $stmt = $pdo->prepare("
                 UPDATE pedidos 
                 SET status = :novoStatus
@@ -91,9 +56,8 @@ try {
             ]);
             $atualizado = ($stmt->rowCount() > 0);
 
-            // 2. Se houver mp_payment_id vinculado, cancela ativamente no Mercado Pago para invalidar o QR Code
             if (!empty($ped['mp_payment_id'])) {
-                $mpCancelado = cancelarPagamentoMercadoPago($ped['mp_payment_id']);
+                cancelarPagamentoMercadoPago($ped['mp_payment_id']);
             }
         }
     }
@@ -101,10 +65,10 @@ try {
     error_log("Erro ao cancelar pedido {$txid}: " . $e->getMessage());
 }
 
-echo json_encode([
+apiResponderJson([
     "success" => true,
     "txid" => $txid,
     "status" => $statusAlvo,
     "atualizado" => $atualizado,
     "mensagem" => $atualizado ? "Pedido cancelado com sucesso." : "Pedido não localizado ou já finalizado."
-], JSON_UNESCAPED_UNICODE);
+]);

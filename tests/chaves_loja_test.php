@@ -1,138 +1,110 @@
 <?php
 /**
  * chaves_loja_test.php
- * Testes unitários para o sistema de pacotes de chaves:
- * - Validação zero-trust de quantidade e tipo de produto
- * - Cálculo de preço no backend independente do payload do cliente
- * - Formatação de comandos de entrega RCON com placeholder {QUANTIDADE} / {QTD}
- * - Notificações Discord personalizadas para chaves
+ * Testes comportamentais reais para pacotes de chaves, clamping, preço zero-trust e payload Discord.
  */
 
 declare(strict_types=1);
 
+define('TEST_NO_DELIVERY_STUBS', true);
 require_once __DIR__ . '/test_bootstrap.php';
+require_once __DIR__ . '/../api/loja/discord_loja_helper.php';
 
 echo "--- TESTES: SISTEMA DE PACOTES DE CHAVES E ZERO-TRUST ---\n";
 
-// 1. Teste de Sanitização e Clamping de Quantidade
-function testQuantityClamping(): void {
-    echo "1. Testando clamping e sanitização de quantidade... ";
+$pdoLoja = new PDO('sqlite::memory:');
+$pdoLoja->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+$pdoLoja->exec("CREATE TABLE servidores (id INTEGER PRIMARY KEY, servername TEXT, nome TEXT, themecolor TEXT, enabled INTEGER)");
+$pdoLoja->exec("CREATE TABLE vips (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
+$pdoLoja->exec("CREATE TABLE chaves (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
+$pdoLoja->exec("CREATE TABLE cupons (id INTEGER PRIMARY KEY, codigo TEXT, porcentagem_desconto REAL, servidor_id INTEGER, ativo INTEGER, expira_em TEXT)");
 
-    $sanitize = function(string $tipoProduto, $rawQty): int {
-        $tipo = strtolower(trim($tipoProduto));
-        if (!in_array($tipo, ['vip', 'chave'], true)) $tipo = 'vip';
-        $qty = filter_var($rawQty, FILTER_VALIDATE_INT);
-        if ($qty === false || $qty < 1) $qty = 1;
-        if ($qty > 100) $qty = 100;
-        if ($tipo === 'vip') $qty = 1;
-        return $qty;
-    };
+$pdoLoja->exec("INSERT INTO servidores VALUES (1, 'Rankup', 'rankup', '#F59E0B', 1)");
+$pdoLoja->exec("INSERT INTO vips VALUES (10, 'VIP Ouro', 50.00, 1, 1)");
+$pdoLoja->exec("INSERT INTO chaves VALUES (20, 'Chave Mística', 5.00, 1, 1), (21, 'Chave Lendária', 12.50, 1, 1)");
+$pdoLoja->exec("INSERT INTO cupons VALUES (1, 'CHAVE10', 10, 1, 1, '2099-12-31 23:59:59'), (2, 'CHAVE25', 25, 1, 1, '2099-12-31 23:59:59'), (3, 'FREE100', 100, 1, 1, '2099-12-31 23:59:59')");
 
-    // Para VIP, quantidade DEVE ser sempre 1 independente do input do cliente
-    assert($sanitize('vip', 5) === 1, 'VIP com qtd 5 deve virar 1');
-    assert($sanitize('vip', -10) === 1, 'VIP com qtd negativa deve virar 1');
-    assert($sanitize('vip', '99') === 1, 'VIP com string deve virar 1');
-
-    // Para Chave, clamping entre 1 e 100
-    assert($sanitize('chave', 1) === 1, 'Chave com qtd 1');
-    assert($sanitize('chave', 5) === 5, 'Chave com qtd 5');
-    assert($sanitize('chave', 100) === 100, 'Chave com qtd 100');
-    assert($sanitize('chave', 0) === 1, 'Chave com qtd 0 deve virar 1');
-    assert($sanitize('chave', -5) === 1, 'Chave com qtd negativa deve virar 1');
-    assert($sanitize('chave', 999) === 100, 'Chave com qtd 999 deve ser limitada a 100');
-    assert($sanitize('chave', 'hack') === 1, 'Chave com valor não numérico deve virar 1');
-
-    echo "OK!\n";
+// 1. Clamping e sanitização de quantidade via prepararCheckoutLoja()
+echo "1. Testando clamping e sanitização de quantidade... ";
+foreach ([5, -10, '99'] as $rawQty) {
+    $resVip = prepararCheckoutLoja($pdoLoja, [
+        'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'vip', 'vip_id' => 10, 'quantidade' => $rawQty
+    ]);
+    assert($resVip['ok'] === true && $resVip['quantidade'] === 1, 'VIP deve forçar quantidade=1');
 }
 
-// 2. Teste de Cálculo Seguro de Preço Server-Side
-function testServerSidePriceCalculation(): void {
-    echo "2. Testando cálculo de valor no servidor com cupom... ";
-
-    $calc = function(float $precoUnitarioBanco, int $quantidade, ?float $cupomPct): float {
-        $totalBruto = $precoUnitarioBanco * $quantidade;
-        if ($cupomPct !== null && $cupomPct > 0) {
-            $desconto = round($totalBruto * ($cupomPct / 100), 2);
-            $totalLiquido = round($totalBruto - $desconto, 2);
-            return max(0.01, $totalLiquido);
-        }
-        return round($totalBruto, 2);
-    };
-
-    // Chave de R$ 5,00 x 3 = R$ 15,00
-    assert(abs($calc(5.00, 3, null) - 15.00) < 0.001, '5 x 3 = 15.00');
-
-    // Chave de R$ 5,00 x 4 com 10% de cupom = R$ 18,00
-    assert(abs($calc(5.00, 4, 10.0) - 18.00) < 0.001, '20.00 - 10% = 18.00');
-
-    // Chave de R$ 12,50 x 5 com 25% de cupom = 62.50 - 15.63 = 46.87
-    assert(abs($calc(12.50, 5, 25.0) - 46.87) < 0.01, '62.50 - 25% = 46.87');
-
-    echo "OK!\n";
+$casosChave = [
+    [1, 1],
+    [5, 5],
+    [100, 100],
+    [0, 1],
+    [-5, 1],
+    [999, 100],
+    ['hack', 1],
+];
+foreach ($casosChave as [$inputQty, $esperado]) {
+    $resChave = prepararCheckoutLoja($pdoLoja, [
+        'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => $inputQty
+    ]);
+    assert($resChave['ok'] === true && $resChave['quantidade'] === $esperado, "Chave qtd={$inputQty} deveria resultar em {$esperado}");
 }
+echo "OK!\n";
 
-// 3. Teste de Formatação de Notificação Discord para Chaves vs VIPs
-function testDiscordNotificationPayload(): void {
-    echo "3. Testando payload de notificação Discord para chaves... ";
+// 2. Cálculo server-side de preço (ignora valor do cliente) e piso R$ 0,01
+echo "2. Testando cálculo de valor no servidor com cupom... ";
+$r1 = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => 3, 'valor' => 0.01
+]);
+assert($r1['ok'] === true && $r1['valor'] === 15.0, '5.00 x 3 = 15.00 (ignora valor enviado pelo cliente)');
 
-    // Simulação do payload para Chave com quantidade > 1
-    $dadosChave = [
-        'nick' => 'SteveGamer',
-        'servidor' => 'Rankup',
-        'vip_nome' => 'Chave Mística',
-        'tipo_produto' => 'chave',
-        'quantidade' => 5,
-        'valor' => 25.00,
-        'txid' => 'NERD-TEST1234',
-        'metodo' => 'PIX'
-    ];
+$r2 = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => 4, 'cupom' => 'chave10'
+]);
+assert($r2['ok'] === true && $r2['desconto_aplicado'] === 2.0 && $r2['valor'] === 18.0, '20.00 - 10% = 18.00');
 
-    $embed = gerarEmbedDiscordParaTeste($dadosChave);
-    assert(strpos($embed['title'], 'Chaves') !== false, 'Título Discord de chaves deve conter Chaves');
-    assert(strpos($embed['title'], 'SteveGamer') !== false, 'Título deve conter o nick');
-    
-    // Verifica campo de produto
-    $campoProduto = array_values(array_filter($embed['fields'], fn($f) => $f['name'] === '🗝️ Pacote de Chaves'))[0] ?? null;
-    assert($campoProduto !== null, 'Deve conter campo com ícone de chave');
-    assert(strpos($campoProduto['value'], 'Chave Mística') !== false, 'Deve exibir o nome da chave');
-    assert(strpos($campoProduto['value'], 'x5') !== false, 'Deve exibir o multiplicador de quantidade');
+$r3 = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 21, 'quantidade' => 5, 'cupom' => 'CHAVE25'
+]);
+assert($r3['ok'] === true && $r3['valor_original'] === 62.5 && $r3['desconto_aplicado'] === 15.63 && $r3['valor'] === 46.87, '62.50 - 25% = 46.87');
 
-    echo "OK!\n";
-}
+$rFloor = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => 1, 'cupom' => 'FREE100'
+]);
+assert($rFloor['ok'] === true && $rFloor['valor'] === 0.01, 'Desconto 100% deve respeitar piso mínimo de 0.01');
+echo "OK!\n";
 
-function gerarEmbedDiscordParaTeste(array $dados): array {
-    $nick = $dados['nick'];
-    $servidor = $dados['servidor'];
-    $itemNome = $dados['vip_nome'];
-    $tipoProduto = $dados['tipo_produto'] ?? 'vip';
-    $quantidade = (int)($dados['quantidade'] ?? 1);
-    $valor = (float)$dados['valor'];
-    $txid = $dados['txid'];
-    $metodo = $dados['metodo'];
+// 3. Payload Discord real via montarPayloadCompraDiscord() + enviarNotificacaoCompraDiscord()
+echo "3. Testando payload Discord real para chaves e VIPs... ";
+$pedidoChave = [
+    'nick' => 'SteveGamer',
+    'servidor' => 'Rankup',
+    'vip_nome' => 'Chave Mística',
+    'tipo_produto' => 'chave',
+    'quantidade' => 5,
+    'valor' => 22.50,
+    'txid' => 'NERD-TEST1234',
+    'metodo_pagamento' => 'pix',
+    'cupom_codigo' => 'CHAVE10',
+    'desconto_aplicado' => 2.50,
+];
 
-    $isChave = ($tipoProduto === 'chave');
-    $tituloIcon = $isChave ? '🗝️' : '💎';
-    $tituloTipo = $isChave ? 'Chaves' : 'VIP';
-    $labelProduto = $isChave ? '🗝️ Pacote de Chaves' : '💎 Pacote VIP';
-    $itemDisplay = ($isChave && $quantidade > 1) ? "**{$itemNome}** (x{$quantidade})" : "**{$itemNome}**";
+$payload = montarPayloadCompraDiscord($pdoLoja, $pedidoChave);
+$embed = $payload['embeds'][0] ?? [];
+assert(strpos($embed['title'] ?? '', 'Chaves') !== false, 'Título Discord de chaves deve conter Chaves');
+assert(($embed['color'] ?? 0) === hexdec('F59E0B'), 'Cor do embed deve vir da tabela servidores');
 
-    return [
-        'title' => "{$tituloIcon} Nova Compra de {$tituloTipo} Confirmada! ({$nick})",
-        'color' => $isChave ? 0xF59E0B : 0x10B981,
-        'fields' => [
-            ['name' => '👤 Jogador', 'value' => "```{$nick}```", 'inline' => true],
-            ['name' => '🌐 Servidor', 'value' => "```{$servidor}```", 'inline' => true],
-            ['name' => $labelProduto, 'value' => $itemDisplay, 'inline' => true],
-            ['name' => '💰 Valor Pago', 'value' => 'R$ ' . number_format($valor, 2, ',', '.'), 'inline' => true],
-            ['name' => '💳 Método', 'value' => $metodo, 'inline' => true],
-            ['name' => '🆔 TXID', 'value' => "`{$txid}`", 'inline' => true],
-        ]
-    ];
-}
+$campoProduto = array_values(array_filter($embed['fields'] ?? [], fn($f) => $f['name'] === '🗝️ Pacote de Chaves'))[0] ?? null;
+assert($campoProduto !== null, 'Deve conter campo Pacote de Chaves');
+assert($campoProduto['value'] === '**5x Chave Mística**', 'Deve exibir multiplicador real (5x Chave Mística)');
 
-// Execução dos testes
-testQuantityClamping();
-testServerSidePriceCalculation();
-testDiscordNotificationPayload();
+$campoCupom = array_values(array_filter($embed['fields'] ?? [], fn($f) => $f['name'] === '🏷️ Cupom Aplicado'))[0] ?? null;
+assert($campoCupom !== null && strpos($campoCupom['value'], 'CHAVE10') !== false, 'Deve incluir cupom aplicado');
+
+$payloadVip = montarPayloadCompraDiscord($pdoLoja, [
+    'nick' => 'Alex', 'servidor' => 'Rankup', 'vip_nome' => 'VIP Ouro', 'tipo_produto' => 'vip', 'quantidade' => 1, 'valor' => 50.00, 'txid' => 'NERD-VIP-1'
+]);
+assert(strpos($payloadVip['embeds'][0]['title'] ?? '', 'Compra Aprovada') !== false, 'Título Discord de VIP deve indicar Compra Aprovada');
+assert(enviarNotificacaoCompraDiscord($pdoLoja, $pedidoChave) === false, 'Sem DISCORD_WEBHOOKS configurado deve retornar false sem falhar');
+echo "OK!\n";
 
 echo "\n✨ Todos os testes do sistema de chaves passaram com sucesso!\n";

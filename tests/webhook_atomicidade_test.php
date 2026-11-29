@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . "/test_bootstrap.php";
+require_once __DIR__ . "/../api/loja/delivery_helper.php";
 
 $pdo = criarBancoTestes();
 TestSpy::reset();
@@ -48,9 +49,7 @@ function simularWorkerWebhook(PDO $pdo, string $txid, string $mpPaymentId): bool
         $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($pedido) {
-            registrarUsoCupomSePago($pdo, $txid);
-            enviarNotificacaoCompraDiscord($pedido['nick'], 'original', $pedido['servidor'], $pedido['vip_nome'], (float)$pedido['valor'], $txid);
-            enviarEntregaVip($pedido, $pdo);
+            finalizarPedidoAprovado($pdo, $pedido);
         }
         return true;
     }

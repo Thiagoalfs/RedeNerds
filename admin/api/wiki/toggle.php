@@ -3,31 +3,34 @@ require_once __DIR__ . "/../../sessao.php";
 
 exigirCSRF();
 
-$id = isset($_POST['id']) ? (int)$_POST['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($_POST['format']) && $_POST['format'] === 'json');
+$input = adminLerInput();
+$id = isset($input['id']) ? (int)$input['id'] : 0;
+$isAjax = adminIsAjax();
 
-if ($id > 0 && isset($pdo) && $pdo instanceof PDO) {
-    try {
-        $estadoEsperado = isset($_POST['estado_esperado']) && $_POST['estado_esperado'] !== '' ? (int)$_POST['estado_esperado'] : null;
-        $res = executarToggleAtomico($pdo, 'wiki_artigos', 'publicado', $id, 'titulo', $estadoEsperado);
-        if (!$res['ok']) {
-            responderErroConcorrencia((int)$res['status'], (string)$res['erro'], $isAjax, '/admin/wiki/');
-        }
-        $novo = $res['novo'];
-        registrarLogAdmin($pdo, 'toggle', 'wiki', ($novo ? 'Publicou' : 'Ocultou') . " artigo da wiki (#{$id})", $id);
-
-        if ($isAjax) {
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode([
-                "success" => true,
-                "publicado" => $novo,
-                "_versao_hash" => obterHashAtualRegistro($pdo, 'wiki_artigos', $id, 'wiki_artigos')
-            ]);
-            exit;
-        }
-    } catch (Exception $e) {
-        error_log("Erro ao alternar status artigo wiki: " . $e->getMessage());
-    }
+if ($id <= 0 || !isset($pdo) || !$pdo instanceof PDO) {
+    adminResponderErro("Requisição inválida.", 400, '/admin/wiki/');
 }
+
+try {
+    $estadoEsperado = isset($input['estado_esperado']) && $input['estado_esperado'] !== '' ? (int)$input['estado_esperado'] : null;
+    $res = executarToggleAtomico($pdo, 'wiki_artigos', 'publicado', $id, 'titulo', $estadoEsperado);
+    if (!$res['ok']) {
+        adminResponderErro((string)$res['erro'], (int)$res['status'], $isAjax ? null : '/admin/wiki/');
+    }
+    $novo = $res['novo'];
+    registrarLogAdmin($pdo, 'toggle', 'wiki', ($novo ? 'Publicou' : 'Ocultou') . " artigo da wiki (#{$id})", $id);
+
+    if ($isAjax) {
+        adminResponderJson([
+            "success" => true,
+            "publicado" => $novo,
+            "_versao_hash" => obterHashAtualRegistro($pdo, 'wiki_artigos', $id, 'wiki_artigos')
+        ]);
+    }
+} catch (Exception $e) {
+    error_log("Erro ao alternar status artigo wiki: " . $e->getMessage());
+    adminResponderErro("Erro ao atualizar status do artigo.", 500, $isAjax ? null : '/admin/wiki/');
+}
+
 header("Location: /admin/wiki/");
 exit;

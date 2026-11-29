@@ -1,22 +1,11 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
 
-
 exigirCSRF();
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $id = isset($input['id']) ? (int)$input['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($input['format']) && $input['format'] === 'json');
+$isAjax = adminIsAjax();
 
 if ($id > 0 && isset($pdo) && $pdo instanceof PDO) {
     try {
@@ -28,34 +17,20 @@ if ($id > 0 && isset($pdo) && $pdo instanceof PDO) {
             $del = $pdo->prepare("DELETE FROM chaves WHERE id = :id");
             $del->execute([':id' => $id]);
             registrarLogAdmin($pdo, 'deletar', 'chaves', "Deletou chave '{$chave['nome']}' (#{$id})", $id);
-
-            require_once __DIR__ . "/../../../api/cache_helper.php";
-            invalidarCache('chaves');
+            adminInvalidarCache('chaves');
 
             if ($isAjax) {
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => true, "mensagem" => "Pacote '{$chave['nome']}' excluído com sucesso!"]);
-                exit;
+                adminResponderJson(["success" => true, "mensagem" => "Pacote '{$chave['nome']}' excluído com sucesso!"]);
             }
-
             header("Location: /admin/chaves/?msg=" . urlencode("Pacote '{$chave['nome']}' excluído com sucesso!"));
             exit;
-        } else {
-            if ($isAjax) {
-                http_response_code(404);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => false, "erro" => "Chave não encontrada."]);
-                exit;
-            }
+        }
+        if ($isAjax) {
+            adminResponderErro("Chave não encontrada.", 404);
         }
     } catch (Exception $e) {
         error_log("Erro ao deletar chave: " . $e->getMessage());
-        if ($isAjax) {
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["success" => false, "erro" => "Erro ao deletar pacote."]);
-            exit;
-        }
+        adminResponderErro("Erro ao deletar pacote.", 500, $isAjax ? null : '/admin/chaves/');
     }
 }
 

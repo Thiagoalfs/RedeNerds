@@ -181,29 +181,18 @@ async function fazerUploadImagemWiki(file, ref = null) {
 
     const formData = new FormData();
     formData.append('imagem', file);
-    formData.append('csrf_token', '<?php echo isset($csrfToken) ? htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') : ''; ?>');
 
     try {
-        const res = await fetch('/admin/api/wiki/imagem_upload.php', {
-            method: 'POST',
-            body: formData
-        });
-        const data = await res.json();
-
-        if (data.success && data.url) {
-            if (targetTextarea) {
-                const alt = data.filename || 'Imagem';
-                const markdownImg = `\n![${alt}](${data.url})\n\n`;
-                targetTextarea.focus();
-                document.execCommand('insertText', false, markdownImg);
-            }
-        } else {
-            const msg = 'Erro no envio da imagem: ' + (data.erro || 'Falha ao processar arquivo');
-            if (window.AdminToast) { window.AdminToast.error(msg); } else { console.error(msg); }
+        const data = await window.AdminApi.post('/admin/api/wiki/imagem_upload.php', formData);
+        if (data.url && targetTextarea) {
+            const alt = data.filename || 'Imagem';
+            const markdownImg = `\n![${alt}](${data.url})\n\n`;
+            targetTextarea.focus();
+            document.execCommand('insertText', false, markdownImg);
         }
     } catch (err) {
         console.error('Erro no upload:', err);
-        const msg = 'Erro ao enviar imagem. Verifique sua conexão.';
+        const msg = 'Erro no envio da imagem: ' + (err.message || 'Falha ao processar arquivo');
         if (window.AdminToast) { window.AdminToast.error(msg); } else { console.error(msg); }
     } finally {
         if (feedback) feedback.classList.add('d-none');

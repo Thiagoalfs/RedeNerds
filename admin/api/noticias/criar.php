@@ -78,9 +78,7 @@ try {
 
     $novoId = (int)$pdo->lastInsertId();
     registrarLogAdmin($pdo, 'criar', 'noticias', "Criou notícia '{$titulo}'", $novoId ?: null);
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('novidades');
+    adminInvalidarCache('novidades');
 
     $busca = $pdo->prepare("SELECT * FROM novidades WHERE id = :id LIMIT 1");
     $busca->execute([':id' => $novoId]);

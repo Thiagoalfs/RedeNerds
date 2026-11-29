@@ -12,21 +12,7 @@ $dataFim = trim((string)($_GET['data_fim'] ?? ''));
 $pagina = max(1, (int)($_GET['page'] ?? 1));
 $porPagina = 15;
 
-$modulos = [
-    'auth' => 'Autenticação',
-    'conta' => 'Minha Conta',
-    'usuarios' => 'Usuários',
-    'pedidos' => 'Pedidos',
-    'vips' => 'VIPs',
-    'chaves' => 'Chaves',
-    'cupons' => 'Cupons',
-    'servidores' => 'Servidores',
-    'equipe' => 'Equipe',
-    'parceiros' => 'Parceiros',
-    'wiki' => 'Wiki',
-    'wiki_categorias' => 'Wiki Categorias',
-    'noticias' => 'Notícias',
-];
+$modulos = array_map(static fn(array $m): string => $m['label'], adminModulosRegistro());
 
 $acoes = [
     'login' => ['label' => 'Login', 'cls' => 'bg-success-subtle text-success border border-success-subtle'],

@@ -249,12 +249,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModal = modalEl && window.bootstrap ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
     const btnSubmit = document.getElementById('btn-submit-upload');
 
-    function escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str || '';
-        return div.innerHTML;
-    }
-
     async function copiarUrl(url) {
         if (!url) return;
         try {
@@ -304,19 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    if (fileInput && previewBox) {
-        fileInput.addEventListener('change', function() {
-            if (this.files && this.files[0]) {
-                if (fileNameEl) fileNameEl.textContent = this.files[0].name;
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                    previewBox.style.borderStyle = 'solid';
-                    previewBox.innerHTML = `<img src="${ev.target.result}" class="w-100 h-100" style="object-fit: cover;" alt="Preview">`;
-                };
-                reader.readAsDataURL(this.files[0]);
-            }
-        });
-    }
+    AdminUtils.setupImagePreview(fileInput, previewBox, { nameEl: fileNameEl, borderSolid: true, alt: 'Preview' });
 
     if (formUpload) {
         formUpload.addEventListener('submit', async function(e) {
@@ -381,6 +363,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         data-action="async-delete"
                                         data-url="/admin/api/upload/deletar.php"
                                         data-id="${it.id}"
+                                        data-caminho="${escapeHtml(it.caminho_publico)}"
                                         data-name="${escapeHtml(it.nome)}"
                                         data-confirm="Deletar a imagem ${escapeHtml(it.nome)}? O arquivo físico será removido."
                                         title="Deletar">
@@ -390,6 +373,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         </td>
                     `;
                     if (tbody) tbody.prepend(tr);
+                    const counterEl = document.querySelector('[data-item-counter]');
+                    if (counterEl) {
+                        const nextTotal = (parseInt(counterEl.textContent, 10) || 0) + 1;
+                        counterEl.textContent = `${nextTotal} ${nextTotal === 1 ? 'imagem' : 'imagens'}`;
+                    }
                     setTimeout(() => tr.classList.remove('table-row-highlight'), 1000);
                 }
 

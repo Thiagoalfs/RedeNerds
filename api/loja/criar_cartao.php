@@ -17,53 +17,15 @@ aplicarCorsLoja();
 require_once __DIR__ . "/../rate_limiter.php";
 exigirRateLimit('loja_criar_cartao', 5, 60);
 
-if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit;
-}
+require_once __DIR__ . "/../bootstrap.php";
+apiTratarPreflight();
 
-$configPaths = [
-    __DIR__ . "/../../../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    http_response_code(500);
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
 require_once __DIR__ . "/../auth_api.php";
-require_once __DIR__ . "/discord_loja_helper.php";
 require_once __DIR__ . "/delivery_helper.php";
-require_once __DIR__ . "/ip_helper.php";
-require_once __DIR__ . "/cupom_helper.php";
+require_once __DIR__ . "/../ip_helper.php";
 verificarAcessoApi();
 
-if (isset($pdo) && $pdo instanceof PDO) {
-    garantirSchemaTabelaPedidos($pdo);
-}
-
-// Lê os dados recebidos via JSON (ou POST)
-$rawInput = file_get_contents('php://input');
-$data = json_decode($rawInput, true);
-if (!is_array($data) || empty($data)) {
-    $data = $_POST;
-}
-
-$clientIp = obterIpRealCliente();
+$data = apiLerInputJson();
 $cpfLimpo = preg_replace('/\D/', '', trim((string)($data['cpf'] ?? '')));
 
 // 1. VALIDAÇÃO DE DADOS DO CARTÃO
@@ -75,47 +37,28 @@ $deviceId = trim((string)($data['device_id'] ?? ''));
 $cardholderName = trim((string)($data['cardholder_name'] ?? ''));
 $email = trim((string)($data['email'] ?? ''));
 
-if (empty($token)) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Não foi possível validar os dados do cartão. Verifique o número, validade e código de segurança."], JSON_UNESCAPED_UNICODE);
-    exit;
+if ($token === '') {
+    apiResponderJson(["erro" => "Não foi possível validar os dados do cartão. Verifique o número, validade e código de segurança."], 400);
 }
-
-if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Informe um e-mail válido para receber o comprovante da compra."], JSON_UNESCAPED_UNICODE);
-    exit;
+if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    apiResponderJson(["erro" => "Informe um e-mail válido para receber o comprovante da compra."], 400);
 }
-
 if (strlen($cpfLimpo) !== 11) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Informe um CPF válido (11 dígitos)."], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => "Informe um CPF válido (11 dígitos)."], 400);
+}
+if (strlen($cardholderName) < 3) {
+    apiResponderJson(["erro" => "Informe o nome completo do titular impresso no cartão."], 400);
 }
 
-if (empty($cardholderName) || strlen($cardholderName) < 3) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Informe o nome completo do titular impresso no cartão."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-// 2. DIVISÃO DO NOME
 $partesNome = preg_split('/\s+/', $cardholderName);
 $firstName = array_shift($partesNome);
 $lastName = !empty($partesNome) ? implode(' ', $partesNome) : $firstName;
 
-// 3. REVALIDAÇÃO DO PREÇO REAL NO BANCO DE DADOS
-if (!isset($pdo) || !($pdo instanceof PDO)) {
-    http_response_code(500);
-    echo json_encode(["erro" => "Conexão com o banco de dados indisponível."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
+// 2. REVALIDAÇÃO DO PREÇO REAL NO BANCO DE DADOS
+$pdo = apiExigirPdo();
 $checkout = prepararCheckoutLoja($pdo, $data);
 if (!$checkout['ok']) {
-    http_response_code($checkout['status']);
-    echo json_encode(["erro" => $checkout['erro']], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => $checkout['erro']], $checkout['status']);
 }
 
 $nick = $checkout['nick'];
@@ -131,7 +74,6 @@ $descontoAplicado = $checkout['desconto_aplicado'];
 $valorReal = $checkout['valor'];
 $cupomCodigo = $checkout['cupom_codigo'];
 
-// 5. MAPEAMENTO AMIGÁVEL DE ERROS DE REJEIÇÃO
 function mapearStatusDetailMercadoPago(string $statusDetail): string {
     $mensagens = [
         'cc_rejected_bad_filled_security_code' => 'O código de segurança (CVV) informado está incorreto.',
@@ -149,7 +91,6 @@ function mapearStatusDetailMercadoPago(string $statusDetail): string {
     return $mensagens[$statusDetail] ?? 'Pagamento recusado pela operadora do cartão. Verifique os dados ou utilize o PIX.';
 }
 
-// 6. GERAÇÃO DO IDENTIFICADOR ÚNICO E PROCESSAMENTO
 $txid = "VIP-CARD-" . strtoupper(bin2hex(random_bytes(6)));
 
 $mpAccessToken = obterMercadoPagoAccessToken();
@@ -211,21 +152,13 @@ try {
     $novoPedidoId = (int)$pdo->lastInsertId();
 } catch (Exception $e) {
     error_log("Erro crítico ao registrar pedido de cartão antes do gateway: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(["erro" => "Não foi possível registrar o pedido no banco de dados. Tente novamente."], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => "Não foi possível registrar o pedido no banco de dados. Tente novamente."], 500);
 }
-
-$mpUrl = "https://api.mercadopago.com/v1/payments";
-
-$itemDescricao = ($tipoProduto === 'chave')
-    ? "Rede Nerd - {$quantidade}x {$itemNome} ({$servidor}) - Jogador: {$nick}"
-    : "Rede Nerd - {$itemNome} ({$servidor}) - Jogador: {$nick}";
 
 $mpPayload = [
     "transaction_amount" => (float)$valorReal,
     "token" => $token,
-    "description" => $itemDescricao,
+    "description" => formatarDescricaoCheckout($tipoProduto, $itemNome, $servidor, $nick, $quantidade),
     "installments" => (int)$installments,
     "payment_method_id" => $paymentMethodId,
     "payer" => [
@@ -254,69 +187,42 @@ $mpPayload = [
     ]
 ];
 
-if (!empty($issuerId)) {
+if ($issuerId !== '') {
     $mpPayload["issuer_id"] = $issuerId;
 }
 
-$headers = [
-    "Authorization: Bearer {$mpAccessToken}",
-    "Content-Type: application/json",
-    "X-Idempotency-Key: " . $txid
-];
-
-if (!empty($deviceId)) {
-    $headers[] = "X-Meli-Session-Id: " . $deviceId;
+$extraHeaders = ["X-Idempotency-Key: {$txid}"];
+if ($deviceId !== '') {
+    $extraHeaders[] = "X-Meli-Session-Id: {$deviceId}";
 }
 
-$ch = curl_init($mpUrl);
-curl_setopt_array($ch, [
-    CURLOPT_HTTPHEADER => $headers,
-    CURLOPT_POST => true,
-    CURLOPT_POSTFIELDS => json_encode($mpPayload),
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-    CURLOPT_TIMEOUT => 20
-]);
+$mpRes = mpRequisicao('POST', '/v1/payments', $mpAccessToken, $mpPayload, $extraHeaders, 20);
 
-$mpResponse = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$curlError = curl_error($ch);
-curl_close($ch);
-
-if ($curlError) {
+if ($mpRes['curl_error'] !== '') {
     try { $pdo->prepare("UPDATE pedidos SET status = 'recusado', status_detail = 'gateway_timeout' WHERE txid = :txid AND status = 'pendente' LIMIT 1")->execute([':txid' => $txid]); } catch (Exception $e) {}
-    http_response_code(500);
-    echo json_encode(["erro" => "Falha ao conectar com o gateway de pagamento: {$curlError}"], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => "Falha ao conectar com o gateway de pagamento: {$mpRes['curl_error']}"], 500);
 }
 
-$mpData = json_decode((string)$mpResponse, true);
-
-if ($httpCode >= 200 && $httpCode < 300 && isset($mpData['id'])) {
-    $mpId = (string)$mpData['id'];
-    $mpStatus = strtolower((string)($mpData['status'] ?? 'rejected'));
-    $mpStatusDetail = strtolower((string)($mpData['status_detail'] ?? ''));
-    
-    if (isset($mpData['transaction_details']['total_paid_amount'])) {
-        $totalPagoComJuros = (float)$mpData['transaction_details']['total_paid_amount'];
-    }
-
-    if (isset($mpData['card']) && is_array($mpData['card'])) {
-        $cardFirstSix = $mpData['card']['first_six_digits'] ?? null;
-        $cardLastFour = $mpData['card']['last_four_digits'] ?? null;
-    }
-} else {
+$mpData = $mpRes['data'];
+if (!$mpRes['ok'] || !isset($mpData['id'])) {
     try { $pdo->prepare("UPDATE pedidos SET status = 'recusado', status_detail = 'gateway_error' WHERE txid = :txid AND status = 'pendente' LIMIT 1")->execute([':txid' => $txid]); } catch (Exception $e) {}
-    $msgErro = $mpData['message'] ?? ($mpData['error'] ?? "Erro ao processar pagamento com cartão.");
-    if (isset($mpData['cause']) && is_array($mpData['cause']) && !empty($mpData['cause'][0]['description'])) {
-        $msgErro .= " (" . $mpData['cause'][0]['description'] . ")";
-    }
-    http_response_code(400);
-    echo json_encode(["erro" => $msgErro], JSON_UNESCAPED_UNICODE);
-    exit;
+    apiResponderJson(["erro" => mpExtrairErro($mpData, "Erro ao processar pagamento com cartão.")], 400);
 }
 
-// 7. ATUALIZAÇÃO DO PEDIDO NO BANCO DE DADOS
+$mpId = (string)$mpData['id'];
+$mpStatus = strtolower((string)($mpData['status'] ?? 'rejected'));
+$mpStatusDetail = strtolower((string)($mpData['status_detail'] ?? ''));
+
+if (isset($mpData['transaction_details']['total_paid_amount'])) {
+    $totalPagoComJuros = (float)$mpData['transaction_details']['total_paid_amount'];
+}
+
+if (isset($mpData['card']) && is_array($mpData['card'])) {
+    $cardFirstSix = $mpData['card']['first_six_digits'] ?? null;
+    $cardLastFour = $mpData['card']['last_four_digits'] ?? null;
+}
+
+// 3. ATUALIZAÇÃO DO PEDIDO NO BANCO DE DADOS
 $statusBd = ($mpStatus === 'approved') ? 'pago' : (($mpStatus === 'in_process') ? 'pendente' : 'recusado');
 $pagoEm = ($statusBd === 'pago') ? date('Y-m-d H:i:s') : null;
 
@@ -345,102 +251,67 @@ try {
     ]);
 } catch (Exception $e) {
     error_log("Erro crítico ao atualizar pedido de cartão no BD: " . $e->getMessage());
-    if ($statusBd === 'pago' && isset($mpData) && is_array($mpData) && isset($pdo) && $pdo instanceof PDO) {
+    if ($statusBd === 'pago' && is_array($mpData)) {
         autoRecuperarPedidoMercadoPago($pdo, $txid, $mpId, $mpData);
     }
 }
 
-// 8. SE APROVADO IMEDIATAMENTE: EXECUTA CÔMPUTO DE CUPOM, NOTIFICAÇÃO E ENTREGA
+// 4. SE APROVADO IMEDIATAMENTE: EXECUTA PIPELINE ÚNICO PÓS-PAGAMENTO
 if ($statusBd === 'pago') {
-    // Computa cupom de forma idempotente
-    registrarUsoCupomSePago($pdo, $txid);
-
-    try {
-        enviarNotificacaoCompraDiscord(
-            $nick,
-            $tipoConta,
-            $servidor,
-            $itemNome,
-            $valorReal,
-            $txid,
-            '#7DB9DF',
-            'cartao',
-            $installments,
-            $totalPagoComJuros,
-            $cupomCodigo,
-            $descontoAplicado,
-            $tipoProduto,
-            $quantidade
-        );
-    } catch (Exception $e) {
-        error_log("Erro ao disparar webhook Discord: " . $e->getMessage());
-    }
-
-    // Dispara entrega do produto
-    try {
-        $pedidoCriado = [
-            'id'           => $novoPedidoId ?: $txid,
-            'nick'         => $nick,
-            'servidor'     => $servidor,
-            'tipo_produto' => $tipoProduto,
-            'quantidade'   => $quantidade,
-            'chave_id'     => $dbChaveId,
-            'vip_id'       => $dbVipId,
-            'vip_nome'     => $itemNome,
-            'txid'         => $txid
-        ];
-        enviarEntregaVip($pedidoCriado, $pdo);
-    } catch (Exception $e) {
-        error_log("Erro ao disparar entrega no criar_cartao: " . $e->getMessage());
-    }
+    finalizarPedidoAprovado($pdo, [
+        'id'                => $novoPedidoId ?: $txid,
+        'txid'              => $txid,
+        'nick'              => $nick,
+        'destinatario'      => $destinatario,
+        'servidor'          => $servidor,
+        'tipo_produto'      => $tipoProduto,
+        'quantidade'        => $quantidade,
+        'chave_id'          => $dbChaveId,
+        'vip_id'            => $dbVipId,
+        'vip_nome'          => $itemNome,
+        'valor'             => $valorReal,
+        'valor_total'       => $totalPagoComJuros,
+        'parcelas'          => $installments,
+        'metodo_pagamento'  => 'cartao',
+        'cupom_codigo'      => $cupomCodigo,
+        'desconto_aplicado' => $descontoAplicado,
+    ]);
 }
 
-// 9. RESPOSTA FINAL AO CLIENTE
+// 5. RESPOSTA FINAL AO CLIENTE
+$basePayload = [
+    "success" => true,
+    "status" => $mpStatus,
+    "txid" => $txid,
+    "mp_id" => $mpId,
+    "nick" => $nick,
+    "destinatario" => $destinatario,
+    "tipo_produto" => $tipoProduto,
+    "quantidade" => $quantidade,
+    "servidor" => $servidor,
+    "vip_nome" => $itemNome,
+    "item_nome" => $itemNome,
+    "valor" => $valorReal,
+    "valor_original" => $valorOriginal,
+    "desconto_aplicado" => $descontoAplicado,
+    "cupom" => $cupomCodigo,
+];
+
 if ($mpStatus === 'approved') {
-    echo json_encode([
-        "success" => true,
-        "status" => "approved",
-        "txid" => $txid,
-        "mp_id" => $mpId,
-        "nick" => $nick,
-        "tipo_produto" => $tipoProduto,
-        "quantidade" => $quantidade,
-        "servidor" => $servidor,
-        "vip_nome" => $itemNome,
-        "item_nome" => $itemNome,
-        "valor" => $valorReal,
-        "valor_original" => $valorOriginal,
-        "desconto_aplicado" => $descontoAplicado,
-        "cupom" => $cupomCodigo,
+    apiResponderJson($basePayload + [
         "valor_total" => $totalPagoComJuros,
         "parcelas" => $installments,
         "mensagem" => "Pagamento aprovado com sucesso! Seus itens foram liberados no servidor."
-    ], JSON_UNESCAPED_UNICODE);
+    ]);
 } elseif ($mpStatus === 'in_process') {
-    echo json_encode([
-        "success" => true,
-        "status" => "in_process",
-        "txid" => $txid,
-        "mp_id" => $mpId,
-        "nick" => $nick,
-        "tipo_produto" => $tipoProduto,
-        "quantidade" => $quantidade,
-        "servidor" => $servidor,
-        "vip_nome" => $itemNome,
-        "item_nome" => $itemNome,
-        "valor" => $valorReal,
-        "valor_original" => $valorOriginal,
-        "desconto_aplicado" => $descontoAplicado,
-        "cupom" => $cupomCodigo,
+    apiResponderJson($basePayload + [
         "mensagem" => "Pagamento em análise de segurança. Seus itens serão liberados automaticamente assim que o Mercado Pago aprovar."
-    ], JSON_UNESCAPED_UNICODE);
+    ]);
 } else {
-    $msgAmigavel = mapearStatusDetailMercadoPago($mpStatusDetail);
-    http_response_code(400);
-    echo json_encode([
+    apiResponderJson([
         "success" => false,
         "status" => "rejected",
         "status_detail" => $mpStatusDetail,
-        "erro" => $msgAmigavel
-    ], JSON_UNESCAPED_UNICODE);
+        "erro" => mapearStatusDetailMercadoPago($mpStatusDetail)
+    ], 400);
 }

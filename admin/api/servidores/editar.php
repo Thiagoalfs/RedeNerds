@@ -113,9 +113,7 @@ try {
         ':id'         => $id,
     ]);
     $pdo->commit();
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('servidores');
+    adminInvalidarCache('servidores');
 
     $busca = $pdo->prepare("SELECT * FROM servidores WHERE id = :id LIMIT 1");
     $busca->execute([':id' => $id]);

@@ -573,21 +573,17 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de URL ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        if (urlParams.get('cargo')) {
-            const selectCargo = document.getElementById('criar-membro-cargo');
-            if (selectCargo) selectCargo.value = urlParams.get('cargo');
-        }
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`membro-row-${editId}`);
-        if (row) {
-            abrirModalEditarMembro(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'membro-row-',
+        onCreate: (params) => {
+            if (params.get('cargo')) {
+                const selectCargo = document.getElementById('criar-membro-cargo');
+                if (selectCargo) selectCargo.value = params.get('cargo');
+            }
+        },
+        onEdit: abrirModalEditarMembro,
+    });
 });
 </script>
 

@@ -26,6 +26,7 @@ foreach ($configPaths as $cp) {
     }
 }
 require_once __DIR__ . "/includes/permissoes.php";
+require_once __DIR__ . "/includes/email_integration.php";
 
 $erro = '';
 $enviado = false;

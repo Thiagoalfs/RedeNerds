@@ -13,27 +13,7 @@ header("Access-Control-Allow-Origin: *");
 require_once __DIR__ . "/rate_limiter.php";
 exigirRateLimit('api_novidades', 60, 60);
 
-$configPaths = [
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
+require_once __DIR__ . "/bootstrap.php";
 require_once __DIR__ . "/auth_api.php";
 verificarAcessoApi();
 
@@ -74,20 +54,6 @@ try {
                     $stmtEq = $db->prepare("SELECT cargo FROM equipe WHERE LOWER(TRIM(nick)) = LOWER(:nick) ORDER BY id ASC LIMIT 1");
                     $stmtEq->execute([':nick' => $autorNick]);
                     $cargoNome = $stmtEq->fetchColumn();
-
-                    if (!$cargoNome) {
-                        $cleanNick = preg_replace('/^x+|x+$/i', '', $autorNick);
-                        if ($cleanNick !== '' && $cleanNick !== $autorNick) {
-                            $stmtEq->execute([':nick' => $cleanNick]);
-                            $cargoNome = $stmtEq->fetchColumn();
-                        }
-                    }
-                    if (!$cargoNome) {
-                        $leetNick = str_ireplace('a', '4', $autorNick);
-                        $cleanLeet = preg_replace('/^x+|x+$/i', '', $leetNick);
-                        $stmtEq->execute([':nick' => $cleanLeet]);
-                        $cargoNome = $stmtEq->fetchColumn();
-                    }
 
                     if ($cargoNome) {
                         $stmtCor = $db->prepare("SELECT cor FROM equipe_cargos WHERE LOWER(TRIM(nome)) = LOWER(:cargo) LIMIT 1");

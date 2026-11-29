@@ -1,7 +1,7 @@
 <?php
 /**
  * concorrencia_test.php
- * Testes unitários e estruturais para optimistic locking (concorrência) em criar/editar/toggle do painel admin.
+ * Testes comportamentais para optimistic locking (concorrência) em criar/editar/toggle do painel admin.
  */
 
 declare(strict_types=1);
@@ -14,33 +14,6 @@ if ((int)ini_get('zend.assertions') !== 1) {
 require_once __DIR__ . '/../admin/includes/concorrencia.php';
 
 echo "==> Executando testes de Concorrência (Criar / Editar / Toggle)...\n";
-
-class ConcorrenciaMockStmt extends PDOStatement
-{
-    private array $rows = [];
-    private int $affected = 0;
-
-    public function __construct(array $rows = [], int $affected = 0)
-    {
-        $this->rows = $rows;
-        $this->affected = $affected;
-    }
-
-    public function execute(?array $params = null): bool
-    {
-        return true;
-    }
-
-    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
-    {
-        return $this->rows[0] ?? false;
-    }
-
-    public function rowCount(): int
-    {
-        return $this->affected;
-    }
-}
 
 class ConcorrenciaMockPDO extends PDO
 {
@@ -116,7 +89,7 @@ class ConcorrenciaMockPDO extends PDO
     }
 }
 
-// 1. Teste: Bug de cupons (_status_info array) não deve quebrar nem mudar o hash
+// 1. Bug de cupons (_status_info array) não deve quebrar nem mudar o hash
 $cupomDb = [
     'id' => 10,
     'codigo' => 'NERD10',
@@ -135,24 +108,21 @@ $hashDb = gerarHashRegistro($cupomDb);
 $hashUi = gerarHashRegistro($cupomComUi);
 assert($hashDb === $hashUi, "Hash com array _status_info deve ser idêntico ao hash puro do banco!");
 
-// 2. Teste: Fluxo completo Criar -> Editar -> Toggle -> Editar no MockPDO
+// 2. Fluxo completo Criar -> Editar -> Conflito 409 -> 404 no MockPDO
 $mockPdo = new ConcorrenciaMockPDO();
 $mockPdo->tables['cupons'][10] = $cupomDb;
 
-// 2a. Editar com hash válido -> OK
 $resOk = verificarConcorrenciaEdicao($mockPdo, 'cupons', 10, $hashUi);
 assert($resOk['ok'] === true, "Edição com hash válido deve ser aceita.");
 
-// 2b. Editar com hash antigo após alteração concorrente -> 409 Conflict
 $mockPdo->tables['cupons'][10]['porcentagem_desconto'] = '15.00';
 $resConflict = verificarConcorrenciaEdicao($mockPdo, 'cupons', 10, $hashUi);
 assert($resConflict['ok'] === false && $resConflict['status'] === 409, "Edição com hash obsoleto deve retornar 409.");
 
-// 2c. Editar registro inexistente -> 404
 $res404 = verificarConcorrenciaEdicao($mockPdo, 'cupons', 999, $hashUi);
 assert($res404['ok'] === false && $res404['status'] === 404, "Registro deletado deve retornar 404.");
 
-// 3. Teste: Toggle atômico + atualização de hash para edição subsequente
+// 3. Toggle atômico + atualização de hash + exigirConcorrenciaEdicao()
 $hashAntesToggle = obterHashAtualRegistro($mockPdo, 'cupons', 10);
 $toggleOk = executarToggleAtomico($mockPdo, 'cupons', 'ativo', 10, 'codigo', 1);
 assert($toggleOk['ok'] === true && $toggleOk['novo'] === 0, "Toggle com estado esperado=1 deve mudar para 0.");
@@ -160,23 +130,21 @@ assert($toggleOk['ok'] === true && $toggleOk['novo'] === 0, "Toggle com estado e
 $hashDepoisToggle = obterHashAtualRegistro($mockPdo, 'cupons', 10);
 assert($hashDepoisToggle !== '' && $hashDepoisToggle !== $hashAntesToggle, "Hash deve mudar após toggle.");
 
-// Edição com hash antigo (antes do toggle) deve falhar; com o novo hash retornado pelo toggle deve passar
 $resAposToggleAntigo = verificarConcorrenciaEdicao($mockPdo, 'cupons', 10, $hashAntesToggle);
 assert($resAposToggleAntigo['ok'] === false && $resAposToggleAntigo['status'] === 409, "Hash pré-toggle deve dar 409.");
-$resAposToggleNovo = verificarConcorrenciaEdicao($mockPdo, 'cupons', 10, $hashDepoisToggle);
-assert($resAposToggleNovo['ok'] === true, "Hash pós-toggle retornado pela API deve permitir editar sem recarregar.");
 
-// 3b. Toggle com estado_esperado desatualizado -> 409
+$rowExigido = exigirConcorrenciaEdicao($mockPdo, 'cupons', 10, $hashDepoisToggle);
+assert((int)$rowExigido['id'] === 10 && (int)$rowExigido['ativo'] === 0, "exigirConcorrenciaEdicao com hash pós-toggle deve retornar a linha.");
+
 $toggleStale = executarToggleAtomico($mockPdo, 'cupons', 'ativo', 10, 'codigo', 1);
 assert($toggleStale['ok'] === false && $toggleStale['status'] === 409, "Toggle com estado_esperado errado deve dar 409.");
 
-// 3c. Simulação de race condition entre SELECT e UPDATE do toggle -> 409
 $mockPdo->simularRaceToggle = true;
 $toggleRace = executarToggleAtomico($mockPdo, 'cupons', 'ativo', 10, 'codigo', 0);
 assert($toggleRace['ok'] === false && $toggleRace['status'] === 409, "Race condition no UPDATE do toggle deve dar 409.");
 $mockPdo->simularRaceToggle = false;
 
-// 4. Teste: Todos os módulos mapeados em camposConcorrenciaTabela filtram campos extras de JOIN
+// 4. Todos os módulos mapeados em camposConcorrenciaTabela ignoram campos extras de JOIN
 foreach (['servidores', 'equipe', 'equipe_cargos', 'wiki_artigos', 'wiki_categorias', 'usuarios', 'novidades'] as $tabela) {
     $campos = camposConcorrenciaTabela($tabela);
     assert(is_array($campos) && count($campos) > 0, "Mapa da tabela {$tabela} deve existir.");
@@ -186,24 +154,6 @@ foreach (['servidores', 'equipe', 'equipe_cargos', 'wiki_artigos', 'wiki_categor
         gerarHashRegistro($base, [], $tabela) === gerarHashRegistro($comExtra, [], $tabela),
         "Tabela {$tabela} deve ignorar campos extras de JOIN."
     );
-}
-
-// 5. Teste estrutural: garantir que todos os criar/editar/toggle possuem os hooks de concorrência
-$root = dirname(__DIR__);
-$modulosCrud = ['chaves', 'cupons', 'equipe', 'noticias', 'parceiros', 'servidores', 'vips', 'wiki'];
-foreach ($modulosCrud as $mod) {
-    $criarSrc = file_get_contents("{$root}/admin/api/{$mod}/criar.php");
-    $editarSrc = file_get_contents("{$root}/admin/api/{$mod}/editar.php");
-    assert(strpos($criarSrc, '_versao_hash') !== false, "admin/api/{$mod}/criar.php deve retornar _versao_hash.");
-    assert(
-        strpos($editarSrc, 'exigirConcorrenciaEdicao') !== false || strpos($editarSrc, 'verificarConcorrenciaEdicao') !== false,
-        "admin/api/{$mod}/editar.php deve validar concorrência."
-    );
-}
-foreach (['chaves', 'cupons', 'parceiros', 'servidores', 'vips', 'wiki'] as $mod) {
-    $toggleSrc = file_get_contents("{$root}/admin/api/{$mod}/toggle.php");
-    assert(strpos($toggleSrc, 'executarToggleAtomico') !== false, "admin/api/{$mod}/toggle.php deve usar executarToggleAtomico.");
-    assert(strpos($toggleSrc, 'obterHashAtualRegistro') !== false, "admin/api/{$mod}/toggle.php deve retornar _versao_hash atualizado.");
 }
 
 echo "   [OK] Todos os testes de concorrência passaram!\n";

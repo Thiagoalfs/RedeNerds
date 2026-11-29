@@ -177,15 +177,8 @@ function obterIpRealCliente(): string {
         }
         $cfIp = normalizarIpv4Mapeado($cfIp);
         if (filter_var($cfIp, FILTER_VALIDATE_IP)) {
-            if (defined('LOJA_DEBUG_LOG') && LOJA_DEBUG_LOG === true) {
-                error_log("[IP_HELPER DEBUG] IP resolvido via Cloudflare: {$cfIp} (Proxy: {$remoteAddr})");
-            }
             return $cfIp;
         }
-    }
-
-    if (defined('LOJA_DEBUG_LOG') && LOJA_DEBUG_LOG === true) {
-        error_log("[IP_HELPER DEBUG] IP direto (REMOTE_ADDR): {$remoteAddr}");
     }
 
     return filter_var($remoteAddr, FILTER_VALIDATE_IP) ? $remoteAddr : '127.0.0.1';

@@ -21,47 +21,15 @@ aplicarCorsLoja();
 require_once __DIR__ . "/../rate_limiter.php";
 exigirRateLimit('loja_checar_status', 30, 60);
 
-$configPaths = [
-    __DIR__ . "/../../../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    echo json_encode(["erro" => "Arquivo config.php não encontrado no servidor."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-require_once $configPath;
+require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/../auth_api.php";
-require_once __DIR__ . "/discord_loja_helper.php";
 require_once __DIR__ . "/delivery_helper.php";
-require_once __DIR__ . "/cupom_helper.php";
-require_once __DIR__ . "/ip_helper.php";
 verificarAcessoApi();
 
 $txid = trim((string)($_GET['txid'] ?? ''));
 
-if (empty($txid)) {
-    http_response_code(400);
-    echo json_encode(["erro" => "Identificador de transação (txid) não informado."], JSON_UNESCAPED_UNICODE);
-    exit;
-}
-
-
-
-if (isset($pdo) && $pdo instanceof PDO) {
-    garantirSchemaTabelaPedidos($pdo);
+if ($txid === '') {
+    apiResponderJson(["erro" => "Identificador de transação (txid) não informado."], 400);
 }
 
 $pedido = null;
@@ -86,97 +54,60 @@ try {
 if (!$pedido) {
     $mpAccessToken = obterMercadoPagoAccessToken();
     if ($mpAccessToken && isset($pdo) && $pdo instanceof PDO) {
-        $searchUrl = "https://api.mercadopago.com/v1/payments/search?external_reference=" . urlencode($txid) . "&sort=date_created&criteria=desc";
-        $ch = curl_init($searchUrl);
-        curl_setopt_array($ch, [
-            CURLOPT_HTTPHEADER => ["Authorization: Bearer {$mpAccessToken}"],
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-            CURLOPT_TIMEOUT => 8
-        ]);
-        $response = curl_exec($ch);
-        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
+        $results = mpBuscarPagamentoPorRef($mpAccessToken, $txid);
 
-        if ($httpCode >= 200 && $httpCode < 300 && $response) {
-            $searchData = json_decode((string)$response, true);
-            $results = $searchData['results'] ?? [];
+        foreach ($results as $paymentInfo) {
+            if (strtolower((string)($paymentInfo['status'] ?? '')) === 'approved') {
+                $approvedPaymentId = $paymentInfo['id'] ?? null;
+                $inseriuNovo = autoRecuperarPedidoMercadoPago($pdo, $txid, $approvedPaymentId, $paymentInfo);
 
-            foreach ($results as $paymentInfo) {
-                if (strtolower((string)($paymentInfo['status'] ?? '')) === 'approved') {
-                    $approvedPaymentId = $paymentInfo['id'] ?? null;
-                    $inseriuNovo = autoRecuperarPedidoMercadoPago($pdo, $txid, $approvedPaymentId, $paymentInfo);
+                try {
+                    $stmtFetch = $pdo->prepare("SELECT *, 0 as segundos_desde_criacao FROM pedidos WHERE txid = :txid LIMIT 1");
+                    $stmtFetch->execute([':txid' => $txid]);
+                    $pedido = $stmtFetch->fetch(PDO::FETCH_ASSOC);
 
-                    try {
-                        $stmtFetch = $pdo->prepare("SELECT *, 0 as segundos_desde_criacao FROM pedidos WHERE txid = :txid LIMIT 1");
-                        $stmtFetch->execute([':txid' => $txid]);
-                        $pedido = $stmtFetch->fetch(PDO::FETCH_ASSOC);
-
-                        if ($pedido) {
-                            if ($inseriuNovo) {
-                                try {
-                                    enviarNotificacaoCompraDiscord(
-                                        $pedido['nick'],
-                                        $pedido['tipo_conta'] ?? 'original',
-                                        $pedido['servidor'],
-                                        $pedido['vip_nome'],
-                                        (float)$pedido['valor'],
-                                        $txid,
-                                        '#7DB9DF',
-                                        $pedido['metodo_pagamento'] ?? 'pix',
-                                        1,
-                                        null,
-                                        null,
-                                        0.00,
-                                        $pedido['tipo_produto'] ?? 'vip',
-                                        (int)($pedido['quantidade'] ?? 1)
-                                    );
-                                } catch (Exception $eDisc) {}
-
-                                try {
-                                    enviarEntregaVip($pedido, $pdo);
-                                } catch (Exception $eEntr) {}
-                            }
-
-                            echo json_encode([
-                                "success" => true,
-                                "txid" => $txid,
-                                "status" => "pago",
-                                "aprovado" => true,
-                                "pago_em" => date('c'),
-                                "nick" => $pedido['nick'],
-                                "servidor" => $pedido['servidor'],
-                                "vip_nome" => $pedido['vip_nome']
-                            ], JSON_UNESCAPED_UNICODE);
-                            exit;
+                    if ($pedido) {
+                        if ($inseriuNovo) {
+                            finalizarPedidoAprovado($pdo, $pedido);
                         }
-                    } catch (Exception $eFetch) {
-                        error_log("Erro ao buscar pedido recuperado: " . $eFetch->getMessage());
+
+                        apiResponderJson([
+                            "success" => true,
+                            "txid" => $txid,
+                            "status" => "pago",
+                            "aprovado" => true,
+                            "pago_em" => date('c'),
+                            "nick" => $pedido['nick'],
+                            "destinatario" => $pedido['destinatario'] ?? null,
+                            "servidor" => $pedido['servidor'],
+                            "vip_nome" => $pedido['vip_nome']
+                        ]);
                     }
-                    break;
+                } catch (Exception $eFetch) {
+                    error_log("Erro ao buscar pedido recuperado: " . $eFetch->getMessage());
                 }
+                break;
             }
         }
     }
 
     if (!$pedido) {
-        echo json_encode([
+        apiResponderJson([
             "success" => true,
             "txid" => $txid,
             "status" => "pendente",
             "aprovado" => false
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
+        ]);
     }
 }
 
 $statusAtual = strtolower((string)($pedido['status'] ?? 'pendente'));
 $metodo = strtolower((string)($pedido['metodo_pagamento'] ?? 'pix'));
-$limiteSegundos = ($metodo === 'checkout_pro') ? 7200 : 900; // 2 horas vs 15 minutos
+$limiteSegundos = ($metodo === 'checkout_pro') ? LOJA_EXPIRACAO_CHECKOUT_PRO_SEG : LOJA_EXPIRACAO_PADRAO_SEG;
 
 // 2. Se já estiver marcado como 'pago' no banco
 if ($statusAtual === 'pago') {
-    echo json_encode([
+    apiResponderJson([
         "success" => true,
         "txid" => $txid,
         "status" => "pago",
@@ -186,21 +117,19 @@ if ($statusAtual === 'pago') {
         "destinatario" => $pedido['destinatario'] ?? null,
         "servidor" => $pedido['servidor'],
         "vip_nome" => $pedido['vip_nome']
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+    ]);
 }
 
 // 3. Se estiver marcado como 'cancelado', 'expirado' ou 'recusado'
 if (in_array($statusAtual, ['cancelado', 'expirado', 'recusado'], true)) {
-    echo json_encode([
+    apiResponderJson([
         "success" => true,
         "txid" => $txid,
         "status" => $statusAtual,
         "aprovado" => false,
         "expirado" => ($statusAtual === 'expirado'),
         "mensagem" => ($statusAtual === 'expirado' ? "Tempo limite esgotado para este pagamento." : "Cobrança cancelada ou recusada.")
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+    ]);
 }
 
 // 4. Verificação de expiração por tempo decorrido
@@ -216,153 +145,98 @@ if ($segundosDecorridos >= $limiteSegundos) {
         }
     } catch (Exception $e) {}
 
-    echo json_encode([
+    apiResponderJson([
         "success" => true,
         "txid" => $txid,
         "status" => "expirado",
         "aprovado" => false,
         "expirado" => true,
         "mensagem" => "Tempo limite esgotado para este pagamento."
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+    ]);
 }
 
 // 5. Consulta ao Mercado Pago para pedidos pendentes
 $mpAccessToken = obterMercadoPagoAccessToken();
 
 if ($mpAccessToken) {
-    $searchUrl = "https://api.mercadopago.com/v1/payments/search?external_reference=" . urlencode($txid) . "&sort=date_created&criteria=desc";
+    $results = mpBuscarPagamentoPorRef($mpAccessToken, $txid);
 
-    $ch = curl_init($searchUrl);
-    curl_setopt_array($ch, [
-        CURLOPT_HTTPHEADER => [
-            "Authorization: Bearer {$mpAccessToken}"
-        ],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-        CURLOPT_TIMEOUT => 8
-    ]);
+    if (!empty($results)) {
+        $encontrouAprovado = false;
+        $approvedPaymentId = null;
+        $ultimoStatus = '';
 
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
+        foreach ($results as $paymentInfo) {
+            $st = strtolower((string)($paymentInfo['status'] ?? ''));
+            if ($st === 'approved') {
+                $encontrouAprovado = true;
+                $approvedPaymentId = $paymentInfo['id'] ?? null;
+                break;
+            }
+            if ($ultimoStatus === '') {
+                $ultimoStatus = $st;
+            }
+        }
 
-    if ($httpCode >= 200 && $httpCode < 300 && $response) {
-        $searchData = json_decode((string)$response, true);
-        $results = $searchData['results'] ?? [];
-
-        if (is_array($results) && !empty($results)) {
-            $encontrouAprovado = false;
-            $approvedPaymentId = null;
-            $ultimoStatus = '';
-
-            // Itera por TODOS os pagamentos vinculados ao external_reference
-            foreach ($results as $paymentInfo) {
-                $st = strtolower((string)($paymentInfo['status'] ?? ''));
-                if ($st === 'approved') {
-                    $encontrouAprovado = true;
-                    $approvedPaymentId = $paymentInfo['id'] ?? null;
-                    break;
+        if ($encontrouAprovado) {
+            $transicaoOcorreu = false;
+            try {
+                if (isset($pdo) && $pdo instanceof PDO) {
+                    $upStmt = $pdo->prepare("
+                        UPDATE pedidos 
+                        SET status = 'pago', pago_em = NOW(), mp_payment_id = COALESCE(:mp_id, mp_payment_id) 
+                        WHERE txid = :txid AND status <> 'pago'
+                    ");
+                    $upStmt->execute([
+                        ':txid' => $txid,
+                        ':mp_id' => $approvedPaymentId ? (string)$approvedPaymentId : null
+                    ]);
+                    $transicaoOcorreu = ($upStmt->rowCount() === 1);
                 }
-                if (empty($ultimoStatus)) {
-                    $ultimoStatus = $st;
-                }
+            } catch (Exception $e) {
+                error_log("Erro ao atualizar status pago no checar_status: " . $e->getMessage());
             }
 
-            if ($encontrouAprovado) {
-                $transicaoOcorreu = false;
-                try {
-                    if (isset($pdo) && $pdo instanceof PDO) {
-                        $upStmt = $pdo->prepare("
-                            UPDATE pedidos 
-                            SET status = 'pago', pago_em = NOW(), mp_payment_id = COALESCE(:mp_id, mp_payment_id) 
-                            WHERE txid = :txid AND status <> 'pago'
-                        ");
-                        $upStmt->execute([
-                            ':txid' => $txid,
-                            ':mp_id' => $approvedPaymentId ? (string)$approvedPaymentId : null
-                        ]);
-                        $transicaoOcorreu = ($upStmt->rowCount() === 1);
-                    }
-                } catch (Exception $e) {
-                    error_log("Erro ao atualizar status pago no checar_status: " . $e->getMessage());
-                }
-
-                if ($transicaoOcorreu && isset($pdo) && $pdo instanceof PDO) {
-                    // Cômputo do cupom
-                    registrarUsoCupomSePago($pdo, $txid);
-
-                    // Dispara webhook Discord
-                    try {
-                        enviarNotificacaoCompraDiscord(
-                            $pedido['nick'],
-                            $pedido['tipo_conta'] ?? 'original',
-                            $pedido['servidor'],
-                            $pedido['vip_nome'],
-                            (float)$pedido['valor'],
-                            $txid,
-                            '#7DB9DF',
-                            $pedido['metodo_pagamento'] ?? 'pix',
-                            (int)($pedido['parcelas'] ?? 1),
-                            isset($pedido['valor_total']) ? (float)$pedido['valor_total'] : null,
-                            $pedido['cupom_codigo'] ?? null,
-                            (float)($pedido['desconto_aplicado'] ?? 0.00),
-                            $pedido['tipo_produto'] ?? 'vip',
-                            (int)($pedido['quantidade'] ?? 1)
-                        );
-                    } catch (Exception $e) {
-                        error_log("Erro ao disparar webhook Discord no checar_status: " . $e->getMessage());
-                    }
-
-                    // Dispara entrega do VIP
-                    try {
-                        enviarEntregaVip($pedido, $pdo);
-                    } catch (Exception $e) {
-                        error_log("Erro ao disparar entrega VIP no checar_status: " . $e->getMessage());
-                    }
-                }
-
-                echo json_encode([
-                    "success" => true,
-                    "txid" => $txid,
-                    "status" => "pago",
-                    "aprovado" => true,
-                    "pago_em" => date('c'),
-                    "nick" => $pedido['nick'],
-                    "destinatario" => $pedido['destinatario'] ?? null,
-                    "servidor" => $pedido['servidor'],
-                    "vip_nome" => $pedido['vip_nome']
-                ], JSON_UNESCAPED_UNICODE);
-                exit;
-            } elseif ($metodo !== 'checkout_pro' && in_array($ultimoStatus, ['cancelled', 'rejected'], true)) {
-                // Apenas para PIX/Cartão transparente rejeitado de forma definitiva
-                try {
-                    if (isset($pdo) && $pdo instanceof PDO) {
-                        $upStmt = $pdo->prepare("UPDATE pedidos SET status = 'cancelado' WHERE txid = :txid AND status = 'pendente'");
-                        $upStmt->execute([':txid' => $txid]);
-                    }
-                } catch (Exception $e) {}
-
-                echo json_encode([
-                    "success" => true,
-                    "txid" => $txid,
-                    "status" => "cancelado",
-                    "aprovado" => false,
-                    "expirado" => true,
-                    "mensagem" => "Cobrança cancelada pelo gateway de pagamento."
-                ], JSON_UNESCAPED_UNICODE);
-                exit;
+            if ($transicaoOcorreu && isset($pdo) && $pdo instanceof PDO) {
+                finalizarPedidoAprovado($pdo, $pedido);
             }
-            // Para checkout_pro: NUNCA marca cancelado/recusado por pagamentos intermediários rejected; mantém pendente.
+
+            apiResponderJson([
+                "success" => true,
+                "txid" => $txid,
+                "status" => "pago",
+                "aprovado" => true,
+                "pago_em" => date('c'),
+                "nick" => $pedido['nick'],
+                "destinatario" => $pedido['destinatario'] ?? null,
+                "servidor" => $pedido['servidor'],
+                "vip_nome" => $pedido['vip_nome']
+            ]);
+        } elseif ($metodo !== 'checkout_pro' && in_array($ultimoStatus, ['cancelled', 'rejected'], true)) {
+            try {
+                if (isset($pdo) && $pdo instanceof PDO) {
+                    $upStmt = $pdo->prepare("UPDATE pedidos SET status = 'cancelado' WHERE txid = :txid AND status = 'pendente'");
+                    $upStmt->execute([':txid' => $txid]);
+                }
+            } catch (Exception $e) {}
+
+            apiResponderJson([
+                "success" => true,
+                "txid" => $txid,
+                "status" => "cancelado",
+                "aprovado" => false,
+                "expirado" => true,
+                "mensagem" => "Cobrança cancelada pelo gateway de pagamento."
+            ]);
         }
     }
 }
 
 // Continua pendente normalmente enquanto o timer estiver correndo
-echo json_encode([
+apiResponderJson([
     "success" => true,
     "txid" => $txid,
     "status" => "pendente",
     "aprovado" => false,
     "segundos_restantes" => max(0, $limiteSegundos - $segundosDecorridos)
-], JSON_UNESCAPED_UNICODE);
+]);

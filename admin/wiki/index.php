@@ -407,13 +407,6 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
 <script>
 let origemModalCategoria = 'criar';
 
-function escapeHtml(str) {
-    if (!str) return '';
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-}
-
 // Toggle geral da Wiki
 function alternarWikiGeral(btn) {
     if (!window.AdminApi || !window.AdminToast) {
@@ -546,12 +539,14 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
     const listaArtigos = document.getElementById('lista-artigos-wiki');
-    const contadorArtigos = document.getElementById('contador-artigos-wiki');
 
     function atualizarContadorArtigos() {
-        if (!contadorArtigos || !listaArtigos) return;
-        const total = listaArtigos.querySelectorAll('tr[data-id]').length;
-        contadorArtigos.textContent = total + ' ' + (total === 1 ? 'artigo' : 'artigos');
+        AdminUtils.atualizarContadores({
+            listSelector: '#lista-artigos-wiki tr[data-id]',
+            counterSelector: '#contador-artigos-wiki',
+            singular: 'artigo',
+            plural: 'artigos',
+        });
     }
 
     function renderLinhaArtigo(art) {
@@ -573,7 +568,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tr.dataset.themecolor = art.themecolor || '#64748b';
         tr.dataset.categoriaNome = art.categoria_nome || '';
 
-        const dataFormatada = art.criado_em ? (new Date(art.criado_em.replace(' ', 'T')).toLocaleDateString('pt-BR') + ' ' + new Date(art.criado_em.replace(' ', 'T')).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })) : 'Agora';
+        const dataFormatada = formatarDataBR(art.criado_em, { fallback: 'Agora' });
 
         tr.innerHTML = `
             <td>
@@ -788,19 +783,14 @@ document.addEventListener('DOMContentLoaded', function() {
     if (buscaInput) buscaInput.addEventListener('input', aplicarFiltroArtigos);
     if (servidorSelect) servidorSelect.addEventListener('change', aplicarFiltroArtigos);
 
-    // Deep link para abrir modal diretamente via URL (?action=novo ou ?edit=ID)
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo') {
-        if (bsModalCriar) bsModalCriar.show();
-        window.history.replaceState({}, document.title, window.location.pathname);
-    } else if (urlParams.get('edit')) {
-        const editId = urlParams.get('edit');
-        const targetRow = document.getElementById(`artigo-row-${editId}`);
-        if (targetRow && targetRow.dataset) {
-            abrirModalEditarArtigo(targetRow.dataset);
-        }
-        window.history.replaceState({}, document.title, window.location.pathname);
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'artigo-row-',
+        onEdit: (row) => {
+            if (row.dataset) abrirModalEditarArtigo(row.dataset);
+        },
+        cleanUrl: true,
+    });
 });
 </script>
 

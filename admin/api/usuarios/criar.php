@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
+require_once __DIR__ . "/../../includes/email_integration.php";
 
 exigirCSRF();
-header('Content-Type: application/json; charset=utf-8');
 
 $equipeId = isset($_POST['equipe_id']) ? (int)$_POST['equipe_id'] : 0;
 $email = trim((string)($_POST['email'] ?? ''));
@@ -10,33 +10,19 @@ $emailRecuperacao = trim((string)($_POST['email_recuperacao'] ?? ''));
 $senha = (string)($_POST['senha'] ?? '');
 
 if ($equipeId <= 0) {
-    http_response_code(400);
-    echo json_encode(["success" => false, "erro" => "Selecione um membro da equipe."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Selecione um membro da equipe.", 400);
 }
-
 if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    http_response_code(400);
-    echo json_encode(["success" => false, "erro" => "Informe um e-mail corporativo válido."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Informe um e-mail corporativo válido.", 400);
 }
-
 if ($emailRecuperacao !== '' && !filter_var($emailRecuperacao, FILTER_VALIDATE_EMAIL)) {
-    http_response_code(400);
-    echo json_encode(["success" => false, "erro" => "E-mail de recuperação inválido."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("E-mail de recuperação inválido.", 400);
 }
-
 if (($erroSenha = validarSenhaForte($senha)) !== null) {
-    http_response_code(400);
-    echo json_encode(["success" => false, "erro" => $erroSenha], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro($erroSenha, 400);
 }
-
 if (!isset($pdo) || !($pdo instanceof PDO)) {
-    http_response_code(500);
-    echo json_encode(["success" => false, "erro" => "Conexão com o banco de dados indisponível."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Conexão com o banco de dados indisponível.", 500);
 }
 
 try {
@@ -45,52 +31,35 @@ try {
     $membro = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$membro) {
-        http_response_code(404);
-        echo json_encode(["success" => false, "erro" => "Membro da equipe não encontrado."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro("Membro da equipe não encontrado.", 404);
     }
 
     $alvoNivel = normalizarCargoAdmin($membro['cargo']);
     if ($alvoNivel === null) {
-        http_response_code(400);
-        echo json_encode(["success" => false, "erro" => "Apenas Fundadores, Diretores, Coordenadores e Desenvolvedores podem ter conta."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro("Apenas Fundadores, Diretores, Coordenadores e Desenvolvedores podem ter conta.", 400);
     }
 
     $atorNivel = $_SESSION['cargo_nivel'] ?? null;
     if (!podeCriarUsuarioParaCargo($atorNivel, $alvoNivel)) {
-        http_response_code(403);
-        echo json_encode(["success" => false, "erro" => "Seu cargo não tem permissão para criar conta para {$membro['cargo']}."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro("Seu cargo não tem permissão para criar conta para {$membro['cargo']}.", 403);
     }
 
     $chk = $pdo->prepare("SELECT id FROM usuarios WHERE equipe_id = :eid OR LOWER(usuario) COLLATE utf8mb4_unicode_ci = LOWER(:nick) COLLATE utf8mb4_unicode_ci LIMIT 1");
     $chk->execute([':eid' => $equipeId, ':nick' => $membro['nick']]);
     if ($chk->fetch()) {
-        http_response_code(409);
-        echo json_encode(["success" => false, "erro" => "Este membro já possui uma conta cadastrada."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro("Este membro já possui uma conta cadastrada.", 409);
     }
 
-    if ($email !== '') {
-        $chkEmail = $pdo->prepare("SELECT id FROM usuarios WHERE LOWER(email) = LOWER(:email) LIMIT 1");
-        $chkEmail->execute([':email' => $email]);
-        if ($chkEmail->fetch()) {
-            http_response_code(409);
-            echo json_encode(["success" => false, "erro" => "Este e-mail já está em uso por outra conta."], JSON_UNESCAPED_UNICODE);
-            exit;
-        }
+    $chkEmail = $pdo->prepare("SELECT id FROM usuarios WHERE LOWER(email) = LOWER(:email) LIMIT 1");
+    $chkEmail->execute([':email' => $email]);
+    if ($chkEmail->fetch()) {
+        adminResponderErro("Este e-mail já está em uso por outra conta.", 409);
     }
 
     $vincularExistente = !empty($_POST['vincular_existente']);
     $erroDa = null;
-    $okDa = $vincularExistente
-        ? atualizarSenhaEmailDirectAdmin($email, $senha, $erroDa)
-        : criarEmailDirectAdmin($email, $senha, $erroDa);
-    if (!$okDa) {
-        http_response_code(502);
-        echo json_encode(["success" => false, "erro" => $erroDa ?: "Erro ao configurar conta de e-mail no servidor."], JSON_UNESCAPED_UNICODE);
-        exit;
+    if (!chamarDirectAdminEmailPop($vincularExistente ? 'modify' : 'create', $email, $senha, $erroDa)) {
+        adminResponderErro($erroDa ?: "Erro ao configurar conta de e-mail no servidor.", 502);
     }
 
     $hash = password_hash($senha, PASSWORD_DEFAULT);
@@ -108,12 +77,11 @@ try {
     $novoUsuarioId = (int)$pdo->lastInsertId();
     registrarLogAdmin($pdo, 'criar', 'usuarios', "Criou usuário admin '{$membro['nick']}' (" . mb_strtolower($email, 'UTF-8') . ")", $novoUsuarioId ?: null);
 
-    echo json_encode([
+    adminResponderJson([
         "success" => true,
         "mensagem" => "Conta criada para '{$membro['nick']}' com sucesso!",
-    ], JSON_UNESCAPED_UNICODE);
+    ]);
 } catch (PDOException $e) {
     error_log("Erro ao criar usuário admin: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(["success" => false, "erro" => "Erro ao salvar usuário no banco de dados."], JSON_UNESCAPED_UNICODE);
+    adminResponderErro("Erro ao salvar usuário no banco de dados.", 500);
 }

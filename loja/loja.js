@@ -6,6 +6,8 @@
 (function () {
   'use strict';
 
+  const { escapeHTML, hexToRgba, copyText } = window.RNUtils;
+
   const STORAGE_KEY_NICK = 'redenerds_loja_nick';
   const DEFAULT_AVATAR = 'https://mc-heads.net/avatar/MHF_Steve';
 
@@ -51,11 +53,6 @@
 
   // 2. CONFIGURAÇÃO DE EVENTOS GERAIS
   function setupEventListeners() {
-    const btnOpenNick = document.getElementById('btn-open-nick-modal');
-    if (btnOpenNick) {
-      btnOpenNick.addEventListener('click', () => abrirModalNick(true));
-    }
-
     const btnTrocarNick = document.getElementById('btn-trocar-nick');
     if (btnTrocarNick) {
       btnTrocarNick.addEventListener('click', (e) => {
@@ -203,7 +200,7 @@
         return;
       }
 
-      const openNickBtn = e.target.closest('#btn-open-nick-modal, #btn-trocar-nick');
+      const openNickBtn = e.target.closest('#btn-trocar-nick');
       if (openNickBtn) {
         e.preventDefault();
         abrirModalNick(Boolean(STATE.nick));
@@ -300,7 +297,7 @@
     localStorage.setItem(STORAGE_KEY_NICK, STATE.nick);
 
     fecharModalNick();
-    liberarPainelLoja();
+    atualizarBarraPerfil();
   }
 
   // 4. CONTROLE DE ESTADO DA BARRA DE PERFIL
@@ -308,9 +305,6 @@
     const bar = document.getElementById('loja-profile-bar');
     const avatar = document.getElementById('profile-avatar-img');
     const nickDisplay = document.getElementById('profile-nick-display');
-    const banner = document.getElementById('loja-locked-banner');
-
-    if (banner) banner.hidden = true;
 
     if (STATE.nick) {
       if (avatar) avatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(STATE.nick)}`;
@@ -329,14 +323,6 @@
         bar.hidden = false;
       }
     }
-  }
-
-  function liberarPainelLoja() {
-    atualizarBarraPerfil();
-  }
-
-  function bloquearPainelLoja() {
-    atualizarBarraPerfil();
   }
 
   // 5. CARREGAMENTO DO CATÁLOGO DE VIPS
@@ -1033,7 +1019,6 @@
     const tagEl = document.getElementById('checkout-tag-text');
     const nickEl = document.getElementById('checkout-nick-text');
     const skinImg = document.getElementById('checkout-skin-3d-img');
-    const serverNameEl = document.getElementById('checkout-left-server-name');
 
     if (!leftCol) return;
 
@@ -1045,7 +1030,6 @@
     }
 
     // 2. Extrai Cores e Informações da Tag
-    const isMultiservidor = (itemData.multiservidor === 1 || itemData.servidor_id === 0 || itemData.servidor_id === null || (itemData.serverInfo && itemData.serverInfo.id === 0));
     const tagColors = extractVipTagColors(itemData);
     const c1 = tagColors.cor1 || '#38bdf8';
     const c2 = tagColors.cor2 || c1;
@@ -1089,17 +1073,6 @@
     }
     if (nickEl) {
       nickEl.innerHTML = `<span style="${nickStyle}">${escapeHTML(playerNick)}</span>`;
-    }
-
-    // 4. Nome do Servidor / Rede
-    if (serverNameEl) {
-      if (isMultiservidor) {
-        serverNameEl.textContent = 'Rede Toda';
-        serverNameEl.style.color = '#38bdf8';
-      } else {
-        serverNameEl.textContent = (itemData.serverInfo && itemData.serverInfo.nome) ? itemData.serverInfo.nome : 'Servidor';
-        serverNameEl.style.color = (itemData.serverInfo && itemData.serverInfo.cor) ? itemData.serverInfo.cor : '#94a3b8';
-      }
     }
   }
 
@@ -1229,10 +1202,6 @@
     }
 
     return totalBruto;
-  }
-
-  function obterPrecoAtualVip() {
-    return obterPrecoAtualItem();
   }
 
   function atualizarPrecoSumario() {
@@ -1618,7 +1587,7 @@
       if (iconContainer) iconContainer.innerHTML = '<i class="fa-solid fa-credit-card"></i>';
       STATE.currentOrder.cardPaymentMethodId = '';
       STATE.currentOrder.cardIssuerId = '';
-      resetInstallmentsSelect(obterPrecoAtualVip());
+      resetInstallmentsSelect(obterPrecoAtualItem());
       return;
     }
 
@@ -1644,7 +1613,7 @@
       }
 
       // 2. Consulta parcelas com juros calculados pelo Mercado Pago
-      const vipPreco = obterPrecoAtualVip();
+      const vipPreco = obterPrecoAtualItem();
       if (vipPreco > 0) {
         const instRes = await STATE.mpInstance.getInstallments({ amount: String(vipPreco), bin });
         if (instRes && instRes.length > 0) {
@@ -2303,23 +2272,17 @@
 
   function copiarCodigoPix() {
     const input = document.getElementById('input-pix-copiacola');
-    const btn = document.getElementById('btn-copy-pix');
     const btnText = document.getElementById('copy-btn-text');
 
     if (!input || !input.value) return;
 
-    navigator.clipboard.writeText(input.value).then(() => {
+    copyText(input.value).then(() => {
       if (btnText) btnText.textContent = 'Copiado!';
       setTimeout(() => {
         if (btnText) btnText.textContent = 'Copiar';
       }, 2000);
-    }).catch(() => {
-      input.select();
-      document.execCommand('copy');
-      if (btnText) btnText.textContent = 'Copiado!';
-      setTimeout(() => {
-        if (btnText) btnText.textContent = 'Copiar';
-      }, 2000);
+    }).catch((err) => {
+      console.warn('Falha ao copiar PIX:', err);
     });
   }
 
@@ -2448,17 +2411,40 @@
     }).join('');
   }
 
-  function hexToRgba(hex, alpha) {
-    if (!hex || typeof hex !== 'string') return `rgba(56, 189, 248, ${alpha})`;
-    let clean = hex.replace('#', '').trim();
-    if (clean.length === 3) {
-      clean = clean.split('').map(c => c + c).join('');
+  const MC_LEGACY_COLORS = {
+    '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
+    '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
+    '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
+    'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
+  };
+
+  function readMcColorAt(raw, i) {
+    if (raw.substr(i, 2) === '&#' && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 2, 6))) {
+      return { color: '#' + raw.substr(i + 2, 6), length: 8 };
     }
-    if (clean.length !== 6) return `rgba(56, 189, 248, ${alpha})`;
-    const r = parseInt(clean.substring(0, 2), 16);
-    const g = parseInt(clean.substring(2, 4), 16);
-    const b = parseInt(clean.substring(4, 6), 16);
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    if (raw[i] === '#' && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 1, 6))) {
+      return { color: '#' + raw.substr(i + 1, 6), length: 7 };
+    }
+    if ((raw[i] === '&' || raw[i] === '§') && (raw[i + 1] === 'x' || raw[i + 1] === 'X')) {
+      let hex = '';
+      let k = i + 2;
+      for (let step = 0; step < 6; step++) {
+        if (k + 1 < raw.length && (raw[k] === '&' || raw[k] === '§') && /^[0-9A-Fa-f]$/.test(raw[k + 1])) {
+          hex += raw[k + 1];
+          k += 2;
+        } else {
+          break;
+        }
+      }
+      if (hex.length === 6) return { color: '#' + hex, length: k - i };
+    }
+    if ((raw[i] === '&' || raw[i] === '§') && i + 1 < raw.length) {
+      const code = raw[i + 1].toLowerCase();
+      if (MC_LEGACY_COLORS[code] !== undefined) {
+        return { color: MC_LEGACY_COLORS[code], length: 2 };
+      }
+    }
+    return null;
   }
 
   function extractVipTagColors(vip) {
@@ -2469,50 +2455,15 @@
 
     if (corTipo === 'string' && corString) {
       const colors = [];
-      const legacyColors = {
-        '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
-        '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
-        '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
-        'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
-      };
       let i = 0;
       while (i < corString.length) {
-        if (corString.substr(i, 2) === '&#' && i + 8 <= corString.length && /^[0-9A-Fa-f]{6}$/.test(corString.substr(i + 2, 6))) {
-          colors.push('#' + corString.substr(i + 2, 6));
-          i += 8;
-          continue;
+        const tok = readMcColorAt(corString, i);
+        if (tok) {
+          colors.push(tok.color);
+          i += tok.length;
+        } else {
+          i++;
         }
-        if (corString[i] === '#' && i + 7 <= corString.length && /^[0-9A-Fa-f]{6}$/.test(corString.substr(i + 1, 6))) {
-          colors.push('#' + corString.substr(i + 1, 6));
-          i += 7;
-          continue;
-        }
-        if ((corString[i] === '&' || corString[i] === '§') && (corString[i+1] === 'x' || corString[i+1] === 'X')) {
-          let bungeeHex = '';
-          let k = i + 2;
-          for (let step = 0; step < 6; step++) {
-            if (k + 1 < corString.length && (corString[k] === '&' || corString[k] === '§') && /^[0-9A-Fa-f]$/.test(corString[k+1])) {
-              bungeeHex += corString[k+1];
-              k += 2;
-            } else {
-              break;
-            }
-          }
-          if (bungeeHex.length === 6) {
-            colors.push('#' + bungeeHex);
-            i = k;
-            continue;
-          }
-        }
-        if ((corString[i] === '&' || corString[i] === '§') && i + 1 < corString.length) {
-          const code = corString[i + 1].toLowerCase();
-          if (legacyColors[code] !== undefined) {
-            colors.push(legacyColors[code]);
-            i += 2;
-            continue;
-          }
-        }
-        i++;
       }
 
       if (colors.length > 0) {
@@ -2535,81 +2486,34 @@
 
   function parseMinecraftString(raw) {
     if (!raw || typeof raw !== 'string') return '';
-    const legacyColors = {
-      '0': '#000000', '1': '#0000AA', '2': '#00AA00', '3': '#00AAAA',
-      '4': '#AA0000', '5': '#AA00AA', '6': '#FFAA00', '7': '#AAAAAA',
-      '8': '#555555', '9': '#5555FF', 'a': '#55FF55', 'b': '#55FFFF',
-      'c': '#FF5555', 'd': '#FF55FF', 'e': '#FFFF55', 'f': '#FFFFFF'
-    };
     let currentColor = '';
     let isBold = false, isItalic = false, isUnderline = false, isStrikethrough = false;
     let i = 0;
     let result = '';
 
     while (i < raw.length) {
-      if (raw.substr(i, 2) === '&#' && i + 8 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 2, 6))) {
-        currentColor = '#' + raw.substr(i + 2, 6);
-        isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-        i += 8;
+      const tok = readMcColorAt(raw, i);
+      if (tok) {
+        currentColor = tok.color;
+        isBold = isItalic = isUnderline = isStrikethrough = false;
+        i += tok.length;
         continue;
-      }
-      if (raw[i] === '#' && i + 7 <= raw.length && /^[0-9A-Fa-f]{6}$/.test(raw.substr(i + 1, 6))) {
-        currentColor = '#' + raw.substr(i + 1, 6);
-        isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-        i += 7;
-        continue;
-      }
-      if ((raw[i] === '&' || raw[i] === '§') && (raw[i+1] === 'x' || raw[i+1] === 'X')) {
-        let bungeeHex = '';
-        let k = i + 2;
-        for (let step = 0; step < 6; step++) {
-          if (k + 1 < raw.length && (raw[k] === '&' || raw[k] === '§') && /^[0-9A-Fa-f]$/.test(raw[k+1])) {
-            bungeeHex += raw[k+1];
-            k += 2;
-          } else {
-            break;
-          }
-        }
-        if (bungeeHex.length === 6) {
-          currentColor = '#' + bungeeHex;
-          isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-          i = k;
-          continue;
-        }
       }
       if ((raw[i] === '&' || raw[i] === '§') && i + 1 < raw.length) {
         const code = raw[i + 1].toLowerCase();
-        if (legacyColors[code] !== undefined) {
-          currentColor = legacyColors[code];
-          isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
-          i += 2;
-          continue;
-        } else if (code === 'l') {
-          isBold = true;
-          i += 2;
-          continue;
-        } else if (code === 'o') {
-          isItalic = true;
-          i += 2;
-          continue;
-        } else if (code === 'n') {
-          isUnderline = true;
-          i += 2;
-          continue;
-        } else if (code === 'm') {
-          isStrikethrough = true;
-          i += 2;
-          continue;
-        } else if (code === 'r') {
+        if (code === 'l') { isBold = true; i += 2; continue; }
+        if (code === 'o') { isItalic = true; i += 2; continue; }
+        if (code === 'n') { isUnderline = true; i += 2; continue; }
+        if (code === 'm') { isStrikethrough = true; i += 2; continue; }
+        if (code === 'r') {
           currentColor = '';
-          isBold = false; isItalic = false; isUnderline = false; isStrikethrough = false;
+          isBold = isItalic = isUnderline = isStrikethrough = false;
           i += 2;
           continue;
         }
       }
 
-      const char = raw[i];
-      let style = [];
+      const style = [];
       if (currentColor) style.push('color:' + currentColor);
       if (isBold) style.push('font-weight:800');
       if (isItalic) style.push('font-style:italic');
@@ -2621,24 +2525,11 @@
         style.push('text-decoration:line-through');
       }
 
-      const safeChar = char === '&' ? '&amp;' : (char === '<' ? '&lt;' : (char === '>' ? '&gt;' : char));
-      if (style.length > 0) {
-        result += `<span style="${style.join(';')}">${safeChar}</span>`;
-      } else {
-        result += safeChar;
-      }
+      const safeChar = escapeHTML(raw[i]);
+      result += style.length > 0 ? `<span style="${style.join(';')}">${safeChar}</span>` : safeChar;
       i++;
     }
     return result;
-  }
-
-  function escapeHTML(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#039;');
   }
 
 
@@ -2840,7 +2731,6 @@
     const errEl = document.getElementById('gift-nick-error');
     const previewImg = document.getElementById('gift-preview-img');
     const previewLabel = document.getElementById('gift-preview-label');
-    const donorSpan = document.getElementById('gift-modal-donor-nick');
     const btnOpen = document.getElementById('btn-open-gift-modal');
     const btnEdit = document.getElementById('btn-edit-gift-nick');
     const btnRemove = document.getElementById('btn-remove-gift');
@@ -2857,7 +2747,6 @@
     };
 
     const abrirModalPresente = () => {
-      if (donorSpan) donorSpan.textContent = STATE.nick || 'sua conta';
       input.value = STATE.currentOrder.giftNick || '';
       atualizarPreviewPresente(input.value);
       if (errEl) {

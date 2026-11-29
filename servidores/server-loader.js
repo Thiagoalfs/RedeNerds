@@ -32,8 +32,8 @@ function renderizarServidorDados(dados, key) {
     // 2. Injeta as cores dinâmicas no :root CSS
     const themeColor = server.themecolor || "#7DB9DF";
     document.documentElement.style.setProperty("--theme-color", themeColor);
-    document.documentElement.style.setProperty("--theme-shadow-color", hexParaRgba(themeColor, 0.2));
-    document.documentElement.style.setProperty("--theme-hover-bg", hexParaRgba(themeColor, 0.12));
+    document.documentElement.style.setProperty("--theme-shadow-color", RNUtils.hexToRgba(themeColor, 0.2));
+    document.documentElement.style.setProperty("--theme-hover-bg", RNUtils.hexToRgba(themeColor, 0.12));
 
     // 3. Cabeçalho & Título
     const titleEl = document.getElementById("server-section-title");
@@ -74,7 +74,7 @@ function renderizarServidorDados(dados, key) {
         const features = Array.isArray(server.features) ? server.features : [];
         if (features.length > 0) {
             featuresContainer.innerHTML = features
-                .map(f => `<li><i class="fa-solid fa-check"></i> <span>${escapeHtml(f)}</span></li>`)
+                .map(f => `<li><i class="fa-solid fa-check"></i> <span>${RNUtils.escapeHTML(f)}</span></li>`)
                 .join("");
         } else {
             featuresContainer.innerHTML = `<li><i class="fa-solid fa-check"></i> <span>Experiência multiplayer estável e otimizada</span></li>`;
@@ -172,54 +172,16 @@ function atualizarIconeServidor(server) {
  */
 function copiarIp(ip, botao, isIconOnly = false) {
     const conteudoOriginal = botao.innerHTML;
-
-    const aoCopiar = () => {
+    RNUtils.copyText(ip).then(() => {
         botao.classList.add("copied");
-        if (isIconOnly) {
-            botao.innerHTML = '<i class="fa-solid fa-check"></i>';
-        } else {
-            botao.innerHTML = '<i class="fa-solid fa-check"></i> <span>IP Copiado com Sucesso!</span>';
-        }
+        botao.innerHTML = isIconOnly
+            ? '<i class="fa-solid fa-check"></i>'
+            : '<i class="fa-solid fa-check"></i> <span>IP Copiado com Sucesso!</span>';
         setTimeout(() => {
             botao.classList.remove("copied");
             botao.innerHTML = conteudoOriginal;
         }, 2200);
-    };
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(ip).then(aoCopiar).catch(() => copiarIpFallback(ip, aoCopiar));
-    } else {
-        copiarIpFallback(ip, aoCopiar);
-    }
-}
-
-function copiarIpFallback(ip, aoCopiar) {
-    const campo = document.createElement("textarea");
-    campo.value = ip;
-    campo.style.position = "fixed";
-    campo.style.opacity = "0";
-    document.body.appendChild(campo);
-    campo.select();
-    try {
-        document.execCommand("copy");
-        aoCopiar();
-    } catch (e) {
+    }).catch((e) => {
         console.error("Não foi possível copiar o IP:", e);
-    }
-    document.body.removeChild(campo);
-}
-
-function escapeHtml(texto) {
-    const div = document.createElement("div");
-    div.textContent = texto;
-    return div.innerHTML;
-}
-
-function hexParaRgba(hex, alpha) {
-    const limpo = (hex || "#7DB9DF").replace("#", "");
-    const bigint = parseInt(limpo, 16);
-    const r = (bigint >> 16) & 255;
-    const g = (bigint >> 8) & 255;
-    const b = bigint & 255;
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    });
 }

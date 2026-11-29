@@ -506,13 +506,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalCriar = modalCriarEl ? bootstrap.Modal.getOrCreateInstance(modalCriarEl) : null;
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
     // Color sync
     function syncColor(pickerId, textId) {
         const picker = document.getElementById(pickerId);
@@ -529,30 +522,16 @@ document.addEventListener('DOMContentLoaded', function() {
     syncColor('criar-srv-themecolor-picker', 'criar-srv-themecolor');
     syncColor('edit-srv-themecolor-picker', 'edit-srv-themecolor');
 
-    // Previews
-    function setupFilePreview(inputId, boxId, isBg = false) {
-        const input = document.getElementById(inputId);
-        const box = document.getElementById(boxId);
-        const nameEl = document.getElementById(inputId + '-name');
-        if (input && box) {
-            input.addEventListener('change', function() {
-                if (this.files && this.files[0]) {
-                    if (nameEl) nameEl.textContent = this.files[0].name;
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        box.innerHTML = `<img src="${e.target.result}" alt="preview" style="width:100%;height:100%;object-fit:${isBg ? 'cover' : 'contain'};">`;
-                    };
-                    reader.readAsDataURL(this.files[0]);
-                } else if (nameEl) {
-                    nameEl.textContent = 'Nenhum arquivo selecionado';
-                }
-            });
-        }
-    }
-    setupFilePreview('criar-srv-icon', 'criar-srv-icon-preview', false);
-    setupFilePreview('criar-srv-bg', 'criar-srv-bg-preview', true);
-    setupFilePreview('edit-srv-icon', 'edit-srv-icon-preview', false);
-    setupFilePreview('edit-srv-bg', 'edit-srv-bg-preview', true);
+    const srvPreviewOpts = (isBg) => ({
+        imgClass: '',
+        imgStyle: `width:100%;height:100%;object-fit:${isBg ? 'cover' : 'contain'};`,
+        alt: 'preview',
+        emptyName: 'Nenhum arquivo selecionado',
+    });
+    AdminUtils.setupImagePreview('criar-srv-icon', 'criar-srv-icon-preview', srvPreviewOpts(false));
+    AdminUtils.setupImagePreview('criar-srv-bg', 'criar-srv-bg-preview', srvPreviewOpts(true));
+    AdminUtils.setupImagePreview('edit-srv-icon', 'edit-srv-icon-preview', srvPreviewOpts(false));
+    AdminUtils.setupImagePreview('edit-srv-bg', 'edit-srv-bg-preview', srvPreviewOpts(true));
 
     // Dynamic Features
     function addFeatureRow(containerId, valor = '') {
@@ -602,25 +581,15 @@ document.addEventListener('DOMContentLoaded', function() {
         btnAddEdit.addEventListener('click', () => addFeatureRow('container-features-edit-srv'));
     }
 
-    function atualizarContadores() {
-        const ativas = document.querySelectorAll('#lista-servidores-ativos tr[data-id]').length;
-        const inativas = document.querySelectorAll('#lista-servidores-inativos tr[data-id]').length;
-        const total = ativas + inativas;
-
-        const totalEl = document.querySelector('[data-item-counter]');
-        if (totalEl) totalEl.textContent = total + ' ' + (total === 1 ? 'servidor' : 'servidores');
-
-        const totalAtivosSummary = document.querySelector('[data-item-counter-ativos-summary]');
-        if (totalAtivosSummary) totalAtivosSummary.textContent = ativas + ' ' + (ativas === 1 ? 'visível' : 'visíveis');
-
-        const totalInativosSummary = document.querySelector('[data-item-counter-inativos-summary]');
-        if (totalInativosSummary) totalInativosSummary.textContent = inativas + ' ' + (inativas === 1 ? 'oculto' : 'ocultos');
-
-        const totalAtivosHeader = document.querySelector('[data-item-counter-ativos]');
-        if (totalAtivosHeader) totalAtivosHeader.textContent = ativas + ' ' + (ativas === 1 ? 'servidor' : 'servidores');
-
-        const totalInativosHeader = document.querySelector('[data-item-counter-inativos]');
-        if (totalInativosHeader) totalInativosHeader.textContent = inativas + ' ' + (inativas === 1 ? 'servidor' : 'servidores');
+    function atualizarContadoresServidores() {
+        AdminUtils.atualizarContadores({
+            activeSelector: '#lista-servidores-ativos tr[data-id]',
+            inactiveSelector: '#lista-servidores-inativos tr[data-id]',
+            singular: 'servidor',
+            plural: 'servidores',
+            activeLabel: ['visível', 'visíveis'],
+            inactiveLabel: ['oculto', 'ocultos'],
+        });
     }
 
     function abrirModalEditarServidor(row) {
@@ -799,7 +768,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => novaLinha.classList.remove('table-row-highlight'), 1000);
                 }
 
-                atualizarContadores();
+                atualizarContadoresServidores();
                 AdminToast.success(res.mensagem || 'Servidor cadastrado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao cadastrar servidor.');
@@ -853,7 +822,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
-                atualizarContadores();
+                atualizarContadoresServidores();
                 AdminToast.success(res.mensagem || 'Servidor atualizado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao atualizar servidor.');
@@ -866,17 +835,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de deep link ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`servidor-row-${editId}`);
-        if (row) {
-            abrirModalEditarServidor(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'servidor-row-',
+        onEdit: abrirModalEditarServidor,
+    });
 });
 </script>
 

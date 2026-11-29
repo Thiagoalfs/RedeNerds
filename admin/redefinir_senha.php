@@ -26,6 +26,7 @@ foreach ($configPaths as $cp) {
     }
 }
 require_once __DIR__ . "/includes/permissoes.php";
+require_once __DIR__ . "/includes/email_integration.php";
 require_once __DIR__ . "/includes/logger.php";
 
 $token = trim((string)($_GET['token'] ?? $_POST['token'] ?? ''));
@@ -65,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $erro = $erroSenha;
         } elseif ($novaSenha !== $confirmar) {
             $erro = 'As senhas não conferem.';
-        } elseif (!empty($usuarioAlvo['email']) && !atualizarSenhaEmailDirectAdmin((string)$usuarioAlvo['email'], $novaSenha, $erroDa)) {
+        } elseif (!empty($usuarioAlvo['email']) && !chamarDirectAdminEmailPop('modify', (string)$usuarioAlvo['email'], $novaSenha, $erroDa)) {
             $erro = $erroDa ?: 'Não foi possível atualizar a senha do e-mail no servidor.';
         } else {
             $upd = $pdo->prepare("

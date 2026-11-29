@@ -5,16 +5,7 @@ require_once __DIR__ . "/../../upload/upload_helper.php";
 exigirCSRF();
 header('Content-Type: application/json; charset=utf-8');
 
-$input = $_POST;
-if (empty($input['id']) && empty($input['caminho_publico'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
+$input = adminLerInput();
 
 $id = (int)($input['id'] ?? 0);
 $caminhoInput = trim((string)($input['caminho_publico'] ?? ''));

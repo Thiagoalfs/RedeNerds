@@ -101,9 +101,7 @@ try {
         ':id' => $id
     ]);
     $pdo->commit();
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('parceiros');
+    adminInvalidarCache('parceiros');
 
     $busca = $pdo->prepare("SELECT * FROM parceiros WHERE id = :id LIMIT 1");
     $busca->execute([':id' => $id]);

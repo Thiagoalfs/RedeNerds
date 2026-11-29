@@ -2,30 +2,14 @@
 require_once __DIR__ . "/../../sessao.php";
 
 exigirCSRF();
-header('Content-Type: application/json; charset=utf-8');
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $alvoId = isset($input['id']) ? (int)$input['id'] : 0;
 if ($alvoId <= 0) {
-    http_response_code(400);
-    echo json_encode(["success" => false, "erro" => "ID de usuário inválido."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("ID de usuário inválido.", 400);
 }
-
 if (!isset($pdo) || !($pdo instanceof PDO)) {
-    http_response_code(500);
-    echo json_encode(["success" => false, "erro" => "Conexão com o banco de dados indisponível."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Conexão com o banco de dados indisponível.", 500);
 }
 
 try {
@@ -40,9 +24,7 @@ try {
     $alvo = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$alvo) {
-        http_response_code(404);
-        echo json_encode(["success" => false, "erro" => "Usuário não encontrado."], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro("Usuário não encontrado.", 404);
     }
 
     $atorId = (int)($_SESSION['usuario_id'] ?? 0);
@@ -50,24 +32,21 @@ try {
     $alvoNivel = normalizarCargoAdmin($alvo['cargo'] ?? null);
 
     if (!podeDeletarUsuario($atorNivel, $atorId, $alvoNivel, $alvoId)) {
-        http_response_code(403);
         $msg = ($atorId === $alvoId)
             ? "Você não pode excluir a própria conta."
             : "Seu cargo não tem permissão para excluir esta conta.";
-        echo json_encode(["success" => false, "erro" => $msg], JSON_UNESCAPED_UNICODE);
-        exit;
+        adminResponderErro($msg, 403);
     }
 
     $del = $pdo->prepare("DELETE FROM usuarios WHERE id = :id LIMIT 1");
     $del->execute([':id' => $alvoId]);
     registrarLogAdmin($pdo, 'deletar', 'usuarios', "Removeu usuário admin '{$alvo['usuario']}'", $alvoId);
 
-    echo json_encode([
+    adminResponderJson([
         "success" => true,
         "mensagem" => "Usuário '{$alvo['usuario']}' removido com sucesso!",
-    ], JSON_UNESCAPED_UNICODE);
+    ]);
 } catch (PDOException $e) {
     error_log("Erro ao remover usuário admin: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(["success" => false, "erro" => "Erro ao remover usuário."], JSON_UNESCAPED_UNICODE);
+    adminResponderErro("Erro ao remover usuário.", 500);
 }

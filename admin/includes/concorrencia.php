@@ -1,18 +1,21 @@
 <?php
 
+require_once __DIR__ . '/permissoes.php';
+require_once __DIR__ . '/api_helper.php';
+
 /**
  * Mapeia os campos usados no hash de concorrência quando a listagem não faz SELECT *.
  */
 function camposConcorrenciaTabela(string $tabela): ?array {
-    static $mapa = [
-        'servidores' => ['id', 'servername', 'nome', 'title', 'icon', 'bg_image', 'descricao', 'features', 'modpackurl', 'ip', 'themecolor', 'enabled'],
-        'equipe' => ['id', 'nick', 'cargo'],
-        'equipe_cargos' => ['id', 'nome', 'cor', 'ordem'],
-        'wiki_artigos' => ['id', 'categoria_id', 'titulo', 'slug', 'conteudo', 'autor', 'publicado'],
-        'wiki_categorias' => ['id', 'servidor_id', 'nome', 'icone', 'ordem'],
-        'usuarios' => ['id', 'usuario', 'email', 'email_recuperacao', 'senha', 'equipe_id'],
-        'novidades' => ['id', 'titulo', 'conteudo', 'category', 'categoria_envio', 'capa', 'autor'],
-    ];
+    static $mapa = null;
+    if ($mapa === null) {
+        $mapa = [];
+        foreach (adminModulosRegistro() as $mod) {
+            if (!empty($mod['tabela']) && !empty($mod['campos_concorrencia'])) {
+                $mapa[$mod['tabela']] = $mod['campos_concorrencia'];
+            }
+        }
+    }
     return $mapa[$tabela] ?? null;
 }
 
@@ -83,19 +86,7 @@ function exigirConcorrenciaEdicao(
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    responderErroConcorrencia((int)$res['status'], (string)$res['erro'], $isAjax, $redirectUrl);
-}
-
-function responderErroConcorrencia(int $status, string $erro, bool $isAjax = true, string $redirectUrl = '/admin/'): void {
-    if ($isAjax) {
-        http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(['success' => false, 'erro' => $erro, 'conflito' => $status === 409], JSON_UNESCAPED_UNICODE);
-        exit;
-    }
-    $sep = strpos($redirectUrl, '?') !== false ? '&' : '?';
-    header("Location: {$redirectUrl}{$sep}erro=" . urlencode($erro));
-    exit;
+    adminResponderErro((string)$res['erro'], (int)$res['status'], $isAjax ? null : $redirectUrl);
 }
 
 /**

@@ -4,6 +4,16 @@ $tituloPagina = 'Wiki & Guias de Modpacks';
 require_once __DIR__ . "/includes/wiki_header.php";
 
 $servidores = $servidoresAtivos;
+
+$categoriasCountByServidor = [];
+if (isset($pdo) && $pdo instanceof PDO && !empty($servidores)) {
+    try {
+        $stmtCatCount = $pdo->query("SELECT servidor_id, COUNT(*) AS total FROM wiki_categorias GROUP BY servidor_id");
+        foreach ($stmtCatCount->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $categoriasCountByServidor[(int)$row['servidor_id']] = (int)$row['total'];
+        }
+    } catch (Exception $e) {}
+}
 ?>
 
 <div class="wiki-wrapper">
@@ -34,7 +44,7 @@ $servidores = $servidoresAtivos;
     <?php else: ?>
         <div class="wiki-server-grid" id="wiki-servers-container">
             <?php foreach ($servidores as $srv): 
-                $categoriasCount = 4;
+                $categoriasCount = $categoriasCountByServidor[(int)$srv['id']] ?? 0;
             ?>
                 <a href="servidor.php?s=<?php echo urlencode($srv['nome']); ?>" class="wiki-server-card srv-card" data-name="<?php echo strtolower($srv['servername']); ?>">
                     <div>

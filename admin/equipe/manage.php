@@ -305,8 +305,6 @@ $coresPredefinidas = [
 </style>
 
 <script>
-const CSRF_TOKEN = "<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>";
-
 function padronizarHex(cor) {
     if (!cor) return '#27acff';
     cor = cor.trim();
@@ -511,7 +509,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const row = e.target.closest('tr.cargo-row');
         if (row) row.classList.remove('dragging');
         document.querySelectorAll('.cargo-row').forEach(r => r.classList.remove('drag-over'));
-        salvarNovaOrdem();
+        marcarOrdemAlterada();
     });
 
     tbody.addEventListener('dragover', function(e) {
@@ -528,13 +526,6 @@ document.addEventListener('DOMContentLoaded', function() {
             targetRow.before(draggedRow);
         }
     });
-
-    function salvarNovaOrdem() {
-        // Apenas marca a ordem como alterada no campo oculto; o envio ao
-        // backend acontece quando o usuário clica em "Salvar" na barra de
-        // alterações (unsaved_bar.php)
-        marcarOrdemAlterada();
-    }
 });
 </script>
 

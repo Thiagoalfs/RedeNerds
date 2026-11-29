@@ -2,6 +2,7 @@
 $paginaAtiva = 'usuarios';
 $tituloPagina = 'Usuários';
 require_once __DIR__ . "/../includes/admin_header.php";
+require_once __DIR__ . "/../includes/email_integration.php";
 
 $atorId = (int)($_SESSION['usuario_id'] ?? 0);
 $atorNivel = $_SESSION['cargo_nivel'] ?? null;

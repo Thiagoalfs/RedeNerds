@@ -97,9 +97,7 @@ try {
         ':id'              => $id
     ]);
     $pdo->commit();
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('novidades');
+    adminInvalidarCache('novidades');
 
     // Sincroniza a mensagem do Discord: remove do canal/servidor antigo se mudou ou foi desmarcado, e cria/edita no destino
     $discordMsgId = $noticiaAtual['discord_msg_id'] ?? null;

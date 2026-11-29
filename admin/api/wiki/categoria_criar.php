@@ -2,54 +2,28 @@
 require_once __DIR__ . "/../../sessao.php";
 require_once __DIR__ . "/../../../wiki/wiki_helper.php";
 
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') 
-          || (isset($_SERVER['CONTENT_TYPE']) && strpos($_SERVER['CONTENT_TYPE'], 'application/json') !== false)
-          || (isset($_GET['ajax']) && $_GET['ajax'] == '1');
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    if ($isAjax) {
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Método inválido."]);
-        exit;
-    }
-    header("Location: /admin/wiki/categorias.php");
-    exit;
+$redirect = '/admin/wiki/categorias.php';
+$isAjax = adminIsAjax();
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    adminResponderErro("Método inválido.", 405, $redirect);
 }
-
-// CSRF
-$tokenRecebido = $_POST['csrf_token'] ?? '';
-if (!validarCsrfToken($tokenRecebido)) {
-    if ($isAjax) {
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Token de segurança CSRF inválido ou expirado."]);
-        exit;
-    }
-    header("Location: /admin/wiki/categorias.php?erro=" . urlencode("Token CSRF inválido."));
-    exit;
-}
+exigirCSRF();
 
 $servidorId = (int)($_POST['servidor_id'] ?? 0);
-$nome = trim($_POST['nome'] ?? '');
-$icone = trim($_POST['icone'] ?? 'fa-solid fa-folder');
+$nome = trim((string)($_POST['nome'] ?? ''));
+$icone = trim((string)($_POST['icone'] ?? 'fa-solid fa-folder')) ?: 'fa-solid fa-folder';
 $ordem = (int)($_POST['ordem'] ?? 0);
 
-if ($servidorId <= 0 || empty($nome)) {
-    if ($isAjax) {
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Preencha o nome da categoria e selecione o servidor."]);
-        exit;
-    }
-    header("Location: /admin/wiki/categorias.php?servidor_id=$servidorId&erro=" . urlencode("Nome da categoria é obrigatório."));
-    exit;
+if ($servidorId <= 0 || $nome === '') {
+    adminResponderErro(
+        $isAjax ? "Preencha o nome da categoria e selecione o servidor." : "Nome da categoria é obrigatório.",
+        400,
+        "{$redirect}?servidor_id={$servidorId}"
+    );
 }
 
-if (empty($icone)) {
-    $icone = 'fa-solid fa-folder';
-}
-
-// Gera slug
-$slugBase = strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT', $nome)), '-'));
-if (empty($slugBase)) {
+$slugBase = strtolower(trim((string)preg_replace('/[^A-Za-z0-9-]+/', '-', (string)@iconv('UTF-8', 'ASCII//TRANSLIT', $nome)), '-'));
+if ($slugBase === '') {
     $slugBase = 'categoria-' . time();
 }
 
@@ -66,7 +40,7 @@ while (true) {
 
 try {
     $stmtInsert = $pdo->prepare("
-        INSERT INTO wiki_categorias (servidor_id, nome, slug, icone, ordem) 
+        INSERT INTO wiki_categorias (servidor_id, nome, slug, icone, ordem)
         VALUES (:servidor_id, :nome, :slug, :icone, :ordem)
     ");
     $stmtInsert->execute([
@@ -80,29 +54,15 @@ try {
     registrarLogAdmin($pdo, 'criar', 'wiki_categorias', "Criou categoria da wiki '{$nome}'", $newId ?: null);
 
     if ($isAjax) {
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode([
+        adminResponderJson([
             "success" => true,
-            "categoria" => [
-                "id"     => $newId,
-                "nome"   => $nome,
-                "slug"   => $slug,
-                "icone"  => $icone,
-                "ordem"  => $ordem
-            ]
-        ], JSON_UNESCAPED_UNICODE);
-        exit;
+            "categoria" => ["id" => $newId, "nome" => $nome, "slug" => $slug, "icone" => $icone, "ordem" => $ordem]
+        ]);
     }
 
-    header("Location: /admin/wiki/categorias.php?servidor_id=$servidorId&sucesso=criado");
+    header("Location: {$redirect}?servidor_id={$servidorId}&sucesso=criado");
     exit;
-
 } catch (Exception $e) {
-    if ($isAjax) {
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Erro no banco de dados: " . $e->getMessage()]);
-        exit;
-    }
-    header("Location: /admin/wiki/categorias.php?servidor_id=$servidorId&erro=" . urlencode("Erro ao cadastrar categoria."));
-    exit;
+    error_log("Erro ao criar categoria da wiki: " . $e->getMessage());
+    adminResponderErro("Erro ao cadastrar categoria no banco de dados.", 500, "{$redirect}?servidor_id={$servidorId}");
 }

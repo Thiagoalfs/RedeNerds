@@ -1,22 +1,5 @@
 <?php
-$configPaths = [
-    __DIR__ . "/config.php",
-    __DIR__ . "/../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../../../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (!empty($cp) && file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-if ($configPath) {
-    require_once $configPath;
-}
-
+require_once __DIR__ . '/../api/bootstrap.php';
 require_once __DIR__ . "/wiki_helper.php";
 
 $slugServidor = trim($_GET['s'] ?? '');
@@ -241,18 +224,7 @@ function copiarTextoDireto(btn, texto) {
 }
 
 function copiarTextoComFeedback(btn, texto) {
-    if (!navigator.clipboard) {
-        // Fallback antigo
-        const temp = document.createElement('textarea');
-        temp.value = texto;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        document.body.removeChild(temp);
-        mostrarCopiado(btn);
-        return;
-    }
-    navigator.clipboard.writeText(texto).then(() => {
+    RNUtils.copyText(texto).then(() => {
         mostrarCopiado(btn);
     }).catch(err => {
         console.error('Erro ao copiar:', err);

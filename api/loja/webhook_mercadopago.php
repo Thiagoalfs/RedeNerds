@@ -12,37 +12,11 @@ error_reporting(E_ALL);
 
 header("Content-Type: application/json; charset=utf-8");
 
-$configPaths = [
-    __DIR__ . "/../../../config.php",
-    __DIR__ . "/../../config.php",
-    __DIR__ . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/../config.php",
-    ($_SERVER['DOCUMENT_ROOT'] ?? '') . "/config.php"
-];
-
-$configPath = null;
-foreach ($configPaths as $cp) {
-    if (file_exists($cp)) {
-        $configPath = $cp;
-        break;
-    }
-}
-
-if (!$configPath) {
-    http_response_code(500);
-    echo json_encode(["erro" => "config.php não encontrado."]);
-    exit;
-}
-
-require_once $configPath;
+require_once __DIR__ . "/../bootstrap.php";
 require_once __DIR__ . "/config_loja.php";
-require_once __DIR__ . "/discord_loja_helper.php";
 require_once __DIR__ . "/delivery_helper.php";
-require_once __DIR__ . "/cupom_helper.php";
 
-// Lê payload JSON ou parâmetros GET
-$rawInput = file_get_contents('php://input');
-$bodyData = json_decode($rawInput, true);
+$bodyData = apiLerInputJson();
 
 $paymentId = $_GET['data_id'] 
     ?? ($_GET['data']['id'] 
@@ -53,10 +27,7 @@ $paymentId = $_GET['data_id']
 $type = $_GET['type'] ?? ($bodyData['type'] ?? ($bodyData['action'] ?? 'payment'));
 
 if (!$paymentId || (strpos((string)$type, 'payment') === false)) {
-    // Notificação de outro recurso ou ping vazio: responde 200 para o Mercado Pago
-    http_response_code(200);
-    echo json_encode(["status" => "ignored"]);
-    exit;
+    apiResponderJson(["status" => "ignored"]);
 }
 
 // Validação de Assinatura Criptográfica (x-signature / x-request-id)
@@ -66,11 +37,9 @@ $headers = function_exists('getallheaders') ? getallheaders() : [];
 $xSignature = $_SERVER['HTTP_X_SIGNATURE'] ?? ($headers['x-signature'] ?? ($headers['X-Signature'] ?? ''));
 $xRequestId = $_SERVER['HTTP_X_REQUEST_ID'] ?? ($headers['x-request-id'] ?? ($headers['X-Request-Id'] ?? ''));
 
-if (!empty($webhookSecret)) {
+if ($webhookSecret !== '') {
     if (empty($xSignature)) {
-        http_response_code(401);
-        echo json_encode(["erro" => "Assinatura do webhook ausente."]);
-        exit;
+        apiResponderJson(["erro" => "Assinatura do webhook ausente."], 401);
     }
 
     $parts = explode(',', (string)$xSignature);
@@ -85,65 +54,35 @@ if (!empty($webhookSecret)) {
     }
 
     if (!$ts || !$v1) {
-        http_response_code(401);
-        echo json_encode(["erro" => "Formato de assinatura inválido."]);
-        exit;
+        apiResponderJson(["erro" => "Formato de assinatura inválido."], 401);
     }
 
     $manifest = "id:{$paymentId};request-id:{$xRequestId};ts:{$ts};";
     $computedHash = hash_hmac('sha256', $manifest, $webhookSecret);
     if (!hash_equals($computedHash, $v1)) {
-        http_response_code(401);
-        echo json_encode(["erro" => "Assinatura do webhook inválida."]);
-        exit;
+        apiResponderJson(["erro" => "Assinatura do webhook inválida."], 401);
     }
 }
 
 $mpAccessToken = obterMercadoPagoAccessToken();
-
 if (!$mpAccessToken) {
-    http_response_code(200);
-    echo json_encode(["erro" => "MERCADO_PAGO_ACCESS_TOKEN não configurado."]);
-    exit;
+    apiResponderJson(["erro" => "MERCADO_PAGO_ACCESS_TOKEN não configurado."]);
 }
 
 // Consulta os dados completos do pagamento na API do Mercado Pago
-$mpUrl = "https://api.mercadopago.com/v1/payments/" . urlencode((string)$paymentId);
-
-$ch = curl_init($mpUrl);
-curl_setopt_array($ch, [
-    CURLOPT_HTTPHEADER => [
-        "Authorization: Bearer {$mpAccessToken}"
-    ],
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
-    CURLOPT_TIMEOUT => 10
-]);
-
-$response = curl_exec($ch);
-$httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-curl_close($ch);
-
-if ($httpCode < 200 || $httpCode >= 300 || !$response) {
-    http_response_code(200);
-    echo json_encode(["erro" => "Não foi possível validar o pagamento com o Mercado Pago."]);
-    exit;
+$mpRes = mpRequisicao('GET', '/v1/payments/' . urlencode((string)$paymentId), $mpAccessToken, null, [], 10);
+if (!$mpRes['ok'] || !is_array($mpRes['data'])) {
+    apiResponderJson(["erro" => "Não foi possível validar o pagamento com o Mercado Pago."]);
 }
 
-$paymentInfo = json_decode((string)$response, true);
+$paymentInfo = $mpRes['data'];
 $status = strtolower((string)($paymentInfo['status'] ?? ''));
 $externalRef = trim((string)($paymentInfo['external_reference'] ?? ''));
 
-if ($status === 'approved' && !empty($externalRef)) {
-    if (!isset($pdo) || !($pdo instanceof PDO)) {
-        http_response_code(500);
-        echo json_encode(["erro" => "Banco de dados indisponível."]);
-        exit;
-    }
+if ($status === 'approved' && $externalRef !== '') {
+    $pdo = apiExigirPdo();
 
-    garantirSchemaTabelaPedidos($pdo);
-
-    // 1. Executa a transição atômica de status
+    // 1. Transição atômica de status
     $transicaoOcorreu = false;
     try {
         $up = $pdo->prepare("
@@ -160,12 +99,11 @@ if ($status === 'approved' && !empty($externalRef)) {
         error_log("Erro na transição atômica do webhook MP: " . $e->getMessage());
     }
 
-    // Caso o pedido não tenha sido encontrado para update, tenta auto-recuperação resiliente
     if (!$transicaoOcorreu) {
         $transicaoOcorreu = autoRecuperarPedidoMercadoPago($pdo, $externalRef, $paymentId, $paymentInfo);
     }
 
-    // 2. Dispara efeitos colaterais SOMENTE se esta execução foi a responsável pela mudança para 'pago'
+    // 2. Dispara efeitos colaterais SOMENTE se esta execução realizou a mudança para 'pago'
     if ($transicaoOcorreu) {
         try {
             $stmt = $pdo->prepare("SELECT * FROM pedidos WHERE txid = :txid LIMIT 1");
@@ -173,37 +111,7 @@ if ($status === 'approved' && !empty($externalRef)) {
             $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($pedido) {
-                // Cômputo do cupom de forma idempotente
-                registrarUsoCupomSePago($pdo, $externalRef);
-
-                // Notificação no Discord
-                try {
-                    enviarNotificacaoCompraDiscord(
-                        $pedido['nick'],
-                        $pedido['tipo_conta'] ?? 'original',
-                        $pedido['servidor'],
-                        $pedido['vip_nome'],
-                        (float)$pedido['valor'],
-                        $externalRef,
-                        '#7DB9DF',
-                        $pedido['metodo_pagamento'] ?? 'pix',
-                        (int)($pedido['parcelas'] ?? 1),
-                        isset($pedido['valor_total']) ? (float)$pedido['valor_total'] : null,
-                        $pedido['cupom_codigo'] ?? null,
-                        (float)($pedido['desconto_aplicado'] ?? 0.00),
-                        $pedido['tipo_produto'] ?? 'vip',
-                        (int)($pedido['quantidade'] ?? 1)
-                    );
-                } catch (Exception $e) {
-                    error_log("Erro ao disparar webhook Discord no webhook MP: " . $e->getMessage());
-                }
-
-                // Entrega do VIP
-                try {
-                    enviarEntregaVip($pedido, $pdo);
-                } catch (Exception $e) {
-                    error_log("Erro ao disparar entrega VIP no webhook: " . $e->getMessage());
-                }
+                finalizarPedidoAprovado($pdo, $pedido);
             }
         } catch (Exception $e) {
             error_log("Erro ao processar pós-pagamento no webhook MP: " . $e->getMessage());
@@ -211,5 +119,4 @@ if ($status === 'approved' && !empty($externalRef)) {
     }
 }
 
-http_response_code(200);
-echo json_encode(["status" => "processed"]);
+apiResponderJson(["status" => "processed"]);

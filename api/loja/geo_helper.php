@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . "/ip_helper.php";
+require_once __DIR__ . "/../ip_helper.php";
 
 /**
  * Valida o formato do timezone do cliente.

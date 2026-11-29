@@ -55,9 +55,7 @@ try {
     $stmt->execute([':nick' => $nick, ':cargo' => $cargo]);
     $novoId = (int)$pdo->lastInsertId();
     registrarLogAdmin($pdo, 'criar', 'equipe', "Adicionou membro '{$nick}' ({$cargo}) à equipe", $novoId ?: null);
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('equipe');
+    adminInvalidarCache('equipe');
 
     $busca = $pdo->prepare("SELECT * FROM equipe WHERE id = :id LIMIT 1");
     $busca->execute([':id' => $novoId]);

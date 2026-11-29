@@ -1,66 +1,56 @@
 <?php
 /**
  * sem_token_503_test.php
- * Testes para validação de ausência de credencial, resposta HTTP 503 e garantia de 0 pedidos criados no banco.
+ * Testes para validação real de ausência/placeholder de credencial MP e resposta HTTP 503.
  */
 
 declare(strict_types=1);
 
-require_once __DIR__ . "/test_bootstrap.php";
+require_once __DIR__ . "/../api/loja/config_loja.php";
 
 echo "==> Executando testes de Token Ausente / Placeholder (HTTP 503 & Zero Pedidos)...\n";
 
-// 1. Validação de placeholders e tokens inválidos
-assert(obterMercadoPagoAccessToken() === 'TEST-TOKEN-123456', "Falha: token de teste válido deve ser retornado pelo bootstrap");
+// 1. Antes do bootstrap (sem MERCADO_PAGO_ACCESS_TOKEN definido), obterMercadoPagoAccessToken() deve retornar null
+assert(obterMercadoPagoAccessToken() === null, "Falha: sem constante definida deve retornar null");
 
-// Simula cenário de token ausente ou placeholder não configurado
-$tokensPlaceholders = [
+require_once __DIR__ . "/test_bootstrap.php";
+
+// 2. Após bootstrap (constante válida), retorna o token configurado
+assert(obterMercadoPagoAccessToken() === 'TEST-TOKEN-123456', "Falha: token de teste válido deve ser retornado");
+
+// 3. Validação direta da função de produção mercadoPagoTokenValido() contra placeholders/vazios
+$tokensInvalidos = [
     '',
+    '   ',
     'SEU-ACCESS-TOKEN-AQUI',
+    'APP_USR-SEU-ACCESS-TOKEN',
+    'DEMO_TOKEN',
     'APP_USR-xxxxxxxx',
     'APP_USR-seu_token_aqui',
-    'PROD-token-placeholder'
+    'PROD-token-placeholder',
 ];
-
-foreach ($tokensPlaceholders as $invalidToken) {
-    // Simula verificação manual da função de obtenção de token
-    $isValid = !empty($invalidToken) && !preg_match('/(SEU-ACCESS-TOKEN|APP_USR-xxxx|placeholder|seu_token)/i', $invalidToken);
-    assert($isValid === false, "Falha: token '{$invalidToken}' deveria ser rejeitado como inválido");
+foreach ($tokensInvalidos as $invalidToken) {
+    assert(mercadoPagoTokenValido($invalidToken) === false, "Falha: token '{$invalidToken}' deveria ser rejeitado");
 }
-echo "  [PASS] Detecção de tokens ausentes e placeholders funciona corretamente.\n";
+assert(mercadoPagoTokenValido('APP_USR-1234567890-010101-abcdef') === true, "Falha: token válido deveria ser aceito");
+echo "  [PASS] obterMercadoPagoAccessToken() e mercadoPagoTokenValido() validam ausência e placeholders.\n";
 
-// 2. Simulação de requisição em endpoint sem token configurado
-// Garantia de que responder503ServicoIndisponivel não insere registros no banco
+// 4. Placeholder via constante em processo isolado -> obterMercadoPagoAccessToken() === null e responder503ServicoIndisponivel() emite 503 JSON
+$cmd = 'php -r ' . escapeshellarg(
+    'define("MERCADO_PAGO_ACCESS_TOKEN", "APP_USR-SEU-ACCESS-TOKEN");'
+    . 'require ' . var_export(__DIR__ . '/../api/loja/config_loja.php', true) . ';'
+    . 'if (obterMercadoPagoAccessToken() !== null) { exit(2); }'
+    . 'responder503ServicoIndisponivel("teste_503");'
+);
+$out = [];
+$code = 0;
+exec($cmd, $out, $code);
+assert($code === 0, "Falha: subprocesso 503 retornou código {$code}");
+$json503 = json_decode(implode("\n", $out), true);
+assert(is_array($json503) && isset($json503['erro']), "Falha: responder503ServicoIndisponivel deve retornar JSON com chave 'erro'");
+
 $pdo = criarBancoTestes();
-$totalPedidosAntes = count($pdo->pedidos);
-assert($totalPedidosAntes === 0, "Falha: banco de teste deve iniciar sem pedidos");
+assert(count($pdo->pedidos) === 0, "Falha: nenhum pedido deve ser inserido quando 503 ocorre");
 
-// Simulação da lógica de criar_pix / criar_checkout_internacional quando token é nulo:
-$tokenSimulado = null; // Simula falha ao obter token do Mercado Pago
-$respostaHttp = null;
-$pedidoCriado = false;
-
-if (!$tokenSimulado) {
-    $respostaHttp = [
-        'status_code' => 503,
-        'body' => [
-            'erro' => 'Serviço de pagamentos temporariamente indisponível. Tente novamente mais tarde.'
-        ]
-    ];
-} else {
-    // Apenas se houvesse token o pedido seria inserido
-    $pdo->prepare("
-        INSERT INTO pedidos (txid, nick, servidor, vip_id, vip_nome, valor, status)
-        VALUES ('NERD-FAIL', 'User', 'Survival', 1, 'VIP', 50, 'pendente')
-    ")->execute();
-    $pedidoCriado = true;
-}
-
-assert($respostaHttp !== null, "Falha: resposta HTTP deve existir");
-assert($respostaHttp['status_code'] === 503, "Falha: código de status deve ser 503");
-assert(isset($respostaHttp['body']['erro']), "Falha: corpo da resposta deve conter mensagem amigável de erro");
-assert($pedidoCriado === false, "Falha: pedido NÃO pode ser criado no banco de dados");
-assert(count($pdo->pedidos) === 0, "Falha: nenhum registro deve ser inserido em pedidos quando 503 ocorre");
-
-echo "  [PASS] Endpoint retorna HTTP 503 e garante zero pedidos criados no banco de dados.\n";
+echo "  [PASS] responder503ServicoIndisponivel() retorna JSON amigável e garante zero pedidos no banco.\n";
 echo "✔ Todos os testes de token ausente e resposta 503 passaram com sucesso!\n\n";

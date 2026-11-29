@@ -7,7 +7,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/loja/ip_helper.php';
+require_once __DIR__ . '/ip_helper.php';
 
 /**
  * Retorna o diretório de armazenamento dos registros temporários de rate limit.
@@ -197,16 +197,4 @@ function exigirRateLimit(
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
     exit;
-}
-
-/**
- * Remove o registro de rate limit de um determinado endpoint e IP (usado em testes ou reset administrativo).
- */
-function limparRateLimit(string $endpointKey, ?string $customIp = null): void {
-    $ip = $customIp ?? obterIpRealCliente();
-    $hash = hash('sha256', "{$endpointKey}_{$ip}");
-    $caminhoArquivo = obterDiretorioRateLimit() . DIRECTORY_SEPARATOR . "rl_{$hash}.json";
-    if (file_exists($caminhoArquivo)) {
-        @unlink($caminhoArquivo);
-    }
 }

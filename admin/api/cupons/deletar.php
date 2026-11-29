@@ -3,29 +3,13 @@ require_once __DIR__ . "/../../sessao.php";
 
 exigirCSRF();
 
-$input = $_POST;
-if (empty($input['id'])) {
-    $raw = file_get_contents('php://input');
-    if (!empty($raw)) {
-        $json = json_decode($raw, true);
-        if (is_array($json)) {
-            $input = array_merge($input, $json);
-        }
-    }
-}
-
+$input = adminLerInput();
 $id = isset($input['id']) ? (int)$input['id'] : 0;
-$isAjax = (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') || (isset($input['format']) && $input['format'] === 'json');
+$isAjax = adminIsAjax();
+$redirect = '/admin/cupons/';
 
 if ($id <= 0) {
-    if ($isAjax) {
-        http_response_code(400);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "ID inválido."]);
-        exit;
-    }
-    header("Location: /admin/cupons/?erro=" . urlencode("ID inválido."));
-    exit;
+    adminResponderErro("ID inválido.", 400, $isAjax ? null : $redirect);
 }
 
 if (isset($pdo) && $pdo instanceof PDO) {
@@ -40,35 +24,17 @@ if (isset($pdo) && $pdo instanceof PDO) {
             registrarLogAdmin($pdo, 'deletar', 'cupons', "Deletou cupom '{$cupom['codigo']}' (#{$id})", $id);
 
             if ($isAjax) {
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => true]);
-                exit;
+                adminResponderJson(["success" => true]);
             }
-
-            header("Location: /admin/cupons/?msg=" . urlencode("Cupom '{$cupom['codigo']}' deletado com sucesso!"));
-            exit;
-        } else {
-            if ($isAjax) {
-                http_response_code(404);
-                header('Content-Type: application/json; charset=utf-8');
-                echo json_encode(["success" => false, "erro" => "Cupom não encontrado."]);
-                exit;
-            }
-            header("Location: /admin/cupons/?erro=" . urlencode("Cupom não encontrado."));
+            header("Location: {$redirect}?msg=" . urlencode("Cupom '{$cupom['codigo']}' deletado com sucesso!"));
             exit;
         }
+        adminResponderErro("Cupom não encontrado.", 404, $isAjax ? null : $redirect);
     } catch (Exception $e) {
         error_log("Erro ao deletar cupom: " . $e->getMessage());
-        if ($isAjax) {
-            http_response_code(500);
-            header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(["success" => false, "erro" => "Erro ao deletar cupom."]);
-            exit;
-        }
-        header("Location: /admin/cupons/?erro=" . urlencode("Erro ao deletar cupom."));
-        exit;
+        adminResponderErro("Erro ao deletar cupom.", 500, $isAjax ? null : $redirect);
     }
 }
 
-header("Location: /admin/cupons/");
+header("Location: {$redirect}");
 exit;

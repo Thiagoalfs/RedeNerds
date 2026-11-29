@@ -2,24 +2,7 @@
  * news-page.js - Visualizador seguro de novidades com sanitização anti-XSS rigorosa
  */
 
-function escapeHTML(str) {
-    return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
-
-function sanitizeUrl(url, fallback = "") {
-    if (!url || typeof url !== "string") return fallback;
-    const trimmed = url.trim();
-    // Permite apenas protocolos seguros, caminhos relativos ou âncoras
-    if (/^(https?:\/\/|\/|\.\.\/|data:image\/|#)/i.test(trimmed)) {
-        return trimmed;
-    }
-    return fallback;
-}
+const { escapeHTML, sanitizeUrl } = window.RNUtils;
 
 function sanitizeHTML(dirtyHtml) {
     if (!dirtyHtml) return "";
@@ -256,12 +239,7 @@ document.addEventListener("DOMContentLoaded", () => {
             const cleanNick = String(nick).trim().toLowerCase();
             for (const grupo of list) {
                 if (grupo && Array.isArray(grupo.members)) {
-                    const match = grupo.members.find(m => {
-                        const mClean = String(m).trim().toLowerCase();
-                        return mClean === cleanNick ||
-                               mClean.replace(/^x+|x+$/g, '') === cleanNick.replace(/^x+|x+$/g, '') ||
-                               mClean.replace(/4/g, 'a') === cleanNick.replace(/4/g, 'a');
-                    });
+                    const match = grupo.members.find(m => String(m).trim().toLowerCase() === cleanNick);
                     if (match) {
                         return { cargo: grupo.categoryTitle, cor: grupo.cor || '#B971DA' };
                     }
@@ -369,16 +347,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (!btn) return;
             const originalHtml = btn.innerHTML;
             try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(window.location.href);
-                } else {
-                    const temp = document.createElement("input");
-                    temp.value = window.location.href;
-                    document.body.appendChild(temp);
-                    temp.select();
-                    document.execCommand("copy");
-                    document.body.removeChild(temp);
-                }
+                await RNUtils.copyText(window.location.href);
                 btn.classList.add("copied");
                 btn.innerHTML = '<i class="fa-solid fa-check"></i> <span>Link copiado!</span>';
                 setTimeout(() => {

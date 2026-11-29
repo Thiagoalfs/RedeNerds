@@ -271,8 +271,7 @@
         const res = await AdminApi.post(url, payload);
         const novoStatus = res.ativo !== undefined ? Boolean(res.ativo) :
           (res.enabled !== undefined ? Boolean(res.enabled) :
-            (res.novo_status !== undefined ? Boolean(res.novo_status) :
-              (res.publicado !== undefined ? Boolean(res.publicado) : true)));
+            (res.publicado !== undefined ? Boolean(res.publicado) : true));
         btn.dataset.estadoAtual = novoStatus ? '1' : '0';
 
         // Atualiza o badge de status na mesma linha da tabela

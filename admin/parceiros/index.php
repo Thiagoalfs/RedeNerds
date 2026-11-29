@@ -451,50 +451,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalCriar = modalCriarEl ? bootstrap.Modal.getOrCreateInstance(modalCriarEl) : null;
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
-    // Helper para escapar HTML seguro
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
-    // Helper para formatar data BR (d/m/Y)
-    function formatarDataBR(dataStr) {
-        if (!dataStr) {
-            const hoje = new Date();
-            const d = String(hoje.getDate()).padStart(2, '0');
-            const m = String(hoje.getMonth() + 1).padStart(2, '0');
-            const y = hoje.getFullYear();
-            return `${d}/${m}/${y}`;
-        }
-        const d = new Date(dataStr);
-        if (isNaN(d.getTime())) return dataStr;
-        const dia = String(d.getDate()).padStart(2, '0');
-        const mes = String(d.getMonth() + 1).padStart(2, '0');
-        const ano = d.getFullYear();
-        return `${dia}/${mes}/${ano}`;
-    }
-
-    // Previews de imagem para upload
-    function setupImagePreview(fileInputId, previewImgId) {
-        const fileInput = document.getElementById(fileInputId);
-        const previewImg = document.getElementById(previewImgId);
-        if (fileInput && previewImg) {
-            fileInput.addEventListener('change', function(e) {
-                const file = e.target.files && e.target.files[0];
-                if (file) {
-                    const reader = new FileReader();
-                    reader.onload = function(evt) {
-                        previewImg.src = evt.target.result;
-                    };
-                    reader.readAsDataURL(file);
-                }
-            });
-        }
-    }
-    setupImagePreview('criar-foto-upload', 'criar-preview-foto');
-    setupImagePreview('edit-foto-upload', 'edit-preview-foto');
+    AdminUtils.setupImagePreview('criar-foto-upload', 'criar-preview-foto', { mode: 'img' });
+    AdminUtils.setupImagePreview('edit-foto-upload', 'edit-preview-foto', { mode: 'img' });
 
     // Ao fechar modal de criação, limpa o formulário
     if (modalCriarEl) {
@@ -586,15 +544,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (row) abrirModalEditarParceiro(row);
     });
 
-    // Atualiza contadores dinâmicos do cabeçalho
-    function atualizarContador(delta = 0) {
-        const counters = document.querySelectorAll('[data-item-counter]');
-        const tbody = document.getElementById('lista-parceiros');
-        const rows = tbody ? tbody.querySelectorAll('tr[data-id]') : [];
-        const total = rows.length;
-        const texto = total + ' ' + (total === 1 ? 'parceiro' : 'parceiros');
-        counters.forEach(c => {
-            c.textContent = texto;
+    function atualizarContador() {
+        AdminUtils.atualizarContadores({
+            listSelector: '#lista-parceiros tr[data-id]',
+            singular: 'parceiro',
+            plural: 'parceiros',
         });
     }
 
@@ -612,7 +566,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tr.dataset.twitch = p.twitch || '';
         tr.dataset.kick = p.kick || '';
         tr.dataset.ativo = p.ativo ? '1' : '0';
-        tr.dataset.criadoEm = formatarDataBR(p.criado_em);
+        tr.dataset.criadoEm = formatarDataBR(p.criado_em, { comHora: false, fallbackHoje: true });
 
         const fotoSrc = p.foto || '/assets/images/logo.webp';
         const isAtivo = Boolean(Number(p.ativo));
@@ -820,17 +774,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de parâmetros de URL para abertura automática de modal (?action=novo ou ?edit=ID)
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`parceiro-row-${editId}`);
-        if (row) {
-            abrirModalEditarParceiro(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'parceiro-row-',
+        onEdit: abrirModalEditarParceiro,
+    });
 });
 </script>
 

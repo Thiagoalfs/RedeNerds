@@ -36,7 +36,7 @@ if (ini_get("session.use_cookies")) {
     );
 }
 
-require_once __DIR__ . "/includes/permissoes.php";
+require_once __DIR__ . "/includes/email_integration.php";
 limparCookiesSnappyMail();
 
 // Destrói completamente a sessão

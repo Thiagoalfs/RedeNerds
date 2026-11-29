@@ -5,10 +5,7 @@ exigirCSRF();
 
 $id = (int)($_POST['id'] ?? 0);
 if ($id <= 0) {
-    http_response_code(400);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(["success" => false, "erro" => "ID de VIP inválido."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("ID de VIP inválido.", 400);
 }
 
 $stmt = $pdo->prepare("SELECT * FROM vips WHERE id = :id LIMIT 1");
@@ -16,82 +13,36 @@ $stmt->execute([':id' => $id]);
 $vipAtual = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$vipAtual) {
-    http_response_code(404);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(["success" => false, "erro" => "Pacote VIP não encontrado."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Pacote VIP não encontrado.", 404);
 }
 
 $servidor_id = (int)($_POST['servidor_id'] ?? $vipAtual['servidor_id']);
-$nome = trim($_POST['nome'] ?? $vipAtual['nome']);
-$packageId = trim($_POST['packageId'] ?? ($vipAtual['packageId'] ?? ''));
-$precoRaw = str_replace(',', '.', trim($_POST['preco'] ?? (string)$vipAtual['preco']));
-$preco = (float)$precoRaw;
-$duracao_dias = isset($_POST['duracao_dias']) ? (int)$_POST['duracao_dias'] : (int)($vipAtual['duracao_dias'] ?? 30);
-if ($duracao_dias < 0) $duracao_dias = 0;
+$nome = trim((string)($_POST['nome'] ?? $vipAtual['nome']));
+$packageId = trim((string)($_POST['packageId'] ?? ($vipAtual['packageId'] ?? '')));
+$preco = (float)str_replace(',', '.', trim((string)($_POST['preco'] ?? (string)$vipAtual['preco'])));
+$duracao_dias = max(0, isset($_POST['duracao_dias']) ? (int)$_POST['duracao_dias'] : (int)($vipAtual['duracao_dias'] ?? 30));
 $destaque = !empty($_POST['destaque']) ? 1 : 0;
 $ativo = !empty($_POST['ativo']) ? 1 : 0;
-$cor_tipo = trim($_POST['cor_tipo'] ?? ($vipAtual['cor_tipo'] ?? 'colorwheel'));
-if (!in_array($cor_tipo, ['colorwheel', 'string'], true)) {
-    $cor_tipo = 'colorwheel';
-}
-$cor_string = trim($_POST['cor_string'] ?? ($vipAtual['cor_string'] ?? ''));
-$cor1 = trim($_POST['cor1'] ?? ($vipAtual['cor1'] ?? '#ffffff'));
-$cor2 = trim($_POST['cor2'] ?? ($vipAtual['cor2'] ?? '#ffffff'));
-if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $cor1)) $cor1 = '#ffffff';
-if (!preg_match('/^#[0-9A-Fa-f]{6}$/', $cor2)) $cor2 = '#ffffff';
+$cores = adminParseCoresInput(
+    $_POST + array_intersect_key($vipAtual, array_flip(['cor_tipo', 'cor_string', 'cor1', 'cor2']))
+);
 
-if ($cor_tipo === 'string' && $cor_string !== '') {
-    if (preg_match_all('/(?:&#|#)([0-9A-Fa-f]{6})/', $cor_string, $matchesHex)) {
-        if (!empty($matchesHex[1])) {
-            $cor1 = '#' . strtoupper($matchesHex[1][0]);
-            $cor2 = '#' . strtoupper(end($matchesHex[1]));
-        }
-    }
-}
-
-$srv = null;
 if ($servidor_id > 0) {
     $stmtSrv = $pdo->prepare("SELECT id, servername FROM servidores WHERE id = :id LIMIT 1");
     $stmtSrv->execute([':id' => $servidor_id]);
-    $srv = $stmtSrv->fetch(PDO::FETCH_ASSOC);
-
-    if (!$srv) {
-        http_response_code(400);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode(["success" => false, "erro" => "Selecione um servidor válido para este pacote VIP."], JSON_UNESCAPED_UNICODE);
-        exit;
+    if (!$stmtSrv->fetch(PDO::FETCH_ASSOC)) {
+        adminResponderErro("Selecione um servidor válido para este pacote VIP.", 400);
     }
 }
 
 if ($nome === '' || mb_strlen($nome) < 2) {
-    http_response_code(400);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(["success" => false, "erro" => "Informe um nome válido para o pacote VIP (mínimo 2 caracteres)."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Informe um nome válido para o pacote VIP (mínimo 2 caracteres).", 400);
 }
-
 if ($preco <= 0) {
-    http_response_code(400);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(["success" => false, "erro" => "O preço deve ser maior que zero."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("O preço deve ser maior que zero.", 400);
 }
-
-// Preserva o packageId se enviado/existente; caso contrário, gera automaticamente a partir do nome
 if ($packageId === '') {
-    $cleanSlug = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $nome);
-    if ($cleanSlug === false || $cleanSlug === '') {
-        $cleanSlug = $nome;
-    }
-    $cleanSlug = strtolower(trim($cleanSlug));
-    $cleanSlug = preg_replace('/[\s\-]+/', '_', $cleanSlug);
-    $cleanSlug = preg_replace('/[^a-z0-9_]/', '', $cleanSlug);
-    $cleanSlug = preg_replace('/_+/', '_', $cleanSlug);
-    $packageId = trim($cleanSlug, '_');
-    if ($packageId === '') {
-        $packageId = 'vip_' . time();
-    }
+    $packageId = adminGerarPackageId($nome, 'vip_');
 }
 
 $vantagensPost = $_POST['vantagens'] ?? null;
@@ -109,14 +60,14 @@ if ($vantagensPost !== null) {
 }
 
 try {
-    $versaoHash = trim($_POST['_versao_hash'] ?? '');
+    $versaoHash = trim((string)($_POST['_versao_hash'] ?? ''));
     $pdo->beginTransaction();
     exigirConcorrenciaEdicao($pdo, 'vips', $id, $versaoHash, [], true);
 
     $stmtUp = $pdo->prepare("
-        UPDATE vips 
-        SET servidor_id = :servidor_id, nome = :nome, packageId = :packageId, preco = :preco, 
-            duracao_dias = :duracao_dias, destaque = :destaque, 
+        UPDATE vips
+        SET servidor_id = :servidor_id, nome = :nome, packageId = :packageId, preco = :preco,
+            duracao_dias = :duracao_dias, destaque = :destaque,
             vantagens = :vantagens, ativo = :ativo, cor1 = :cor1, cor2 = :cor2,
             cor_tipo = :cor_tipo, cor_string = :cor_string
         WHERE id = :id
@@ -130,16 +81,14 @@ try {
         ':destaque'     => $destaque,
         ':vantagens'    => $vantagensJson,
         ':ativo'        => $ativo,
-        ':cor1'         => $cor1,
-        ':cor2'         => $cor2,
-        ':cor_tipo'     => $cor_tipo,
-        ':cor_string'   => $cor_string,
+        ':cor1'         => $cores['cor1'],
+        ':cor2'         => $cores['cor2'],
+        ':cor_tipo'     => $cores['cor_tipo'],
+        ':cor_string'   => $cores['cor_string'],
         ':id'           => $id,
     ]);
     $pdo->commit();
-
-    require_once __DIR__ . "/../../../api/cache_helper.php";
-    invalidarCache('vips');
+    adminInvalidarCache('vips');
 
     $busca = $pdo->prepare("SELECT * FROM vips WHERE id = :id LIMIT 1");
     $busca->execute([':id' => $id]);
@@ -149,17 +98,15 @@ try {
     }
     registrarLogAdmin($pdo, 'editar', 'vips', "Editou VIP '{$nome}' (#{$id}, R$ {$preco})", $id);
 
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
+    adminResponderJson([
         "success" => true,
         "mensagem" => "Pacote VIP '{$nome}' atualizado com sucesso!",
         "vip" => $vipAtualizado
-    ], JSON_UNESCAPED_UNICODE);
-    exit;
+    ]);
 } catch (PDOException $e) {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log("Erro ao atualizar pacote VIP: " . $e->getMessage());
-    http_response_code(500);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(["success" => false, "erro" => "Erro ao salvar VIP no banco de dados."], JSON_UNESCAPED_UNICODE);
-    exit;
+    adminResponderErro("Erro ao salvar VIP no banco de dados.", 500);
 }

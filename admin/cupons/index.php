@@ -429,44 +429,13 @@ document.addEventListener('DOMContentLoaded', function() {
     const bsModalCriar = modalCriarEl ? bootstrap.Modal.getOrCreateInstance(modalCriarEl) : null;
     const bsModalEditar = modalEditarEl ? bootstrap.Modal.getOrCreateInstance(modalEditarEl) : null;
 
-    function escapeHtml(str) {
-        if (!str) return '';
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
-    }
-
-    function formatarDataBR(dataStr) {
-        if (!dataStr) return '';
-        const d = new Date(dataStr);
-        if (isNaN(d.getTime())) return dataStr;
-        const dia = String(d.getDate()).padStart(2, '0');
-        const mes = String(d.getMonth() + 1).padStart(2, '0');
-        const ano = d.getFullYear();
-        const hora = String(d.getHours()).padStart(2, '0');
-        const min = String(d.getMinutes()).padStart(2, '0');
-        return `${dia}/${mes}/${ano} ${hora}:${min}`;
-    }
-
-    function atualizarContadores() {
-        const ativas = document.querySelectorAll('#lista-cupons-ativos tr[data-id]').length;
-        const inativas = document.querySelectorAll('#lista-cupons-inativos tr[data-id]').length;
-        const total = ativas + inativas;
-
-        const totalEl = document.querySelector('[data-item-counter]');
-        if (totalEl) totalEl.textContent = total + ' ' + (total === 1 ? 'cupom' : 'cupons');
-
-        const totalAtivosSummary = document.querySelector('[data-item-counter-ativos-summary]');
-        if (totalAtivosSummary) totalAtivosSummary.textContent = ativas + ' ' + (ativas === 1 ? 'ativo' : 'ativos');
-
-        const totalInativosSummary = document.querySelector('[data-item-counter-inativos-summary]');
-        if (totalInativosSummary) totalInativosSummary.textContent = inativas + ' ' + (inativas === 1 ? 'inativo' : 'inativos');
-
-        const totalAtivosHeader = document.querySelector('[data-item-counter-ativos]');
-        if (totalAtivosHeader) totalAtivosHeader.textContent = ativas + ' ' + (ativas === 1 ? 'cupom' : 'cupons');
-
-        const totalInativosHeader = document.querySelector('[data-item-counter-inativos]');
-        if (totalInativosHeader) totalInativosHeader.textContent = inativas + ' ' + (inativas === 1 ? 'cupom' : 'cupons');
+    function atualizarContadoresCupons() {
+        AdminUtils.atualizarContadores({
+            activeSelector: '#lista-cupons-ativos tr[data-id]',
+            inactiveSelector: '#lista-cupons-inativos tr[data-id]',
+            singular: 'cupom',
+            plural: 'cupons',
+        });
     }
 
     function abrirModalEditarCupom(row) {
@@ -578,7 +547,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => novaLinha.classList.remove('table-row-highlight'), 1000);
                 }
 
-                atualizarContadores();
+                atualizarContadoresCupons();
                 AdminToast.success(res.mensagem || 'Cupom criado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao criar cupom.');
@@ -633,7 +602,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
-                atualizarContadores();
+                atualizarContadoresCupons();
                 AdminToast.success(res.mensagem || 'Cupom atualizado com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao atualizar cupom.');
@@ -646,17 +615,11 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Tratamento de URL ?action=novo e ?edit=ID
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('action') === 'novo' && bsModalCriar) {
-        bsModalCriar.show();
-    } else if (urlParams.has('edit')) {
-        const editId = urlParams.get('edit');
-        const row = document.getElementById(`cupom-row-${editId}`);
-        if (row) {
-            abrirModalEditarCupom(row);
-        }
-    }
+    AdminUtils.initDeepLinkModal({
+        createModal: bsModalCriar,
+        rowPrefix: 'cupom-row-',
+        onEdit: abrirModalEditarCupom,
+    });
 });
 </script>
 

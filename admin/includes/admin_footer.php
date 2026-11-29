@@ -183,20 +183,11 @@
                 btnPwd.disabled = true;
                 fbPwd.className = 'alert d-none small';
                 try {
-                    const fd = new FormData(formPwd);
-                    fd.append('csrf_token', document.querySelector('meta[name="csrf-token"]')?.content || '');
-                    const res = await fetch('/admin/api/conta/alterar_senha.php', { method: 'POST', body: fd });
-                    const data = await res.json().catch(() => ({}));
-                    if (res.ok && data.success) {
-                        bootstrap.Modal.getInstance(modalPwdEl)?.hide();
-                        window.AdminToast?.success(data.mensagem || 'Senha alterada com sucesso!');
-                    } else {
-                        fbPwd.textContent = data.erro || `Erro ao alterar senha (HTTP ${res.status}).`;
-                        fbPwd.className = 'alert small alert-danger';
-                        btnPwd.disabled = false;
-                    }
+                    const data = await window.AdminApi.post('/admin/api/conta/alterar_senha.php', new FormData(formPwd));
+                    bootstrap.Modal.getInstance(modalPwdEl)?.hide();
+                    window.AdminToast?.success(data.mensagem || 'Senha alterada com sucesso!');
                 } catch (err) {
-                    fbPwd.textContent = 'Erro de conexão ao alterar senha.';
+                    fbPwd.textContent = err.message || 'Erro ao alterar senha.';
                     fbPwd.className = 'alert small alert-danger';
                     btnPwd.disabled = false;
                 }
