@@ -263,10 +263,68 @@ docker exec -i -e MYSQL_PWD="SUA_DB_ROOT_PASSWORD" nerdcube_db mysql -u root red
 | `/api/loja/cancelar_pedido.php` | `POST` | Cancela pedido pendente e libera recursos |
 | `/api/loja/webhook_mercadopago.php` | `POST` | Recebimento assíncrono e atômico de notificações de pagamento |
 | `/api/loja/localidade.php` | `GET` | Retorna a localidade sugerida (nacional ou internacional) do visitante |
+| `/api/modpacks` | `GET` | Lista modpacks ativos com foto `1:1`, banner, versão atual e links públicos (aberta) |
+| `/api/modpacks/{slug}` | `GET` | Detalhes do modpack + histórico paginado de versões (`?page=&per_page=`) |
+| `/api/modpacks/{slug}/download` | `GET` / `HEAD` | Download direto da versão mais recente por padrão (ou `/{versao}` específica) |
 
 ### Segurança e Autenticação (`api/auth_api.php`)
 - **Requisições Internas (Site):** Requisições originadas do próprio domínio têm acesso liberado de forma transparente via verificação de origem.
 - **Requisições Externas (Plugins/Servidores):** Exigem autenticação via Header `X-API-Key` ou parâmetro `?api_key=`, validado contra `API_SECRET_KEY` configurado em `config.php`.
+
+### 📦 APIs de Modpacks (Públicas & Admin)
+
+#### 1. APIs Públicas (Abertas — sem login / sem API Key)
+Todas as rotas públicas de modpacks aceitam CORS (`Access-Control-Allow-Origin: *`) e funcionam diretamente em navegadores, sites, `curl` e launchers.
+
+- **Listar todos os modpacks ativos:** `GET /api/modpacks` *(ou `GET /api/modpacks_api.php`)*
+  - **Rate limit:** `120 req/min` por IP | **Cache:** `ETag` / `If-None-Match` (`304 Not Modified`), invalidado automaticamente após alterações no Admin.
+  - Retorna `nome`, `slug`, `descricao`, `foto` / `foto_url` (perfil `1:1`), `banner` / `banner_url`, `downloads_total`, `total_versoes`, `versao_atual` e `download_url`.
+
+- **Detalhes do modpack + histórico de versões paginado:** `GET /api/modpacks/{slug}?page=1&per_page=10` *(ou `GET /api/modpacks_api.php?slug={slug}`)*
+  - `per_page` máximo: `50`.
+  - Retorna o objeto `modpack`, o array `versoes` (ordenadas com `is_latest` primeiro) e `paginacao` (`page`, `per_page`, `total`, `total_pages`).
+
+- **Download do modpack:** `GET` ou `HEAD`
+  - **Sempre a versão mais recente ativa (padrão):** `/api/modpacks/{slug}/download` ou `/download/modpack/{slug}`
+  - **Versão específica:** `/api/modpacks/{slug}/download/{versao}` ou `/download/modpack/{slug}/{versao}`
+  - **Via PHP direto (ou `version_id`):** `/api/modpacks_download.php?slug={slug}[&versao={versao}|&version_id={id}]`
+  - **Rate limit:** `60 req/min` por IP | **Headers:** `X-Modpack-Slug`, `X-Modpack-Version`, `X-Modpack-Sha256` e `Cache-Control: no-store, max-age=0`.
+  - Requisições `GET` incrementam os contadores (`downloads` da versão e `downloads_total` do modpack); `HEAD` retorna apenas os headers sem incrementar.
+
+```bash
+# Listar modpacks ativos
+curl -s https://redenerds.com.br/api/modpacks
+
+# Detalhes e versões paginadas
+curl -s "https://redenerds.com.br/api/modpacks/modpack-teste?page=1&per_page=10"
+
+# Baixar sempre a versão mais recente
+curl -LJO https://redenerds.com.br/api/modpacks/modpack-teste/download
+
+# Inspecionar versão atual e SHA-256 sem baixar
+curl -sI https://redenerds.com.br/api/modpacks/modpack-teste/download | grep -iE "x-modpack|content-length"
+```
+
+```js
+// Exemplo em JavaScript (Site / Launcher)
+const res = await fetch('https://redenerds.com.br/api/modpacks/modpack-teste');
+const data = await res.json();
+console.log(data.modpack.nome, data.modpack.foto_url, data.modpack.versao_atual?.versao, data.modpack.download_url);
+```
+
+#### 2. APIs Administrativas (`/admin/api/modpacks/*`)
+Exigem sessão autenticada no Admin com permissão no módulo `modpacks` (`fundador`, `diretor`, `coordenador`), método `POST` e token CSRF (`csrf_token` ou header `X-CSRF-Token`).
+
+| Endpoint | Descrição | Campos principais |
+| :--- | :--- | :--- |
+| `/admin/api/modpacks/criar.php` | Cria modpack + primeira versão obrigatória (`is_latest = 1`) em transação | `nome`*, `slug`, `descricao`, `foto`, `banner`, `ativo`, `versao`*, `tipo_origem`, `arquivo`*, `changelog` |
+| `/admin/api/modpacks/editar.php` | Edita modpack com controle de concorrência (`_versao_hash`) | `id`*, `_versao_hash`*, `nome`*, `slug`*, `descricao`, `foto`, `banner`, `ativo` |
+| `/admin/api/modpacks/toggle.php` | Alterna `ativo` (`0`/`1`) atomicamente | `id`*, `estado_esperado` |
+| `/admin/api/modpacks/deletar.php` | Exclui modpack, versões e arquivos/imagens do disco | `id`* |
+| `/admin/api/modpacks/versao_criar.php` | Publica nova versão; bloqueia versão menor ou equivalente à mais recente adicionada | `modpack_id`*, `versao`*, `tipo_origem`, `arquivo`*, `changelog`, `is_latest`, `ativo` |
+| `/admin/api/modpacks/versao_editar.php` | Edita metadados/status de uma versão | `id`*, `versao`*, `changelog`, `arquivo_url`, `nome_arquivo`, `ativo` |
+| `/admin/api/modpacks/versao_definir_atual.php` | Promove/faz rollback de uma versão para padrão (`is_latest = 1`) | `id`* |
+| `/admin/api/modpacks/versao_deletar.php` | Exclui versão e arquivo físico (promove próxima ativa se era `is_latest`) | `id`* |
 
 ---
 
