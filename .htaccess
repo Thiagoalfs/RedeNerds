@@ -11,6 +11,20 @@
     RewriteCond %{HTTP:X-Forwarded-Proto} !^https$ [NC]
     RewriteCond %{HTTP:CF-Visitor} !'"scheme":"https"'
     RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # Rotas amigáveis da API e download de Modpacks
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/modpacks/?$ api/modpacks_api.php [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/modpacks/([a-z0-9-]+)/?$ api/modpacks_api.php?slug=$1 [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/modpacks/([a-z0-9-]+)/download/?$ api/modpacks_download.php?slug=$1 [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^api/modpacks/([a-z0-9-]+)/download/([^/]+)/?$ api/modpacks_download.php?slug=$1&versao=$2 [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^download/modpack/([a-z0-9-]+)/?$ api/modpacks_download.php?slug=$1 [L,QSA]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^download/modpack/([a-z0-9-]+)/([^/]+)/?$ api/modpacks_download.php?slug=$1&versao=$2 [L,QSA]
 </IfModule>
 
 # ========================================================

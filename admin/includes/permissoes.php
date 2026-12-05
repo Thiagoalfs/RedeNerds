@@ -75,6 +75,11 @@ if (!function_exists('adminModulosRegistro')) {
                 'href' => '/admin/servidores/', 'icon' => 'fa-solid fa-server', 'roles' => $todosGestao,
                 'campos_concorrencia' => ['id', 'servername', 'nome', 'title', 'icon', 'bg_image', 'descricao', 'features', 'modpackurl', 'ip', 'themecolor', 'enabled'],
             ],
+            'modpacks' => [
+                'label' => 'Modpacks', 'grupo' => 'rede', 'tabela' => 'modpacks',
+                'href' => '/admin/modpacks/', 'icon' => 'fa-solid fa-cubes', 'roles' => $todosGestao,
+                'campos_concorrencia' => ['id', 'nome', 'slug', 'descricao', 'foto', 'banner', 'ativo'],
+            ],
             'equipe' => [
                 'label' => 'Equipe', 'grupo' => 'rede', 'tabela' => 'equipe',
                 'href' => '/admin/equipe/', 'icon' => 'fa-solid fa-users', 'roles' => $todosGestao,

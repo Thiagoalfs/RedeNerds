@@ -23,8 +23,8 @@ RUN { \
     echo "expose_php = Off"; \
     echo "display_errors = Off"; \
     echo "log_errors = On"; \
-    echo "upload_max_filesize = 10M"; \
-    echo "post_max_size = 12M"; \
+    echo "upload_max_filesize = 256M"; \
+    echo "post_max_size = 260M"; \
 } > /usr/local/etc/php/conf.d/security.ini
 
 # 2. Habilita módulos do Apache e permite uso de .htaccess
