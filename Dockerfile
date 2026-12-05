@@ -36,8 +36,9 @@ WORKDIR /var/www/html
 COPY . /var/www/html/
 
 # 4. Garante permissões adequadas para o Apache (www-data)
-RUN chown -R www-data:www-data /var/www/html
+RUN mkdir -p /var/www/html/assets/modpacks/capas /var/www/html/assets/modpacks/banners /var/www/html/assets/modpacks/arquivos \
+    && chown -R www-data:www-data /var/www/html
 
 EXPOSE 80
 
-CMD ["apache2-foreground"]
+CMD ["sh", "-c", "mkdir -p /var/www/html/assets/modpacks/capas /var/www/html/assets/modpacks/banners /var/www/html/assets/modpacks/arquivos && chown -R www-data:www-data /var/www/html/assets && exec apache2-foreground"]
