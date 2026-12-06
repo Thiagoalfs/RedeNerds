@@ -946,7 +946,7 @@ button.category-tab.active i,
 /* CARDS ESPECÍFICOS DE CHAVES E ITENS */
 .key-card-image-box {
   width: 100%;
-  height: 130px;
+  aspect-ratio: 1 / 1;
   background: radial-gradient(circle at center, rgba(56, 189, 248, 0.12) 0%, rgba(10, 13, 20, 0.7) 80%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
@@ -959,15 +959,17 @@ button.category-tab.active i,
 }
 
 .key-card-img {
-  max-width: 90px;
-  max-height: 90px;
-  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
   filter: none;
   transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .key-card:hover .key-card-img {
-  transform: scale(1.08) translateY(-2px);
+  transform: scale(1.04);
 }
 
 @media (prefers-reduced-motion: reduce) {

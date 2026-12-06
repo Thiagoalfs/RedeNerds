@@ -27,6 +27,7 @@
       itemData: null,
       vipData: null, // fallback compatibility alias
       tipoProduto: 'vip', // 'vip' | 'chave'
+      permiteMultiplo: false,
       quantidade: 1,
       pollingInterval: null,
       countdownTimer: null,
@@ -1076,11 +1077,22 @@
     }
   }
 
+  function obterQuantidadeAtual() {
+    return (STATE.currentOrder.tipoProduto === 'chave' && STATE.currentOrder.permiteMultiplo)
+      ? (STATE.currentOrder.quantidade || 1)
+      : 1;
+  }
+
   // 8. CONTROLE DO MODAL DE CHECKOUT MULTI-MÉTODO
   function abrirCheckoutModal(itemData, tipoProduto = 'vip') {
+    const permiteMultiplo = (tipoProduto === 'chave')
+      ? (Boolean(itemData) && itemData.permite_multiplo !== false && itemData.permite_multiplo !== 0 && itemData.permite_multiplo !== '0')
+      : false;
+
     STATE.currentOrder.itemData = itemData;
     STATE.currentOrder.vipData = itemData; // compatibilidade
     STATE.currentOrder.tipoProduto = tipoProduto;
+    STATE.currentOrder.permiteMultiplo = permiteMultiplo;
     STATE.currentOrder.quantidade = 1;
     STATE.currentOrder.txid = null;
     STATE.currentOrder.giftNick = '';
@@ -1112,9 +1124,9 @@
     if (summaryNick) summaryNick.textContent = obterNickDestinatarioAtual();
     atualizarEstadoPresenteCheckout();
     
-    // Controle do seletor de quantidade (apenas para chaves)
+    // Controle do seletor de quantidade (apenas para chaves que permitem múltiplas unidades)
     if (quantityGroup) {
-      quantityGroup.hidden = (tipoProduto !== 'chave');
+      quantityGroup.hidden = !(tipoProduto === 'chave' && STATE.currentOrder.permiteMultiplo === true);
     }
     if (inputQty) {
       inputQty.value = 1;
@@ -1157,7 +1169,12 @@
   }
 
   function alterarQuantidade(delta) {
-    if (STATE.currentOrder.tipoProduto !== 'chave') return;
+    if (STATE.currentOrder.tipoProduto !== 'chave' || !STATE.currentOrder.permiteMultiplo) {
+      STATE.currentOrder.quantidade = 1;
+      const inputQty = document.getElementById('input-item-quantity');
+      if (inputQty) inputQty.value = 1;
+      return;
+    }
 
     let novaQtd = (STATE.currentOrder.quantidade || 1) + delta;
     if (novaQtd < 1) novaQtd = 1;
@@ -1192,7 +1209,7 @@
     if (!item) return 0;
 
     const precoUnitario = Number(item.preco);
-    const qtd = (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1;
+    const qtd = obterQuantidadeAtual();
     const totalBruto = precoUnitario * qtd;
 
     if (STATE.appliedCoupon && STATE.appliedCoupon.porcentagem) {
@@ -1210,7 +1227,7 @@
     if (!summaryPrice || !item) return;
 
     const precoUnitario = Number(item.preco);
-    const qtd = (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1;
+    const qtd = obterQuantidadeAtual();
     const precoOriginalTotal = precoUnitario * qtd;
     const precoFinalTotal = obterPrecoAtualItem();
 
@@ -1326,7 +1343,7 @@
         body: JSON.stringify({
           cupom: cupomCodigo,
           tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
-          quantidade: (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1,
+          quantidade: obterQuantidadeAtual(),
           vip_id: item.id,
           chave_id: item.id
         })
@@ -1437,7 +1454,7 @@
         tipo_conta: STATE.tipoConta,
         servidor: item.serverInfo ? item.serverInfo.nome : '',
         tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
-        quantidade: (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1,
+        quantidade: obterQuantidadeAtual(),
         vip_id: item.id,
         chave_id: item.id,
         vip_nome: item.nome,
@@ -1681,7 +1698,7 @@
       }
     }
 
-    const basePrice = STATE.currentOrder.vipData ? Number(STATE.currentOrder.vipData.preco) : 0;
+    const basePrice = obterPrecoAtualItem();
     btnLabel.textContent = `Pagar R$ ${basePrice.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
   }
 
@@ -1831,7 +1848,7 @@
         tipo_conta: STATE.tipoConta,
         servidor: item.serverInfo ? item.serverInfo.nome : '',
         tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
-        quantidade: (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1,
+        quantidade: obterQuantidadeAtual(),
         vip_id: item.id,
         chave_id: item.id,
         vip_nome: item.nome,
@@ -1947,7 +1964,7 @@
         tipo_conta: STATE.tipoConta,
         servidor: item.serverInfo ? item.serverInfo.nome : '',
         tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
-        quantidade: (STATE.currentOrder.tipoProduto === 'chave') ? (STATE.currentOrder.quantidade || 1) : 1,
+        quantidade: obterQuantidadeAtual(),
         vip_id: item.id,
         chave_id: item.id,
         email: email,
@@ -2247,7 +2264,7 @@
 
     const item = STATE.currentOrder.itemData || STATE.currentOrder.vipData;
     const isChave = (STATE.currentOrder.tipoProduto === 'chave');
-    const qtd = isChave ? (STATE.currentOrder.quantidade || 1) : 1;
+    const qtd = obterQuantidadeAtual();
     let vipNome = data.vip_nome || item?.nome || 'Item';
     if (isChave && qtd > 1) {
       vipNome = `${vipNome} (x${qtd})`;

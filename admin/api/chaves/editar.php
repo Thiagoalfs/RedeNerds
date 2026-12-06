@@ -22,6 +22,7 @@ $nome = trim((string)($_POST['nome'] ?? $chaveAtual['nome']));
 $packageId = trim((string)($_POST['packageId'] ?? ($chaveAtual['packageId'] ?? '')));
 $preco = (float)str_replace(',', '.', trim((string)($_POST['preco'] ?? (string)$chaveAtual['preco'])));
 $destaque = !empty($_POST['destaque']) ? 1 : 0;
+$permite_multiplo = array_key_exists('permite_multiplo', $_POST) ? (!empty($_POST['permite_multiplo']) ? 1 : 0) : (!isset($chaveAtual['permite_multiplo']) || !empty($chaveAtual['permite_multiplo']) ? 1 : 0);
 $ativo = !empty($_POST['ativo']) ? 1 : 0;
 $cores = adminParseCoresInput(
     $_POST + array_intersect_key($chaveAtual, array_flip(['cor_tipo', 'cor_string', 'cor1', 'cor2'])),
@@ -71,25 +72,27 @@ try {
         UPDATE chaves
         SET servidor_id = :servidor_id, servidor = :servidor, nome = :nome, imagem = :imagem,
             packageId = :packageId, preco = :preco, destaque = :destaque,
+            permite_multiplo = :permite_multiplo,
             vantagens = :vantagens, ativo = :ativo, cor1 = :cor1, cor2 = :cor2,
             cor_tipo = :cor_tipo, cor_string = :cor_string
         WHERE id = :id
     ");
     $stmtUp->execute([
-        ':servidor_id' => $servidor_id,
-        ':servidor'    => $srv['servername'],
-        ':nome'        => $nome,
-        ':imagem'      => !empty($imagem) ? $imagem : null,
-        ':packageId'   => $packageId,
-        ':preco'       => $preco,
-        ':destaque'    => $destaque,
-        ':vantagens'   => $vantagensJson,
-        ':ativo'       => $ativo,
-        ':cor1'        => $cores['cor1'],
-        ':cor2'        => $cores['cor2'],
-        ':cor_tipo'    => $cores['cor_tipo'],
-        ':cor_string'  => $cores['cor_string'],
-        ':id'          => $id,
+        ':servidor_id'      => $servidor_id,
+        ':servidor'         => $srv['servername'],
+        ':nome'             => $nome,
+        ':imagem'           => !empty($imagem) ? $imagem : null,
+        ':packageId'        => $packageId,
+        ':preco'            => $preco,
+        ':destaque'         => $destaque,
+        ':permite_multiplo' => $permite_multiplo,
+        ':vantagens'        => $vantagensJson,
+        ':ativo'            => $ativo,
+        ':cor1'             => $cores['cor1'],
+        ':cor2'             => $cores['cor2'],
+        ':cor_tipo'         => $cores['cor_tipo'],
+        ':cor_string'       => $cores['cor_string'],
+        ':id'               => $id,
     ]);
     $pdo->commit();
     adminInvalidarCache('chaves');

@@ -283,13 +283,34 @@ function prepararCheckoutLoja(PDO $pdo, array $data, bool $exigirCliente = true)
         return ['ok' => false, 'status' => 400, 'erro' => 'Identificador do produto inválido.'];
     }
 
-    $tabelaItem = ($tipoProduto === 'chave') ? 'chaves' : 'vips';
-    $stmtItem = $pdo->prepare("SELECT id, nome, preco, servidor_id FROM {$tabelaItem} WHERE id = :id AND (ativo = 1 OR ativo IS NULL) LIMIT 1");
-    $stmtItem->execute([':id' => $itemId]);
-    $itemRow = $stmtItem->fetch(PDO::FETCH_ASSOC);
+    if ($tipoProduto === 'chave') {
+        $itemRow = false;
+        try {
+            $stmtItem = $pdo->prepare("SELECT id, nome, preco, servidor_id, permite_multiplo FROM chaves WHERE id = :id AND (ativo = 1 OR ativo IS NULL) LIMIT 1");
+            if ($stmtItem !== false && $stmtItem->execute([':id' => $itemId])) {
+                $itemRow = $stmtItem->fetch(PDO::FETCH_ASSOC);
+            } else {
+                $stmtItem = $pdo->prepare("SELECT id, nome, preco, servidor_id FROM chaves WHERE id = :id AND (ativo = 1 OR ativo IS NULL) LIMIT 1");
+                $stmtItem->execute([':id' => $itemId]);
+                $itemRow = $stmtItem->fetch(PDO::FETCH_ASSOC);
+            }
+        } catch (\PDOException $e) {
+            $stmtItem = $pdo->prepare("SELECT id, nome, preco, servidor_id FROM chaves WHERE id = :id AND (ativo = 1 OR ativo IS NULL) LIMIT 1");
+            $stmtItem->execute([':id' => $itemId]);
+            $itemRow = $stmtItem->fetch(PDO::FETCH_ASSOC);
+        }
+    } else {
+        $stmtItem = $pdo->prepare("SELECT id, nome, preco, servidor_id FROM vips WHERE id = :id AND (ativo = 1 OR ativo IS NULL) LIMIT 1");
+        $stmtItem->execute([':id' => $itemId]);
+        $itemRow = $stmtItem->fetch(PDO::FETCH_ASSOC);
+    }
 
     if (!$itemRow) {
         return ['ok' => false, 'status' => 404, 'erro' => ($tipoProduto === 'chave' ? 'Pacote' : 'Pacote VIP') . ' não encontrado ou inativo.'];
+    }
+
+    if ($tipoProduto === 'chave' && isset($itemRow['permite_multiplo']) && (int)$itemRow['permite_multiplo'] === 0) {
+        $quantidade = 1;
     }
 
     $precoUnitario = (float)$itemRow['preco'];

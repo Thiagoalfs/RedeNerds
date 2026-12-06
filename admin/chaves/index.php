@@ -310,6 +310,7 @@ try {
                                 data-preco="<?php echo htmlspecialchars(number_format((float)$c['preco'], 2, '.', ''), ENT_QUOTES, 'UTF-8'); ?>"
                                 data-destaque="<?php echo !empty($c['destaque']) ? '1' : '0'; ?>"
                                 data-ativo="<?php echo !empty($c['ativo']) ? '1' : '0'; ?>"
+                                data-permite-multiplo="<?php echo (!isset($c['permite_multiplo']) || !empty($c['permite_multiplo'])) ? '1' : '0'; ?>"
                                 data-cor1="<?php echo htmlspecialchars($c['cor1'] ?? '#FFD700', ENT_QUOTES, 'UTF-8'); ?>"
                                 data-cor2="<?php echo htmlspecialchars($c['cor2'] ?? '#FFA500', ENT_QUOTES, 'UTF-8'); ?>"
                                 data-cor-tipo="<?php echo htmlspecialchars($c['cor_tipo'] ?? 'colorwheel', ENT_QUOTES, 'UTF-8'); ?>"
@@ -438,6 +439,7 @@ try {
                                 data-preco="<?php echo htmlspecialchars(number_format((float)$c['preco'], 2, '.', ''), ENT_QUOTES, 'UTF-8'); ?>"
                                 data-destaque="<?php echo !empty($c['destaque']) ? '1' : '0'; ?>"
                                 data-ativo="<?php echo !empty($c['ativo']) ? '1' : '0'; ?>"
+                                data-permite-multiplo="<?php echo (!isset($c['permite_multiplo']) || !empty($c['permite_multiplo'])) ? '1' : '0'; ?>"
                                 data-cor1="<?php echo htmlspecialchars($c['cor1'] ?? '#FFD700', ENT_QUOTES, 'UTF-8'); ?>"
                                 data-cor2="<?php echo htmlspecialchars($c['cor2'] ?? '#FFA500', ENT_QUOTES, 'UTF-8'); ?>"
                                 data-cor-tipo="<?php echo htmlspecialchars($c['cor_tipo'] ?? 'colorwheel', ENT_QUOTES, 'UTF-8'); ?>"
@@ -708,16 +710,22 @@ try {
                     </div>
 
                     <div class="row g-3 pt-3 border-top">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="criar-destaque" name="destaque" value="1">
                                 <label class="form-check-label fw-bold" for="criar-destaque">Destacar pacote na loja</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="criar-ativo" name="ativo" value="1" checked>
                                 <label class="form-check-label fw-bold" for="criar-ativo">Pacote ativo para compras</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="criar-permite-multiplo" name="permite_multiplo" value="1" checked>
+                                <label class="form-check-label fw-bold" for="criar-permite-multiplo">Possível comprar mais de um por vez</label>
                             </div>
                         </div>
                     </div>
@@ -913,16 +921,22 @@ try {
                     </div>
 
                     <div class="row g-3 pt-3 border-top">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="edit-destaque" name="destaque" value="1">
                                 <label class="form-check-label fw-bold" for="edit-destaque">Destacar pacote na loja</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-check form-switch">
                                 <input class="form-check-input" type="checkbox" id="edit-ativo" name="ativo" value="1">
                                 <label class="form-check-label fw-bold" for="edit-ativo">Pacote ativo para compras</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="editar-permite-multiplo" name="permite_multiplo" value="1">
+                                <label class="form-check-label fw-bold" for="editar-permite-multiplo">Possível comprar mais de um por vez</label>
                             </div>
                         </div>
                     </div>
@@ -1054,6 +1068,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         document.getElementById('edit-destaque').checked = (d.destaque === '1');
         document.getElementById('edit-ativo').checked = (d.ativo === '1');
+        const editPermiteMultiploChk = document.getElementById('editar-permite-multiplo');
+        if (editPermiteMultiploChk) editPermiteMultiploChk.checked = (d.permiteMultiplo !== '0');
 
         const imgEl = document.getElementById('edit-preview-img');
         const imgNameEl = document.getElementById('edit-imagem-upload-name');
@@ -1114,6 +1130,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tr.dataset.preco = Number(c.preco || 0).toFixed(2);
         tr.dataset.destaque = c.destaque ? '1' : '0';
         tr.dataset.ativo = c.ativo ? '1' : '0';
+        tr.dataset.permiteMultiplo = (c.permite_multiplo !== undefined && c.permite_multiplo !== null) ? (Number(c.permite_multiplo) ? '1' : '0') : '1';
         tr.dataset.cor1 = c.cor1 || '#FFD700';
         tr.dataset.cor2 = c.cor2 || '#FFA500';
         tr.dataset.corTipo = c.cor_tipo || 'colorwheel';
@@ -1212,10 +1229,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 const formData = new FormData(formCriar);
+                const criarPermiteMultiploChk = document.getElementById('criar-permite-multiplo');
+                formData.set('permite_multiplo', (criarPermiteMultiploChk && criarPermiteMultiploChk.checked) ? '1' : '0');
                 const res = await AdminApi.post('/admin/api/chaves/criar.php', formData);
 
                 if (bsModalCriar) bsModalCriar.hide();
                 formCriar.reset();
+                if (criarPermiteMultiploChk) criarPermiteMultiploChk.checked = true;
                 McStyleEditor.resetarCores('criar-chave');
                 McStyleEditor.definirModo('criar-chave', 'colorwheel');
                 McStyleEditor.atualizarPreview('criar-chave');
@@ -1263,6 +1283,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
             try {
                 const formData = new FormData(formEditar);
+                const editarPermiteMultiploChk = document.getElementById('editar-permite-multiplo');
+                formData.set('permite_multiplo', (editarPermiteMultiploChk && editarPermiteMultiploChk.checked) ? '1' : '0');
                 const res = await AdminApi.post('/admin/api/chaves/editar.php', formData);
 
                 if (bsModalEditar) bsModalEditar.hide();

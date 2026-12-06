@@ -16,12 +16,12 @@ $pdoLoja = new PDO('sqlite::memory:');
 $pdoLoja->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $pdoLoja->exec("CREATE TABLE servidores (id INTEGER PRIMARY KEY, servername TEXT, nome TEXT, themecolor TEXT, enabled INTEGER)");
 $pdoLoja->exec("CREATE TABLE vips (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
-$pdoLoja->exec("CREATE TABLE chaves (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
+$pdoLoja->exec("CREATE TABLE chaves (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER, permite_multiplo INTEGER NOT NULL DEFAULT 1)");
 $pdoLoja->exec("CREATE TABLE cupons (id INTEGER PRIMARY KEY, codigo TEXT, porcentagem_desconto REAL, servidor_id INTEGER, ativo INTEGER, expira_em TEXT)");
 
 $pdoLoja->exec("INSERT INTO servidores VALUES (1, 'Rankup', 'rankup', '#F59E0B', 1)");
 $pdoLoja->exec("INSERT INTO vips VALUES (10, 'VIP Ouro', 50.00, 1, 1)");
-$pdoLoja->exec("INSERT INTO chaves VALUES (20, 'Chave Mística', 5.00, 1, 1), (21, 'Chave Lendária', 12.50, 1, 1)");
+$pdoLoja->exec("INSERT INTO chaves (id, nome, preco, servidor_id, ativo, permite_multiplo) VALUES (20, 'Chave Mística', 5.00, 1, 1, 1), (21, 'Chave Lendária', 12.50, 1, 1, 1), (22, 'Caixa Única', 25.00, 1, 1, 0)");
 $pdoLoja->exec("INSERT INTO cupons VALUES (1, 'CHAVE10', 10, 1, 1, '2099-12-31 23:59:59'), (2, 'CHAVE25', 25, 1, 1, '2099-12-31 23:59:59'), (3, 'FREE100', 100, 1, 1, '2099-12-31 23:59:59')");
 
 // 1. Clamping e sanitização de quantidade via prepararCheckoutLoja()
@@ -71,6 +71,31 @@ $rFloor = prepararCheckoutLoja($pdoLoja, [
     'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => 1, 'cupom' => 'FREE100'
 ]);
 assert($rFloor['ok'] === true && $rFloor['valor'] === 0.01, 'Desconto 100% deve respeitar piso mínimo de 0.01');
+echo "OK!\n";
+
+// 2b. Respeito à flag permite_multiplo no checkout Zero-Trust
+echo "2b. Testando permite_multiplo=1 vs permite_multiplo=0... ";
+$rMultiploOk = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 20, 'quantidade' => 5
+]);
+assert(
+    $rMultiploOk['ok'] === true
+    && $rMultiploOk['quantidade'] === 5
+    && $rMultiploOk['valor_original'] === 25.0
+    && $rMultiploOk['valor'] === 25.0,
+    'Chave com permite_multiplo=1 deve aceitar quantidade=5 e calcular preco * 5'
+);
+
+$rMultiploBloqueado = prepararCheckoutLoja($pdoLoja, [
+    'nick' => 'SteveGamer', 'servidor' => 'Rankup', 'tipo_produto' => 'chave', 'chave_id' => 22, 'quantidade' => 5
+]);
+assert(
+    $rMultiploBloqueado['ok'] === true
+    && $rMultiploBloqueado['quantidade'] === 1
+    && $rMultiploBloqueado['valor_original'] === 25.0
+    && $rMultiploBloqueado['valor'] === 25.0,
+    'Chave com permite_multiplo=0 deve forcar quantidade=1 e calcular preco * 1 mesmo enviando quantidade=5'
+);
 echo "OK!\n";
 
 // 3. Payload Discord real via montarPayloadCompraDiscord() + enviarNotificacaoCompraDiscord()

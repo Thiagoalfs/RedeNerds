@@ -77,11 +77,11 @@ $pdoLoja = new PDO('sqlite::memory:');
 $pdoLoja->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 $pdoLoja->exec("CREATE TABLE servidores (id INTEGER PRIMARY KEY, servername TEXT, nome TEXT, enabled INTEGER)");
 $pdoLoja->exec("CREATE TABLE vips (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
-$pdoLoja->exec("CREATE TABLE chaves (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER)");
+$pdoLoja->exec("CREATE TABLE chaves (id INTEGER PRIMARY KEY, nome TEXT, preco REAL, servidor_id INTEGER, ativo INTEGER, permite_multiplo INTEGER NOT NULL DEFAULT 1)");
 $pdoLoja->exec("CREATE TABLE cupons (id INTEGER PRIMARY KEY, codigo TEXT, porcentagem_desconto REAL, servidor_id INTEGER, ativo INTEGER, expira_em TEXT)");
 $pdoLoja->exec("INSERT INTO servidores VALUES (1, 'AeroCity', 'aerocity', 1), (2, 'Pixel', 'pixel', 1)");
 $pdoLoja->exec("INSERT INTO vips VALUES (10, 'VIP Ouro', 50.00, 1, 1)");
-$pdoLoja->exec("INSERT INTO chaves VALUES (20, 'Chave Mitica', 10.00, 1, 1)");
+$pdoLoja->exec("INSERT INTO chaves (id, nome, preco, servidor_id, ativo, permite_multiplo) VALUES (20, 'Chave Mitica', 10.00, 1, 1, 1)");
 $pdoLoja->exec("INSERT INTO cupons VALUES (1, 'AERO10', 10, 1, 1, '2099-12-31 23:59:59'), (2, 'EXPIRADO', 20, NULL, 1, '2020-01-01 00:00:00'), (3, 'SO_PIXEL', 15, 2, 1, '2099-12-31 23:59:59'), (4, 'GLOBAL5', 5, NULL, 1, '2099-12-31 23:59:59')");
 
 $okVip = prepararCheckoutLoja($pdoLoja, ['nick' => 'Steve_123', 'servidor' => 'AeroCity', 'tipo_produto' => 'vip', 'vip_id' => 10, 'quantidade' => 5, 'cupom' => 'aero10']);
