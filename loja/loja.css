@@ -972,6 +972,41 @@ button.category-tab.active i,
   transform: scale(1.04);
 }
 
+@media (min-width: 769px) {
+  .loja-keys-grid {
+    gap: 0.9rem;
+  }
+
+  .loja-keys-grid .key-card {
+    flex: 0 1 calc((100% - 3.6rem) / 5);
+    min-width: 180px;
+    max-width: 204px;
+    padding: 0.95rem 0.85rem;
+  }
+
+  .loja-keys-grid .key-card-image-box {
+    margin-bottom: 0.65rem;
+  }
+
+  .loja-keys-grid .key-title {
+    font-size: 1rem;
+  }
+
+  .loja-keys-grid .vip-price-amount {
+    font-size: 1.35rem;
+  }
+
+  .loja-keys-grid .vip-benefits {
+    font-size: 0.78rem;
+    gap: 0.35rem;
+  }
+
+  .loja-keys-grid .btn-purchase-card {
+    padding: 0.65rem 0.6rem;
+    font-size: 0.8rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vip-card {
     opacity: 1 !important;
