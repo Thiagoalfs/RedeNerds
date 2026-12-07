@@ -1007,38 +1007,58 @@ button.category-tab.active i,
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    background: var(--color-surface-card);
-    border: 1px solid var(--color-border-strong);
-    color: #FFFFFF;
-    font-size: 0.95rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+    background: #171d2b;
+    border: 2px solid #06080d;
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 255, 255, 0.14),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.55),
+      0 4px 0 #05070b;
+    color: #e2e8f0;
+    font-family: 'Minecraft', monospace;
+    font-size: 1.05rem;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     z-index: 10;
-    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease, opacity 0.15s ease;
   }
 
   .keys-carousel-btn.prev {
-    left: -18px;
+    left: -22px;
   }
 
   .keys-carousel-btn.next {
-    right: -18px;
+    right: -22px;
   }
 
   .keys-carousel-btn:hover:not(:disabled) {
-    background: var(--color-surface-subtle);
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    background: #232c40;
+    border-color: #f59e0b;
+    box-shadow:
+      inset 2px 2px 0 rgba(251, 191, 36, 0.25),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.6),
+      0 4px 0 #05070b;
+    color: #fbbf24;
+  }
+
+  .keys-carousel-btn:active:not(:disabled) {
+    transform: translateY(calc(-50% + 2px));
+    box-shadow:
+      inset 2px 2px 0 rgba(0, 0, 0, 0.55),
+      inset -2px -2px 0 rgba(255, 255, 255, 0.08);
   }
 
   .keys-carousel-btn:disabled {
-    opacity: 0.25;
+    opacity: 0.28;
     cursor: not-allowed;
+    box-shadow:
+      inset 2px 2px 0 rgba(255, 255, 255, 0.06),
+      inset -2px -2px 0 rgba(0, 0, 0, 0.4);
   }
 
   .loja-keys-grid .key-card {
