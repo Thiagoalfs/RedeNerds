@@ -2693,9 +2693,10 @@
 
     const updateState = () => {
       if (!wrapper.isConnected) return;
-      const hasOverflow = grid.scrollWidth > grid.clientWidth + 4;
-      const canLeft = hasOverflow && grid.scrollLeft > 2;
-      const canRight = hasOverflow && (grid.scrollLeft + grid.clientWidth) < (grid.scrollWidth - 2);
+      const maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+      const hasOverflow = maxScroll > 4;
+      const canLeft = hasOverflow && grid.scrollLeft > 4;
+      const canRight = hasOverflow && grid.scrollLeft < (maxScroll - 4);
       wrapper.classList.toggle('has-overflow', hasOverflow);
       wrapper.classList.toggle('can-scroll-left', canLeft);
       wrapper.classList.toggle('can-scroll-right', canRight);
@@ -2705,15 +2706,18 @@
 
     const getStep = () => {
       const card = grid.querySelector('.key-card');
-      return card ? (card.offsetWidth + 16) : 260;
+      return card ? (card.offsetWidth + 16) : 242;
     };
 
     prevBtn.addEventListener('click', () => {
-      grid.scrollBy({ left: -getStep(), behavior: 'smooth' });
+      const target = Math.max(0, grid.scrollLeft - getStep());
+      grid.scrollTo({ left: target, behavior: 'smooth' });
     });
 
     nextBtn.addEventListener('click', () => {
-      grid.scrollBy({ left: getStep(), behavior: 'smooth' });
+      const maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+      const target = Math.min(maxScroll, grid.scrollLeft + getStep());
+      grid.scrollTo({ left: target, behavior: 'smooth' });
     });
 
     grid.addEventListener('scroll', () => {

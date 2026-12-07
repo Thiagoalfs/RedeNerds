@@ -1005,7 +1005,7 @@ button.category-tab.active i,
     justify-content: flex-start;
     gap: 1rem;
     overflow-x: auto;
-    scroll-snap-type: x mandatory;
+    scroll-snap-type: none;
     scroll-behavior: smooth;
     scrollbar-width: none;
     padding: 18px 0 8px 0;
