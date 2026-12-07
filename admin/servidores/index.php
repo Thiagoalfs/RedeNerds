@@ -394,10 +394,6 @@ renderTabelaServidores([
                                             <i class="fa-solid fa-upload me-1"></i> Trocar fundo
                                         </label>
                                         <div id="edit-srv-bg-name" class="text-muted small text-truncate">Nenhum arquivo selecionado</div>
-                                        <div class="form-check mt-2" id="edit-srv-remover-bg-box" style="display: none;">
-                                            <input class="form-check-input" type="checkbox" id="edit-srv-remover-bg" name="remover_bg" value="1">
-                                            <label class="form-check-label small text-danger" for="edit-srv-remover-bg">Remover background atual</label>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -555,17 +551,12 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Bg preview
         const bgBox = document.getElementById('edit-srv-bg-preview');
-        const removerBgBox = document.getElementById('edit-srv-remover-bg-box');
-        const removerBgChk = document.getElementById('edit-srv-remover-bg');
-        if (removerBgChk) removerBgChk.checked = false;
 
         if (bgBox) {
             if (d.bgImage) {
                 bgBox.innerHTML = `<img src="${escapeHtml(d.bgImage)}" alt="bg" style="width:100%;height:100%;object-fit:cover;">`;
-                if (removerBgBox) removerBgBox.style.display = 'block';
             } else {
                 bgBox.innerHTML = `<span class="text-white-50" style="font-size: 0.65rem;">Sem fundo</span>`;
-                if (removerBgBox) removerBgBox.style.display = 'none';
             }
         }
 

@@ -349,10 +349,6 @@ adminTableCardStart([
                                 <div class="w-100">
                                     <label for="edit-foto-upload" class="form-label small fw-semibold mb-1 text-start d-block">Substituir por Upload</label>
                                     <input type="file" class="form-control form-control-sm" id="edit-foto-upload" name="foto_upload" accept="image/png,image/jpeg,image/webp,image/gif,image/avif">
-                                    <div id="edit-remover-foto-wrapper" class="form-check mt-2 text-start" style="display: none;">
-                                        <input class="form-check-input" type="checkbox" id="edit-remover-foto" name="remover_foto" value="1">
-                                        <label class="form-check-label small text-danger" for="edit-remover-foto">Remover foto atual</label>
-                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -510,19 +506,12 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('edit-ativo').checked = (d.ativo === '1' || d.ativo === 1);
 
         const previewImg = document.getElementById('edit-preview-foto');
-        const removerWrapper = document.getElementById('edit-remover-foto-wrapper');
-        const removerCheck = document.getElementById('edit-remover-foto');
         const fileInput = document.getElementById('edit-foto-upload');
 
         if (fileInput) fileInput.value = '';
-        if (removerCheck) removerCheck.checked = false;
 
         const fotoUrl = d.foto && d.foto.trim() !== '' ? d.foto : '/assets/images/logo.webp';
         if (previewImg) previewImg.src = fotoUrl;
-
-        if (removerWrapper) {
-            removerWrapper.style.display = (d.foto && d.foto.trim() !== '') ? 'block' : 'none';
-        }
 
         if (bsModalEditar) {
             bsModalEditar.show();

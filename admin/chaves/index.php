@@ -847,12 +847,6 @@ adminTableCardEnd();
                                             <i class="fa-solid fa-upload me-1"></i> Trocar imagem
                                         </label>
                                         <div id="edit-imagem-upload-name" class="text-muted small text-truncate">Nenhum arquivo selecionado</div>
-                                        <div class="form-check mt-2" id="edit-remover-imagem-box" style="display: none;">
-                                            <input class="form-check-input" type="checkbox" id="edit-remover-imagem" name="remover_imagem" value="1">
-                                            <label class="form-check-label small text-danger fw-semibold" for="edit-remover-imagem">
-                                                Remover imagem personalizada
-                                            </label>
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -1097,14 +1091,6 @@ document.addEventListener('DOMContentLoaded', function() {
     AdminUtils.setupImagePreview('criar-imagem-upload', 'criar-preview-img', { mode: 'img', opacity: '1', emptyName: 'Nenhum arquivo selecionado' });
     AdminUtils.setupImagePreview('edit-imagem-upload', 'edit-preview-img', { mode: 'img', opacity: '1', emptyName: 'Nenhum arquivo selecionado' });
 
-    const removerImgChk = document.getElementById('edit-remover-imagem');
-    if (removerImgChk) {
-        removerImgChk.addEventListener('change', function() {
-            const img = document.getElementById('edit-preview-img');
-            if (img) img.style.opacity = this.checked ? '0.2' : '1';
-        });
-    }
-
     // Vantagens dynamic list
     function addVantagemRow(containerId, valor = '') {
         const container = document.getElementById(containerId);
@@ -1208,23 +1194,18 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const imgEl = document.getElementById('edit-preview-img');
         const imgNameEl = document.getElementById('edit-imagem-upload-name');
-        const removerBox = document.getElementById('edit-remover-imagem-box');
-        const removerChk = document.getElementById('edit-remover-imagem');
         if (imgNameEl) imgNameEl.textContent = 'Nenhum arquivo selecionado';
-        if (removerChk) removerChk.checked = false;
 
         if (d.imagem) {
             if (imgEl) {
                 imgEl.src = d.imagem;
                 imgEl.style.opacity = '1';
             }
-            if (removerBox) removerBox.style.display = 'block';
         } else {
             if (imgEl) {
                 imgEl.src = '/assets/images/logo.webp';
                 imgEl.style.opacity = '0.35';
             }
-            if (removerBox) removerBox.style.display = 'none';
         }
 
         // Vantagens
