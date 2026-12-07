@@ -564,9 +564,14 @@ adminTableCardEnd();
                             </select>
                         </div>
                         <div class="col-md-7">
-                            <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="criar-categoria-id" title="Remover categoria selecionada">
-                                <i class="fa-solid fa-trash me-1"></i> Remover categoria
-                            </button>
+                            <div class="d-flex gap-1 align-items-center">
+                                <button type="button" class="btn btn-outline-primary btn-sm js-quick-cat-edit d-none" data-select-target="criar-categoria-id" title="Editar nome da categoria" aria-label="Editar nome da categoria">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="criar-categoria-id" title="Remover categoria selecionada" aria-label="Remover categoria selecionada">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
                             <div id="criar-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
@@ -806,9 +811,14 @@ adminTableCardEnd();
                             </select>
                         </div>
                         <div class="col-md-7">
-                            <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="edit-categoria-id" title="Remover categoria selecionada">
-                                <i class="fa-solid fa-trash me-1"></i> Remover categoria
-                            </button>
+                            <div class="d-flex gap-1 align-items-center">
+                                <button type="button" class="btn btn-outline-primary btn-sm js-quick-cat-edit d-none" data-select-target="edit-categoria-id" title="Editar nome da categoria" aria-label="Editar nome da categoria">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="edit-categoria-id" title="Remover categoria selecionada" aria-label="Remover categoria selecionada">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
                             <div id="edit-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
@@ -1420,6 +1430,7 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.js-categoria-select').forEach((selectEl) => {
         selectEl.dataset.prevValue = selectEl.value || '';
         const box = document.getElementById(selectEl.dataset.quickTarget || '');
+        const btnEdit = document.querySelector(`.js-quick-cat-edit[data-select-target="${selectEl.id}"]`);
         const btnDelete = document.querySelector(`.js-quick-cat-delete[data-select-target="${selectEl.id}"]`);
         if (!box) return;
 
@@ -1428,20 +1439,22 @@ document.addEventListener('DOMContentLoaded', function() {
         const btnSave = box.querySelector('.js-quick-cat-save');
         const btnCancel = box.querySelector('.js-quick-cat-cancel');
 
-        const syncDeleteBtn = () => {
-            if (!btnDelete) return;
+        const syncActionBtns = () => {
             const val = selectEl.value || '';
-            const podeRemover = val !== '' && val !== '__new__';
-            btnDelete.classList.toggle('d-none', !podeRemover);
+            const podeAcao = val !== '' && val !== '__new__' && box.classList.contains('d-none');
+            if (btnEdit) btnEdit.classList.toggle('d-none', !podeAcao);
+            if (btnDelete) btnDelete.classList.toggle('d-none', !podeAcao);
         };
 
         selectEl._syncCategoriaControls = () => {
             box.classList.add('d-none');
-            syncDeleteBtn();
+            delete box.dataset.editCatId;
+            syncActionBtns();
         };
 
         const esconderBox = (restaurarAnterior = false) => {
             box.classList.add('d-none');
+            delete box.dataset.editCatId;
             if (nomeInput) nomeInput.value = '';
             if (iconeInput) iconeInput.value = 'fa-solid fa-box-open';
             if (restaurarAnterior) {
@@ -1450,13 +1463,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     selectEl._adminSelectSync();
                 }
             }
-            syncDeleteBtn();
+            syncActionBtns();
         };
 
         selectEl.addEventListener('change', () => {
             if (selectEl.value === '__new__') {
+                delete box.dataset.editCatId;
                 box.classList.remove('d-none');
-                if (btnDelete) btnDelete.classList.add('d-none');
+                syncActionBtns();
                 if (nomeInput) {
                     nomeInput.value = '';
                     setTimeout(() => nomeInput.focus(), 50);
@@ -1467,6 +1481,19 @@ document.addEventListener('DOMContentLoaded', function() {
             } else {
                 selectEl.dataset.prevValue = selectEl.value || '';
                 esconderBox(false);
+            }
+        });
+
+        btnEdit?.addEventListener('click', () => {
+            const catId = (selectEl.value || '').trim();
+            if (!catId || catId === '__new__') return;
+            const catNome = selectEl.options[selectEl.selectedIndex]?.textContent?.trim() || '';
+            box.dataset.editCatId = catId;
+            box.classList.remove('d-none');
+            syncActionBtns();
+            if (nomeInput) {
+                nomeInput.value = catNome;
+                setTimeout(() => { nomeInput.focus(); nomeInput.select(); }, 50);
             }
         });
 
@@ -1520,7 +1547,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 });
 
                 selectEl.dataset.prevValue = '';
-                syncDeleteBtn();
+                syncActionBtns();
                 AdminToast.success(data.mensagem || 'Categoria removida com sucesso!');
             } catch (err) {
                 AdminToast.error(err.message || 'Erro ao remover categoria.');
@@ -1530,7 +1557,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
 
-        syncDeleteBtn();
+        syncActionBtns();
 
         btnCancel?.addEventListener('click', () => esconderBox(true));
 
@@ -1544,10 +1571,12 @@ document.addEventListener('DOMContentLoaded', function() {
         });
 
         btnSave?.addEventListener('click', async () => {
+            const editCatId = (box.dataset.editCatId || '').trim();
+            const isEditing = editCatId !== '';
             const nome = nomeInput ? nomeInput.value.trim() : '';
             const icone = (iconeInput && iconeInput.value.trim()) ? iconeInput.value.trim() : 'fa-solid fa-box-open';
             if (!nome) {
-                AdminToast.warning('Informe o nome da nova categoria.');
+                AdminToast.warning('Informe o nome da categoria.');
                 nomeInput?.focus();
                 return;
             }
@@ -1561,33 +1590,69 @@ document.addEventListener('DOMContentLoaded', function() {
                 fd.append('csrf_token', csrfToken);
                 fd.append('ajax', '1');
                 fd.append('nome', nome);
-                fd.append('icone', icone);
 
-                const res = await fetch('/admin/api/chaves/categoria_criar.php', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    body: fd,
-                });
+                if (isEditing) {
+                    const catAtual = categoriasMap[editCatId] || {};
+                    fd.append('id', editCatId);
+                    fd.append('ordem', String(catAtual.ordem ?? 0));
+                    const res = await fetch('/admin/api/chaves/categoria_editar.php', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: fd,
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data || !data.success || !data.categoria) {
+                        throw new Error((data && (data.erro || data.mensagem)) || 'Erro ao editar categoria.');
+                    }
 
-                let data = null;
-                try {
-                    data = await res.json();
-                } catch (_) {
-                    throw new Error(`Erro na resposta do servidor (HTTP ${res.status}).`);
+                    const updated = data.categoria;
+                    const idStr = String(updated.id);
+                    categoriasMap[idStr] = updated;
+                    document.querySelectorAll('.js-categoria-select, select[name="categoria"]').forEach((sel) => {
+                        const opt = sel.querySelector(`option[value="${CSS.escape(idStr)}"]`);
+                        if (opt) opt.textContent = updated.nome || '';
+                        if (typeof sel._adminSelectSync === 'function') sel._adminSelectSync();
+                    });
+                    document.querySelectorAll(`tr[data-categoria-id="${CSS.escape(idStr)}"] .js-chave-categoria-badge`).forEach((b) => {
+                        b.textContent = updated.nome || '';
+                    });
+                    const manageInput = document.querySelector(`#lista-categorias-gerenciar [data-cat-manage-id="${CSS.escape(idStr)}"] input[name="nome"]`);
+                    if (manageInput) manageInput.value = updated.nome || '';
+
+                    esconderBox(false);
+                    AdminToast.success(data.mensagem || 'Categoria atualizada com sucesso!');
+                } else {
+                    fd.append('icone', icone);
+
+                    const res = await fetch('/admin/api/chaves/categoria_criar.php', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        body: fd,
+                    });
+
+                    let data = null;
+                    try {
+                        data = await res.json();
+                    } catch (_) {
+                        throw new Error(`Erro na resposta do servidor (HTTP ${res.status}).`);
+                    }
+
+                    if (!res.ok || !data || !data.success || !data.categoria) {
+                        throw new Error((data && (data.erro || data.mensagem)) || 'Erro ao criar categoria.');
+                    }
+
+                    inserirCategoriaNosDropdowns(data.categoria, selectEl);
+                    esconderBox(false);
+                    AdminToast.success(data.mensagem || 'Categoria criada com sucesso!');
                 }
-
-                if (!res.ok || !data || !data.success || !data.categoria) {
-                    throw new Error((data && (data.erro || data.mensagem)) || 'Erro ao criar categoria.');
-                }
-
-                inserirCategoriaNosDropdowns(data.categoria, selectEl);
-                esconderBox(false);
-                AdminToast.success(data.mensagem || 'Categoria criada com sucesso!');
             } catch (err) {
-                AdminToast.error(err.message || 'Erro ao criar categoria.');
+                AdminToast.error(err.message || 'Erro ao salvar categoria.');
             } finally {
                 btnSave.disabled = false;
                 btnSave.innerHTML = origHtml;
