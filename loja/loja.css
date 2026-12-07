@@ -1091,14 +1091,14 @@ button.category-tab.active i,
     min-width: 220px;
     max-width: 226px;
     scroll-snap-align: start;
-    padding: 0.95rem 0.95rem;
+    padding: 0.8rem 0.8rem;
   }
 
   .loja-keys-grid .key-card-image-box {
-    width: 136px;
-    height: 136px;
+    width: 100%;
+    height: auto;
     aspect-ratio: 1 / 1;
-    margin: 0 auto 0.65rem auto;
+    margin: 0 0 0.65rem 0;
   }
 
   .loja-keys-grid .key-card-img {
