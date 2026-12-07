@@ -18,6 +18,19 @@ if (!$chaveAtual) {
 }
 
 $servidor_id = (int)($_POST['servidor_id'] ?? $chaveAtual['servidor_id']);
+if (array_key_exists('categoria_id', $_POST)) {
+    $categoriaIdRaw = (int)($_POST['categoria_id'] ?? 0);
+    $categoria_id = null;
+    if ($categoriaIdRaw > 0) {
+        $stmtCat = $pdo->prepare("SELECT id FROM categorias_pacotes WHERE id = :id LIMIT 1");
+        $stmtCat->execute([':id' => $categoriaIdRaw]);
+        if ($stmtCat->fetchColumn()) {
+            $categoria_id = $categoriaIdRaw;
+        }
+    }
+} else {
+    $categoria_id = !empty($chaveAtual['categoria_id']) ? (int)$chaveAtual['categoria_id'] : null;
+}
 $nome = trim((string)($_POST['nome'] ?? $chaveAtual['nome']));
 $packageId = trim((string)($_POST['packageId'] ?? ($chaveAtual['packageId'] ?? '')));
 $preco = (float)str_replace(',', '.', trim((string)($_POST['preco'] ?? (string)$chaveAtual['preco'])));
@@ -70,7 +83,7 @@ try {
 
     $stmtUp = $pdo->prepare("
         UPDATE chaves
-        SET servidor_id = :servidor_id, servidor = :servidor, nome = :nome, imagem = :imagem,
+        SET servidor_id = :servidor_id, servidor = :servidor, categoria_id = :categoria_id, nome = :nome, imagem = :imagem,
             packageId = :packageId, preco = :preco, destaque = :destaque,
             permite_multiplo = :permite_multiplo,
             vantagens = :vantagens, ativo = :ativo, cor1 = :cor1, cor2 = :cor2,
@@ -80,6 +93,7 @@ try {
     $stmtUp->execute([
         ':servidor_id'      => $servidor_id,
         ':servidor'         => $srv['servername'],
+        ':categoria_id'     => $categoria_id,
         ':nome'             => $nome,
         ':imagem'           => !empty($imagem) ? $imagem : null,
         ':packageId'        => $packageId,

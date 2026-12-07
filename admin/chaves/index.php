@@ -5,10 +5,24 @@ require_once __DIR__ . "/../includes/admin_header.php";
 require_once __DIR__ . "/../includes/servidores_admin.php";
 
 $filtroServidor = trim($_GET['servidor'] ?? '');
+$filtroCategoria = trim((string)($_GET['categoria'] ?? ''));
 
 $servidoresData = carregarServidoresAdmin($pdo);
 $servidores = $servidoresData['lista'];
 $servidoresMap = $servidoresData['mapa'];
+
+$categoriasPacotes = [];
+$categoriasMap = [];
+try {
+    $stmtCats = $pdo->query("SELECT id, nome, slug, icone, ordem FROM categorias_pacotes ORDER BY ordem ASC, nome ASC");
+    $categoriasPacotes = $stmtCats->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($categoriasPacotes as $cat) {
+        $categoriasMap[(int)$cat['id']] = $cat;
+    }
+} catch (PDOException $e) {
+    $categoriasPacotes = [];
+    $categoriasMap = [];
+}
 
 $where = [];
 $params = [];
@@ -22,6 +36,15 @@ if ($filtroServidor !== '') {
     } else {
         $where[] = "c.servidor = :servidor_nome";
         $params[':servidor_nome'] = $filtroServidor;
+    }
+}
+
+if ($filtroCategoria !== '') {
+    if ($filtroCategoria === 'sem_categoria') {
+        $where[] = "c.categoria_id IS NULL";
+    } elseif (ctype_digit($filtroCategoria) && (int)$filtroCategoria > 0) {
+        $where[] = "c.categoria_id = :categoria_id";
+        $params[':categoria_id'] = (int)$filtroCategoria;
     }
 }
 
@@ -206,11 +229,13 @@ try {
 </style>
 
 <?php
-function renderLinhaChave(array $c, array $servidoresMap, bool $isAtivosTable = true): void
+function renderLinhaChave(array $c, array $servidoresMap, array $categoriasMap = [], bool $isAtivosTable = true): void
 {
     $srvNome = $c['servidor_nome_oficial'] ?: ($servidoresMap[$c['servidor_id']]['servername'] ?? ($c['servidor'] ?: 'Servidor'));
     $srvCor = $c['servidor_cor'] ?: ($servidoresMap[$c['servidor_id'] ?? $c['servidor']]['themecolor'] ?? '#F59E0B');
     $isAtivo = !empty($c['ativo']);
+    $catId = !empty($c['categoria_id']) ? (int)$c['categoria_id'] : 0;
+    $catObj = ($catId > 0 && isset($categoriasMap[$catId])) ? $categoriasMap[$catId] : null;
 
     $srvBadgeHtml = str_replace(
         'class="badge',
@@ -226,6 +251,7 @@ function renderLinhaChave(array $c, array $servidoresMap, bool $isAtivosTable = 
         data-id="<?php echo (int)$c['id']; ?>"
         data-versao-hash="<?php echo adminEsc($c['_versao_hash']); ?>"
         data-servidor-id="<?php echo (int)$c['servidor_id']; ?>"
+        data-categoria-id="<?php echo $catId > 0 ? $catId : ''; ?>"
         data-nome="<?php echo adminEsc($c['nome']); ?>"
         data-package-id="<?php echo adminEsc($c['packageId']); ?>"
         data-preco="<?php echo adminEsc(number_format((float)$c['preco'], 2, '.', '')); ?>"
@@ -251,7 +277,7 @@ function renderLinhaChave(array $c, array $servidoresMap, bool $isAtivosTable = 
                     <?php endif; ?>
                 </div>
                 <div class="d-flex flex-column">
-                    <div class="d-flex align-items-center gap-1">
+                    <div class="d-flex align-items-center gap-1 flex-wrap">
                         <strong class="text-dark js-chave-nome"><?php echo adminEsc($c['nome']); ?></strong>
                         <span class="js-chave-destaque-badge">
                             <?php if (!empty($c['destaque'])): ?>
@@ -260,6 +286,11 @@ function renderLinhaChave(array $c, array $servidoresMap, bool $isAtivosTable = 
                                 </span>
                             <?php endif; ?>
                         </span>
+                        <?php if ($catObj): ?>
+                            <span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;">
+                                <i class="<?php echo adminEsc($catObj['icone'] ?: 'fa-solid fa-box-open'); ?> me-1"></i><?php echo adminEsc($catObj['nome']); ?>
+                            </span>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -295,6 +326,9 @@ function renderLinhaChave(array $c, array $servidoresMap, bool $isAtivosTable = 
                     'type' => 'edit',
                     'class' => 'btn-abrir-editar-chave',
                     'title' => 'Editar Pacote',
+                    'attrs' => [
+                        'data-categoria-id' => $catId > 0 ? $catId : '',
+                    ],
                 ],
                 [
                     'type' => 'toggle',
@@ -334,6 +368,15 @@ adminPageHeader('Pacotes da Loja', $subtitleHtml, [
         'attrs' => ['target' => '_blank'],
     ],
     [
+        'label' => 'Gerenciar Categorias',
+        'icon' => 'fa-solid fa-tags',
+        'variant' => 'outline-secondary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalGerenciarCategorias',
+        ],
+    ],
+    [
         'label' => 'Novo Pacote',
         'icon' => 'fa-solid fa-plus',
         'variant' => 'primary',
@@ -359,6 +402,14 @@ foreach ($servidores as $s) {
     }
 }
 
+$filtroCategoriaOptions = [
+    '' => 'Filtrar por Categoria: Todas',
+    'sem_categoria' => 'Sem categoria (Outros)',
+];
+foreach ($categoriasPacotes as $cat) {
+    $filtroCategoriaOptions[(string)(int)$cat['id']] = $cat['nome'];
+}
+
 adminFilterBar([
     'action' => 'index.php',
     'selects' => [
@@ -366,12 +417,20 @@ adminFilterBar([
             'name' => 'servidor',
             'value' => $filtroServidorSelected,
             'options' => $filtroServidorOptions,
-            'col' => 'col-12 col-md-6',
+            'col' => 'col-12 col-md-5',
             'onchange_submit' => true,
             'aria_label' => 'Filtrar por Servidor',
         ],
+        [
+            'name' => 'categoria',
+            'value' => $filtroCategoria,
+            'options' => $filtroCategoriaOptions,
+            'col' => 'col-12 col-md-5',
+            'onchange_submit' => true,
+            'aria_label' => 'Filtrar por Categoria',
+        ],
     ],
-    'has_filters' => $filtroServidor !== '',
+    'has_filters' => ($filtroServidor !== '' || $filtroCategoria !== ''),
     'clear_url' => 'index.php',
     'actions_col' => 'col-12 col-md-2 d-flex gap-2',
 ]);
@@ -415,7 +474,7 @@ if (empty($chavesAtivas)) {
     );
 } else {
     foreach ($chavesAtivas as $c) {
-        renderLinhaChave($c, $servidoresMap, true);
+        renderLinhaChave($c, $servidoresMap, $categoriasMap, true);
     }
 }
 
@@ -444,7 +503,7 @@ if (empty($chavesInativas)) {
     );
 } else {
     foreach ($chavesInativas as $c) {
-        renderLinhaChave($c, $servidoresMap, false);
+        renderLinhaChave($c, $servidoresMap, $categoriasMap, false);
     }
 }
 
@@ -487,6 +546,37 @@ adminTableCardEnd();
                             <div class="input-group">
                                 <span class="input-group-text bg-light text-muted fw-bold">R$</span>
                                 <input type="number" step="0.01" min="0.01" class="form-control" id="criar-preco" name="preco" value="4.90" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="criar-categoria-id" class="form-label fw-bold">Categoria</label>
+                            <select class="form-select js-categoria-select" id="criar-categoria-id" name="categoria_id" data-quick-target="criar-quick-cat-box">
+                                <option value="">Sem categoria (Outros)</option>
+                                <?php foreach ($categoriasPacotes as $cat): ?>
+                                    <option value="<?php echo (int)$cat['id']; ?>" <?php echo ($filtroCategoria !== '' && ctype_digit($filtroCategoria) && (int)$filtroCategoria === (int)$cat['id']) ? 'selected' : ''; ?>>
+                                        <?php echo htmlspecialchars($cat['nome'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                <option value="__new__">+ Adicionar nova categoria...</option>
+                            </select>
+                            <div id="criar-quick-cat-box" class="quick-cat-box d-none mt-2 p-2 border rounded bg-body-tertiary">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-sm-6">
+                                        <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
+                                    </div>
+                                    <div class="col-12 d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel">Cancelar</button>
+                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save">
+                                            <i class="fa-solid fa-check me-1"></i> Salvar
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -702,6 +792,37 @@ adminTableCardEnd();
                         </div>
                     </div>
 
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="edit-categoria-id" class="form-label fw-bold">Categoria</label>
+                            <select class="form-select js-categoria-select" id="edit-categoria-id" name="categoria_id" data-quick-target="edit-quick-cat-box">
+                                <option value="">Sem categoria (Outros)</option>
+                                <?php foreach ($categoriasPacotes as $cat): ?>
+                                    <option value="<?php echo (int)$cat['id']; ?>">
+                                        <?php echo htmlspecialchars($cat['nome'], ENT_QUOTES, 'UTF-8'); ?>
+                                    </option>
+                                <?php endforeach; ?>
+                                <option value="__new__">+ Adicionar nova categoria...</option>
+                            </select>
+                            <div id="edit-quick-cat-box" class="quick-cat-box d-none mt-2 p-2 border rounded bg-body-tertiary">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-sm-6">
+                                        <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
+                                    </div>
+                                    <div class="col-12 d-flex justify-content-end gap-2">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel">Cancelar</button>
+                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save">
+                                            <i class="fa-solid fa-check me-1"></i> Salvar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row g-3 mb-4 align-items-stretch">
                         <div class="col-lg-5">
                             <div class="border rounded p-3 h-100">
@@ -871,12 +992,91 @@ adminTableCardEnd();
     </div>
 </div>
 
+<!-- MODAL: GERENCIAR CATEGORIAS -->
+<div class="modal fade admin-modal-minimal" id="modalGerenciarCategorias" tabindex="-1" aria-labelledby="modalGerenciarCategoriasLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="modalGerenciarCategoriasLabel">
+                    <i class="fa-solid fa-tags me-2 text-primary"></i>Gerenciar Categorias
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="border rounded p-3 mb-4 bg-body-tertiary">
+                    <h6 class="fw-bold mb-3">Nova Categoria</h6>
+                    <form method="POST" action="/admin/api/chaves/categoria_criar.php" class="row g-2 align-items-end">
+                        <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                        <div class="col-md-5">
+                            <label for="nova-cat-nome" class="form-label small fw-bold mb-1">Nome <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control form-control-sm" id="nova-cat-nome" name="nome" placeholder="Ex: Chaves Míticas" maxlength="80" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="nova-cat-icone" class="form-label small fw-bold mb-1">Ícone (FontAwesome)</label>
+                            <input type="text" class="form-control form-control-sm font-monospace" id="nova-cat-icone" name="icone" value="fa-solid fa-box-open" placeholder="fa-solid fa-box-open" maxlength="80">
+                        </div>
+                        <div class="col-md-1">
+                            <label for="nova-cat-ordem" class="form-label small fw-bold mb-1">Ordem</label>
+                            <input type="number" class="form-control form-control-sm" id="nova-cat-ordem" name="ordem" value="0">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary btn-sm w-100">
+                                <i class="fa-solid fa-plus me-1"></i> Criar
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <h6 class="fw-bold mb-2">Categorias Cadastradas</h6>
+                <div id="lista-categorias-gerenciar" class="d-flex flex-column gap-2">
+                    <?php if (empty($categoriasPacotes)): ?>
+                        <div id="sem-categorias-gerenciar" class="text-center text-muted py-4 border rounded">
+                            <i class="fa-regular fa-folder-open mb-2 d-block fs-4"></i>
+                            Nenhuma categoria cadastrada ainda.
+                        </div>
+                    <?php else: ?>
+                        <?php foreach ($categoriasPacotes as $cat): ?>
+                            <div class="border rounded p-2 d-flex align-items-center gap-2" data-cat-manage-id="<?php echo (int)$cat['id']; ?>">
+                                <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary border flex-shrink-0" style="width: 32px; height: 32px;">
+                                    <i class="<?php echo adminEsc($cat['icone'] ?: 'fa-solid fa-box-open'); ?>"></i>
+                                </span>
+                                <form method="POST" action="/admin/api/chaves/categoria_editar.php" class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 flex-grow-1 mb-0">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
+                                    <input type="text" name="nome" class="form-control form-control-sm" value="<?php echo adminEsc($cat['nome']); ?>" required aria-label="Nome da categoria" placeholder="Nome">
+                                    <input type="text" name="icone" class="form-control form-control-sm font-monospace" value="<?php echo adminEsc($cat['icone'] ?? 'fa-solid fa-box-open'); ?>" aria-label="Ícone da categoria" placeholder="fa-solid fa-box-open">
+                                    <input type="number" name="ordem" class="form-control form-control-sm flex-shrink-0" style="width: 78px;" value="<?php echo (int)($cat['ordem'] ?? 0); ?>" aria-label="Ordem" title="Ordem de exibição">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0" title="Salvar alterações">
+                                        <i class="fa-solid fa-check"></i>
+                                    </button>
+                                </form>
+                                <form method="POST" action="/admin/api/chaves/categoria_deletar.php" class="d-inline flex-shrink-0 mb-0" onsubmit="return confirm('Tem certeza que deseja excluir esta categoria?');">
+                                    <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Excluir categoria">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script src="/admin/js/mc_style_editor.js?v=1"></script>
 <script>
 McStyleEditor.registerPrefixes(['criar-chave', 'edit-chave']);
 
 document.addEventListener('DOMContentLoaded', function() {
     const servidoresMap = <?php echo json_encode($servidoresMap, JSON_UNESCAPED_UNICODE); ?>;
+    const categoriasMap = <?php echo json_encode($categoriasMap, JSON_UNESCAPED_UNICODE); ?>;
+    const csrfToken = <?php echo json_encode($csrfToken, JSON_UNESCAPED_UNICODE); ?>;
 
     const modalCriarEl = document.getElementById('modalCriarChave');
     const modalEditarEl = document.getElementById('modalEditarChave');
@@ -965,6 +1165,18 @@ document.addEventListener('DOMContentLoaded', function() {
         document.getElementById('modalEditarChaveNomeHeader').textContent = d.nome || '';
         document.getElementById('edit-servidor-id').value = d.servidorId || '';
         document.getElementById('edit-preco').value = d.preco || '';
+
+        const editCatId = d.categoriaId || '';
+        const editCatSelect = document.getElementById('edit-categoria-id');
+        if (editCatSelect) {
+            editCatSelect.value = editCatId;
+            editCatSelect.dataset.prevValue = editCatId;
+            if (typeof editCatSelect._adminSelectSync === 'function') {
+                editCatSelect._adminSelectSync();
+            }
+        }
+        const editQuickBox = document.getElementById('edit-quick-cat-box');
+        if (editQuickBox) editQuickBox.classList.add('d-none');
         
         // Configuração de cores e modo
         const cor1 = d.cor1 || '#FFD700';
@@ -1043,6 +1255,10 @@ document.addEventListener('DOMContentLoaded', function() {
         tr.dataset.id = c.id;
         tr.dataset.versaoHash = c._versao_hash || '';
         tr.dataset.servidorId = c.servidor_id || 0;
+        const catId = (c.categoria_id !== undefined && c.categoria_id !== null && String(c.categoria_id) !== '' && Number(c.categoria_id) > 0)
+            ? String(parseInt(c.categoria_id, 10))
+            : '';
+        tr.dataset.categoriaId = catId;
         tr.dataset.nome = c.nome || '';
         tr.dataset.packageId = c.packageId || '';
         tr.dataset.preco = Number(c.preco || 0).toFixed(2);
@@ -1078,6 +1294,11 @@ document.addEventListener('DOMContentLoaded', function() {
             ? `<span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;" title="Destaque na loja"><i class="fa-solid fa-star me-1"></i>Destaque</span>`
             : '';
 
+        const catObj = catId && categoriasMap[catId] ? categoriasMap[catId] : null;
+        const categoriaBadge = catObj
+            ? `<span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;"><i class="${escapeHtml(catObj.icone || 'fa-solid fa-box-open')} me-1"></i>${escapeHtml(catObj.nome || '')}</span>`
+            : '';
+
         tr.innerHTML = `
             <td>
                 <span class="badge js-chave-servidor" style="background-color: ${escapeHtml(srvCor)}; color: #fff; font-weight: 600;">
@@ -1088,9 +1309,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="d-flex align-items-center gap-2">
                     <div class="js-chave-preview-container">${imgThumb}</div>
                     <div class="d-flex flex-column">
-                        <div class="d-flex align-items-center gap-1">
+                        <div class="d-flex align-items-center gap-1 flex-wrap">
                             <strong class="text-dark js-chave-nome">${escapeHtml(c.nome)}</strong>
                             <span class="js-chave-destaque-badge">${destaqueBadge}</span>
+                            ${categoriaBadge}
                         </div>
                     </div>
                 </div>
@@ -1112,6 +1334,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         type: 'edit',
                         class: 'btn-abrir-editar-chave',
                         title: 'Editar Pacote',
+                        attrs: { 'data-categoria-id': catId },
                     },
                     {
                         type: 'toggle',
@@ -1135,11 +1358,194 @@ document.addEventListener('DOMContentLoaded', function() {
         return tr;
     }
 
+    // QUICK-CREATE CATEGORIA INLINE NOS MODAIS CRIAR/EDITAR
+    function inserirCategoriaNosDropdowns(categoria, activeSelect) {
+        if (!categoria || !categoria.id) return;
+        const catIdStr = String(categoria.id);
+        categoriasMap[catIdStr] = categoria;
+
+        document.querySelectorAll('.js-categoria-select').forEach((sel) => {
+            if (!sel.querySelector(`option[value="${CSS.escape(catIdStr)}"]`)) {
+                const opt = document.createElement('option');
+                opt.value = catIdStr;
+                opt.textContent = categoria.nome || '';
+                const newOpt = sel.querySelector('option[value="__new__"]');
+                if (newOpt) {
+                    sel.insertBefore(opt, newOpt);
+                } else {
+                    sel.appendChild(opt);
+                }
+            }
+            if (sel === activeSelect) {
+                sel.value = catIdStr;
+                sel.dataset.prevValue = catIdStr;
+            }
+            if (typeof sel._adminSelectRebuild === 'function') {
+                sel._adminSelectRebuild();
+            }
+        });
+
+        const filterCatSelect = document.querySelector('select[name="categoria"].admin-filter-select');
+        if (filterCatSelect && !filterCatSelect.querySelector(`option[value="${CSS.escape(catIdStr)}"]`)) {
+            const fOpt = document.createElement('option');
+            fOpt.value = catIdStr;
+            fOpt.textContent = categoria.nome || '';
+            filterCatSelect.appendChild(fOpt);
+        }
+
+        const listaGerenciar = document.getElementById('lista-categorias-gerenciar');
+        if (listaGerenciar && !listaGerenciar.querySelector(`[data-cat-manage-id="${CSS.escape(catIdStr)}"]`)) {
+            const emptyMsg = document.getElementById('sem-categorias-gerenciar');
+            if (emptyMsg) emptyMsg.remove();
+            const icone = categoria.icone || 'fa-solid fa-box-open';
+            const row = document.createElement('div');
+            row.className = 'border rounded p-2 d-flex align-items-center gap-2';
+            row.dataset.catManageId = catIdStr;
+            row.innerHTML = `
+                <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary border flex-shrink-0" style="width: 32px; height: 32px;">
+                    <i class="${escapeHtml(icone)}"></i>
+                </span>
+                <form method="POST" action="/admin/api/chaves/categoria_editar.php" class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 flex-grow-1 mb-0">
+                    <input type="hidden" name="csrf_token" value="${escapeHtml(csrfToken)}">
+                    <input type="hidden" name="id" value="${escapeHtml(catIdStr)}">
+                    <input type="text" name="nome" class="form-control form-control-sm" value="${escapeHtml(categoria.nome || '')}" required aria-label="Nome da categoria" placeholder="Nome">
+                    <input type="text" name="icone" class="form-control form-control-sm font-monospace" value="${escapeHtml(icone)}" aria-label="Ícone da categoria" placeholder="fa-solid fa-box-open">
+                    <input type="number" name="ordem" class="form-control form-control-sm flex-shrink-0" style="width: 78px;" value="${Number(categoria.ordem || 0)}" aria-label="Ordem" title="Ordem de exibição">
+                    <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0" title="Salvar alterações">
+                        <i class="fa-solid fa-check"></i>
+                    </button>
+                </form>
+                <form method="POST" action="/admin/api/chaves/categoria_deletar.php" class="d-inline flex-shrink-0 mb-0" onsubmit="return confirm('Tem certeza que deseja excluir esta categoria?');">
+                    <input type="hidden" name="csrf_token" value="${escapeHtml(csrfToken)}">
+                    <input type="hidden" name="id" value="${escapeHtml(catIdStr)}">
+                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Excluir categoria">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                </form>
+            `;
+            listaGerenciar.appendChild(row);
+        }
+    }
+
+    document.querySelectorAll('.js-categoria-select').forEach((selectEl) => {
+        selectEl.dataset.prevValue = selectEl.value || '';
+        const box = document.getElementById(selectEl.dataset.quickTarget || '');
+        if (!box) return;
+
+        const nomeInput = box.querySelector('.js-quick-cat-nome');
+        const iconeInput = box.querySelector('.js-quick-cat-icone');
+        const btnSave = box.querySelector('.js-quick-cat-save');
+        const btnCancel = box.querySelector('.js-quick-cat-cancel');
+
+        const esconderBox = (restaurarAnterior = false) => {
+            box.classList.add('d-none');
+            if (nomeInput) nomeInput.value = '';
+            if (iconeInput) iconeInput.value = 'fa-solid fa-box-open';
+            if (restaurarAnterior) {
+                selectEl.value = selectEl.dataset.prevValue || '';
+                if (typeof selectEl._adminSelectSync === 'function') {
+                    selectEl._adminSelectSync();
+                }
+            }
+        };
+
+        selectEl.addEventListener('change', () => {
+            if (selectEl.value === '__new__') {
+                box.classList.remove('d-none');
+                if (nomeInput) {
+                    nomeInput.value = '';
+                    setTimeout(() => nomeInput.focus(), 50);
+                }
+                if (iconeInput && !iconeInput.value.trim()) {
+                    iconeInput.value = 'fa-solid fa-box-open';
+                }
+            } else {
+                selectEl.dataset.prevValue = selectEl.value || '';
+                esconderBox(false);
+            }
+        });
+
+        btnCancel?.addEventListener('click', () => esconderBox(true));
+
+        [nomeInput, iconeInput].forEach((inp) => {
+            inp?.addEventListener('keydown', (ev) => {
+                if (ev.key === 'Enter') {
+                    ev.preventDefault();
+                    btnSave?.click();
+                }
+            });
+        });
+
+        btnSave?.addEventListener('click', async () => {
+            const nome = nomeInput ? nomeInput.value.trim() : '';
+            const icone = (iconeInput && iconeInput.value.trim()) ? iconeInput.value.trim() : 'fa-solid fa-box-open';
+            if (!nome) {
+                AdminToast.warning('Informe o nome da nova categoria.');
+                nomeInput?.focus();
+                return;
+            }
+
+            const origHtml = btnSave.innerHTML;
+            btnSave.disabled = true;
+            btnSave.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Salvando...';
+
+            try {
+                const fd = new FormData();
+                fd.append('csrf_token', csrfToken);
+                fd.append('ajax', '1');
+                fd.append('nome', nome);
+                fd.append('icone', icone);
+
+                const res = await fetch('/admin/api/chaves/categoria_criar.php', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: fd,
+                });
+
+                let data = null;
+                try {
+                    data = await res.json();
+                } catch (_) {
+                    throw new Error(`Erro na resposta do servidor (HTTP ${res.status}).`);
+                }
+
+                if (!res.ok || !data || !data.success || !data.categoria) {
+                    throw new Error((data && (data.erro || data.mensagem)) || 'Erro ao criar categoria.');
+                }
+
+                inserirCategoriaNosDropdowns(data.categoria, selectEl);
+                esconderBox(false);
+                AdminToast.success(data.mensagem || 'Categoria criada com sucesso!');
+            } catch (err) {
+                AdminToast.error(err.message || 'Erro ao criar categoria.');
+            } finally {
+                btnSave.disabled = false;
+                btnSave.innerHTML = origHtml;
+            }
+        });
+
+        const modalEl = selectEl.closest('.modal');
+        modalEl?.addEventListener('hidden.bs.modal', () => {
+            if (!box.classList.contains('d-none') || selectEl.value === '__new__') {
+                esconderBox(true);
+            }
+        });
+    });
+
     // SUBMIT: CRIAR CHAVE
     const formCriar = document.getElementById('formCriarChave');
     if (formCriar) {
         formCriar.addEventListener('submit', async function(e) {
             e.preventDefault();
+            const criarCatSel = document.getElementById('criar-categoria-id');
+            if (criarCatSel && criarCatSel.value === '__new__') {
+                AdminToast.warning('Salve ou cancele a nova categoria antes de cadastrar o pacote.');
+                document.querySelector('#criar-quick-cat-box .js-quick-cat-nome')?.focus();
+                return;
+            }
             const btnSubmit = document.getElementById('btn-submit-criar-chave');
             const originalHtml = btnSubmit ? btnSubmit.innerHTML : '';
             if (btnSubmit) {
@@ -1155,6 +1561,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
                 if (bsModalCriar) bsModalCriar.hide();
                 formCriar.reset();
+                if (criarCatSel) {
+                    criarCatSel.dataset.prevValue = criarCatSel.value || '';
+                    if (typeof criarCatSel._adminSelectSync === 'function') criarCatSel._adminSelectSync();
+                }
+                document.getElementById('criar-quick-cat-box')?.classList.add('d-none');
                 if (criarPermiteMultiploChk) criarPermiteMultiploChk.checked = true;
                 McStyleEditor.resetarCores('criar-chave');
                 McStyleEditor.definirModo('criar-chave', 'colorwheel');
@@ -1194,6 +1605,12 @@ document.addEventListener('DOMContentLoaded', function() {
     if (formEditar) {
         formEditar.addEventListener('submit', async function(e) {
             e.preventDefault();
+            const editCatSel = document.getElementById('edit-categoria-id');
+            if (editCatSel && editCatSel.value === '__new__') {
+                AdminToast.warning('Salve ou cancele a nova categoria antes de salvar o pacote.');
+                document.querySelector('#edit-quick-cat-box .js-quick-cat-nome')?.focus();
+                return;
+            }
             const btnSubmit = document.getElementById('btn-submit-editar-chave');
             const originalHtml = btnSubmit ? btnSubmit.innerHTML : '';
             if (btnSubmit) {

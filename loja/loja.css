@@ -1148,9 +1148,146 @@ button.category-tab.active i,
   }
 }
 
+/* ======================================================== */
+/* 5.2 PRATELEIRAS E FILTROS DE CATEGORIA (PACOTES)         */
+/* ======================================================== */
+.keys-category-pills {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin: 0 auto 1.75rem auto;
+  width: 100%;
+}
+
+button.keys-cat-pill,
+.keys-cat-pill {
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  border: var(--border-width-sm) solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 0.5rem 1rem;
+  font-family: 'Outfit', var(--font-main);
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+button.keys-cat-pill i,
+.keys-cat-pill i {
+  font-size: 0.85rem;
+  color: inherit;
+  transition: color 0.15s ease;
+}
+
+button.keys-cat-pill:hover,
+.keys-cat-pill:hover {
+  background: var(--color-surface-subtle);
+  color: #FFFFFF;
+  border-color: var(--color-border-strong);
+}
+
+button.keys-cat-pill.active,
+.keys-cat-pill.active {
+  background: var(--color-surface-subtle);
+  border-color: var(--color-primary);
+  color: #FFFFFF;
+}
+
+button.keys-cat-pill.active i,
+.keys-cat-pill.active i {
+  color: var(--color-primary);
+}
+
+.keys-category-shelf {
+  margin-bottom: 2.25rem;
+  width: 100%;
+}
+
+.keys-category-shelf:last-child {
+  margin-bottom: 0.5rem;
+}
+
+.keys-shelf-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 0 0.65rem 0;
+  margin-bottom: 0.25rem;
+  border-bottom: var(--border-width-sm) solid var(--color-border);
+}
+
+.keys-shelf-title {
+  margin: 0;
+  font-family: 'Outfit', var(--font-main);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--color-text-main);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  letter-spacing: 0.2px;
+}
+
+.keys-shelf-title i {
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+.keys-shelf-count {
+  background: var(--color-surface);
+  border: var(--border-width-sm) solid var(--color-border);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.22rem 0.6rem;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 @media (max-width: 768px) {
   .keys-carousel-btn {
     display: none !important;
+  }
+
+  .keys-category-pills {
+    gap: 0.45rem;
+    margin-bottom: 1.35rem;
+  }
+
+  button.keys-cat-pill,
+  .keys-cat-pill {
+    padding: 0.42rem 0.8rem;
+    font-size: 0.8rem;
+  }
+
+  .keys-category-shelf {
+    overflow: visible;
+    margin-bottom: 1.65rem;
+  }
+
+  .keys-carousel-wrapper {
+    overflow: visible;
+  }
+
+  .keys-shelf-title {
+    font-size: 1.02rem;
+  }
+
+  .keys-category-shelf .loja-vips-dots {
+    margin-bottom: 0.4rem;
   }
 }
 

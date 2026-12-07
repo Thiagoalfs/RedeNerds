@@ -747,6 +747,93 @@
       itemsList = vipsServidor;
     }
 
+    const renderKeyCardHtml = (chave, index) => {
+      const isFeatured = !!chave.destaque;
+      const precoFormatado = Number(chave.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const delay = (index * 0.05).toFixed(2);
+
+      const cor1 = (chave.cor1 || '#ffffff').trim();
+      const cor2 = (chave.cor2 || '#ffffff').trim();
+      const corTipo = (chave.cor_tipo || 'colorwheel').toLowerCase();
+      const corString = (chave.cor_string || '').trim();
+      const hasCustomGradient = cor1 && cor2 && (cor1.toLowerCase() !== cor2.toLowerCase()) && (cor1 !== '#ffffff' || cor2 !== '#ffffff');
+      const tagTextStyle = hasCustomGradient 
+        ? `style="background: linear-gradient(135deg, ${escapeHTML(cor1)}, ${escapeHTML(cor2)}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;"`
+        : `style="color: ${escapeHTML(cor1)}; font-weight: 800;"`;
+
+      const parsedTagStringHtml = (corTipo === 'string' && corString) ? parseMinecraftString(corString) : '';
+
+      const imagemUrl = (chave.imagem || '').trim() || '/assets/images/logo.webp';
+
+      const vantagensHtml = (chave.vantagens || []).map((v) => {
+        let item = (v || '').trim();
+        let infoTexto = '';
+
+        const matchInfo = item.match(/^(.*?)\s*\((.+?)\)$/);
+        if (matchInfo) {
+          item = matchInfo[1].trim();
+          infoTexto = matchInfo[2].trim();
+        }
+
+        const iconeCls = obterIconeVantagem(item);
+        let itemHtml = escapeHTML(item);
+        if (parsedTagStringHtml) {
+          itemHtml = itemHtml.replace(/\[(.*?)\]/g, `<span class="vip-tag-badge"><strong class="vip-tag-mc-string" style="font-weight: 800;">${parsedTagStringHtml}</strong></span>`);
+        } else {
+          itemHtml = itemHtml.replace(/\[(.*?)\]/g, `<span class="vip-tag-badge"><strong ${tagTextStyle}>$1</strong></span>`);
+        }
+
+        let infoHtml = '';
+        if (infoTexto) {
+          const tooltipContent = renderBenefitInfoHtml(infoTexto);
+          infoHtml = `
+            <span class="benefit-info-trigger-wrap">
+              <button type="button" class="benefit-info-btn" data-title="${escapeHTML(item)}" data-info="${escapeHTML(infoTexto)}" title="Ver detalhes" aria-label="Mais informações">
+                <i class="fa-solid fa-circle-info"></i>
+              </button>
+              <span class="benefit-info-tooltip">${tooltipContent}</span>
+            </span>
+          `;
+        }
+
+        return `<li><i class="${iconeCls}"></i> <span>${itemHtml}${infoHtml}</span></li>`;
+      }).join('');
+
+      const chaveTituloHtml = (corTipo === 'string' && corString)
+        ? parsedTagStringHtml
+        : (hasCustomGradient ? `<span ${tagTextStyle}>${escapeHTML(chave.nome)}</span>` : escapeHTML(chave.nome));
+
+      return `
+        <div class="vip-card key-card ${isFeatured ? 'is-featured' : ''}" style="animation-delay: ${delay}s;">
+          <!-- IMAGEM EM DESTAQUE NO TOPO -->
+          <div class="key-card-image-box">
+            <img src="${escapeHTML(imagemUrl)}" alt="${escapeHTML(chave.nome)}" class="key-card-img" loading="lazy" onerror="this.onerror=null; this.src='/assets/images/logo.webp';">
+          </div>
+
+          <div class="vip-title-row">
+            <h3 class="vip-title key-title">${chaveTituloHtml}</h3>
+            ${isFeatured ? `<span class="featured-pill">Mais Escolhido</span>` : ''}
+          </div>
+
+          <!-- PREÇO UNITÁRIO SEM DURAÇÃO -->
+          <div class="vip-price-container key-price-container">
+            <span class="price-currency">R$</span>
+            <span class="price-val">${precoFormatado}</span>
+            <span class="price-period">/ unidade</span>
+          </div>
+
+          <ul class="vip-benefits key-benefits">
+            ${vantagensHtml}
+          </ul>
+
+          <button type="button" class="btn-purchase-card btn-purchase-key" data-item-id="${chave.id}" data-tipo="chave" data-server-id="${srv.id}">
+            <span>Adquirir</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      `;
+    };
+
     let cardsHtml = '';
 
     if (itemsList.length === 0) {
@@ -763,94 +850,8 @@
           <p>${escapeHTML(msgVazio)}</p>
         </div>
       `;
-        } else if (isChavesCat) {
-      // RENDERIZAÇÃO DOS CARDS DE CHAVES
-      cardsHtml = itemsList.map((chave, index) => {
-        const isFeatured = !!chave.destaque;
-        const precoFormatado = Number(chave.preco).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const delay = (index * 0.05).toFixed(2);
-
-        const cor1 = (chave.cor1 || '#ffffff').trim();
-        const cor2 = (chave.cor2 || '#ffffff').trim();
-        const corTipo = (chave.cor_tipo || 'colorwheel').toLowerCase();
-        const corString = (chave.cor_string || '').trim();
-        const hasCustomGradient = cor1 && cor2 && (cor1.toLowerCase() !== cor2.toLowerCase()) && (cor1 !== '#ffffff' || cor2 !== '#ffffff');
-        const tagTextStyle = hasCustomGradient 
-          ? `style="background: linear-gradient(135deg, ${escapeHTML(cor1)}, ${escapeHTML(cor2)}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;"`
-          : `style="color: ${escapeHTML(cor1)}; font-weight: 800;"`;
-
-        const parsedTagStringHtml = (corTipo === 'string' && corString) ? parseMinecraftString(corString) : '';
-
-        const imagemUrl = (chave.imagem || '').trim() || '/assets/images/logo.webp';
-
-        const vantagensHtml = (chave.vantagens || []).map((v) => {
-          let item = (v || '').trim();
-          let infoTexto = '';
-
-          const matchInfo = item.match(/^(.*?)\s*\((.+?)\)$/);
-          if (matchInfo) {
-            item = matchInfo[1].trim();
-            infoTexto = matchInfo[2].trim();
-          }
-
-          const iconeCls = obterIconeVantagem(item);
-          let itemHtml = escapeHTML(item);
-          if (parsedTagStringHtml) {
-            itemHtml = itemHtml.replace(/\[(.*?)\]/g, `<span class="vip-tag-badge"><strong class="vip-tag-mc-string" style="font-weight: 800;">${parsedTagStringHtml}</strong></span>`);
-          } else {
-            itemHtml = itemHtml.replace(/\[(.*?)\]/g, `<span class="vip-tag-badge"><strong ${tagTextStyle}>$1</strong></span>`);
-          }
-
-          let infoHtml = '';
-          if (infoTexto) {
-            const tooltipContent = renderBenefitInfoHtml(infoTexto);
-            infoHtml = `
-              <span class="benefit-info-trigger-wrap">
-                <button type="button" class="benefit-info-btn" data-title="${escapeHTML(item)}" data-info="${escapeHTML(infoTexto)}" title="Ver detalhes" aria-label="Mais informações">
-                  <i class="fa-solid fa-circle-info"></i>
-                </button>
-                <span class="benefit-info-tooltip">${tooltipContent}</span>
-              </span>
-            `;
-          }
-
-          return `<li><i class="${iconeCls}"></i> <span>${itemHtml}${infoHtml}</span></li>`;
-        }).join('');
-
-        const chaveTituloHtml = (corTipo === 'string' && corString)
-          ? parsedTagStringHtml
-          : (hasCustomGradient ? `<span ${tagTextStyle}>${escapeHTML(chave.nome)}</span>` : escapeHTML(chave.nome));
-
-        return `
-          <div class="vip-card key-card ${isFeatured ? 'is-featured' : ''}" style="animation-delay: ${delay}s;">
-            <!-- IMAGEM EM DESTAQUE NO TOPO -->
-            <div class="key-card-image-box">
-              <img src="${escapeHTML(imagemUrl)}" alt="${escapeHTML(chave.nome)}" class="key-card-img" loading="lazy" onerror="this.onerror=null; this.src='/assets/images/logo.webp';">
-            </div>
-
-            <div class="vip-title-row">
-              <h3 class="vip-title key-title">${chaveTituloHtml}</h3>
-              ${isFeatured ? `<span class="featured-pill">Mais Escolhido</span>` : ''}
-            </div>
-
-            <!-- PREÇO UNITÁRIO SEM DURAÇÃO -->
-            <div class="vip-price-container key-price-container">
-              <span class="price-currency">R$</span>
-              <span class="price-val">${precoFormatado}</span>
-              <span class="price-period">/ unidade</span>
-            </div>
-
-            <ul class="vip-benefits key-benefits">
-              ${vantagensHtml}
-            </ul>
-
-            <button type="button" class="btn-purchase-card btn-purchase-key" data-item-id="${chave.id}" data-tipo="chave" data-server-id="${srv.id}">
-              <span>Adquirir</span>
-              <i class="fa-solid fa-arrow-right"></i>
-            </button>
-          </div>
-        `;
-      }).join('');
+    } else if (isChavesCat) {
+      cardsHtml = itemsList.map((chave, index) => renderKeyCardHtml(chave, index)).join('');
     } else {
       // RENDERIZAÇÃO DOS CARDS VIP (COM DURAÇÃO)
       cardsHtml = itemsList.map((vip, index) => {
@@ -983,21 +984,132 @@
     }
 
     if (isChavesCat) {
-      container.innerHTML = `
-        <div class="keys-carousel-wrapper">
-          <button type="button" class="keys-carousel-btn prev" id="keys-carousel-prev" aria-label="Pacote anterior">
-            <i class="fa-solid fa-chevron-left"></i>
-          </button>
-          <div class="loja-vips-grid loja-keys-grid">
-            ${cardsHtml}
+      const groupsMap = new Map();
+      itemsList.forEach((chave) => {
+        const hasCatId = chave.categoria_id !== null && chave.categoria_id !== undefined && chave.categoria_id !== '' && Number(chave.categoria_id) !== 0;
+        const catKey = hasCatId ? String(chave.categoria_id) : 'outros';
+        const isOutros = (catKey === 'outros');
+        const catNome = isOutros ? 'Outros' : ((chave.categoria_nome || '').trim() || 'Outros');
+        const rawIcon = (chave.categoria_icone || '').trim();
+        const catIcone = (rawIcon && /^[a-zA-Z0-9\s\-_]+$/.test(rawIcon)) ? rawIcon : 'fa-solid fa-box-open';
+        const catOrdem = isOutros ? 999999 : (Number.isFinite(Number(chave.categoria_ordem)) ? Number(chave.categoria_ordem) : 9999);
+
+        if (!groupsMap.has(catKey)) {
+          groupsMap.set(catKey, {
+            key: catKey,
+            isOutros,
+            nome: catNome,
+            icone: catIcone,
+            ordem: catOrdem,
+            items: []
+          });
+        }
+        groupsMap.get(catKey).items.push(chave);
+      });
+
+      const groups = Array.from(groupsMap.values()).sort((a, b) => {
+        if (a.isOutros !== b.isOutros) return a.isOutros ? 1 : -1;
+        if (a.ordem !== b.ordem) return a.ordem - b.ordem;
+        return a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' });
+      });
+
+      const isSingleUncategorized = (itemsList.length === 0) || (groups.length === 1 && groups[0].key === 'outros');
+
+      if (isSingleUncategorized) {
+        container.innerHTML = `
+          <div class="keys-carousel-wrapper">
+            <button type="button" class="keys-carousel-btn prev" id="keys-carousel-prev" aria-label="Pacote anterior">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <div class="loja-vips-grid loja-keys-grid">
+              ${cardsHtml}
+            </div>
+            <button type="button" class="keys-carousel-btn next" id="keys-carousel-next" aria-label="Próximo pacote">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
           </div>
-          <button type="button" class="keys-carousel-btn next" id="keys-carousel-next" aria-label="Próximo pacote">
-            <i class="fa-solid fa-chevron-right"></i>
-          </button>
-        </div>
-        <div class="loja-vips-dots" id="loja-vips-dots"></div>
-      `;
-      initKeysDesktopCarousel(container);
+          <div class="loja-vips-dots" id="loja-vips-dots"></div>
+        `;
+        initKeysDesktopCarousel(container.querySelector('.keys-carousel-wrapper'));
+      } else {
+        const pillsHtml = `
+          <div class="keys-category-pills" role="tablist" aria-label="Filtrar pacotes por categoria">
+            <button type="button" class="keys-cat-pill active" data-cat-key="all" role="tab" aria-selected="true">
+              <i class="fa-solid fa-layer-group"></i>
+              <span>Todos</span>
+            </button>
+            ${groups.map(g => `
+              <button type="button" class="keys-cat-pill" data-cat-key="${escapeHTML(g.key)}" role="tab" aria-selected="false">
+                <i class="${escapeHTML(g.icone)}"></i>
+                <span>${escapeHTML(g.nome)}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+        const shelvesHtml = groups.map(g => {
+          const shelfCardsHtml = g.items.map((chave, idx) => renderKeyCardHtml(chave, idx)).join('');
+          const countLabel = `${g.items.length} ${g.items.length === 1 ? 'pacote' : 'pacotes'}`;
+          return `
+            <section class="keys-category-shelf" data-cat-key="${escapeHTML(g.key)}">
+              <div class="keys-shelf-header">
+                <h3 class="keys-shelf-title">
+                  <i class="${escapeHTML(g.icone)}"></i>
+                  <span>${escapeHTML(g.nome)}</span>
+                </h3>
+                <span class="keys-shelf-count">${escapeHTML(countLabel)}</span>
+              </div>
+              <div class="keys-carousel-wrapper">
+                <button type="button" class="keys-carousel-btn prev" aria-label="Pacote anterior">
+                  <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div class="loja-vips-grid loja-keys-grid">
+                  ${shelfCardsHtml}
+                </div>
+                <button type="button" class="keys-carousel-btn next" aria-label="Próximo pacote">
+                  <i class="fa-solid fa-chevron-right"></i>
+                </button>
+              </div>
+              <div class="loja-vips-dots"></div>
+            </section>
+          `;
+        }).join('');
+
+        container.innerHTML = pillsHtml + shelvesHtml;
+
+        const carouselUpdaters = new Map();
+        container.querySelectorAll('.keys-carousel-wrapper').forEach(wrapper => {
+          const updater = initKeysDesktopCarousel(wrapper);
+          if (typeof updater === 'function') {
+            carouselUpdaters.set(wrapper, updater);
+          }
+        });
+
+        const pills = container.querySelectorAll('.keys-cat-pill');
+        const shelves = container.querySelectorAll('.keys-category-shelf');
+        pills.forEach(pill => {
+          pill.addEventListener('click', () => {
+            const selectedKey = pill.dataset.catKey || 'all';
+            pills.forEach(p => {
+              const isActive = (p === pill);
+              p.classList.toggle('active', isActive);
+              p.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+            shelves.forEach(shelf => {
+              const show = (selectedKey === 'all' || shelf.dataset.catKey === selectedKey);
+              shelf.hidden = !show;
+              if (show) {
+                const wrapper = shelf.querySelector('.keys-carousel-wrapper');
+                const updater = wrapper ? carouselUpdaters.get(wrapper) : null;
+                if (typeof updater === 'function') {
+                  updater();
+                  requestAnimationFrame(updater);
+                }
+              }
+            });
+          });
+        });
+      }
     } else {
       container.innerHTML = `
         <div class="loja-vips-grid">
@@ -2617,14 +2729,15 @@
 
 
   // 7.1.5 CARROSSEL DESKTOP DE PACOTES (4 POR LINHA)
-  function initKeysDesktopCarousel(container) {
-    const wrapper = container.querySelector('.keys-carousel-wrapper');
-    const grid = container.querySelector('.loja-keys-grid');
-    const prevBtn = container.querySelector('#keys-carousel-prev');
-    const nextBtn = container.querySelector('#keys-carousel-next');
-    if (!wrapper || !grid || !prevBtn || !nextBtn) return;
+  function initKeysDesktopCarousel(wrapper) {
+    if (!wrapper) return null;
+    const grid = wrapper.querySelector('.loja-keys-grid');
+    const prevBtn = wrapper.querySelector('.keys-carousel-btn.prev');
+    const nextBtn = wrapper.querySelector('.keys-carousel-btn.next');
+    if (!grid || !prevBtn || !nextBtn) return null;
 
     const updateState = () => {
+      if (!wrapper.isConnected) return;
       const hasOverflow = grid.scrollWidth > grid.clientWidth + 4;
       const canLeft = hasOverflow && grid.scrollLeft > 2;
       const canRight = hasOverflow && (grid.scrollLeft + grid.clientWidth) < (grid.scrollWidth - 2);
@@ -2652,16 +2765,43 @@
       requestAnimationFrame(updateState);
     }, { passive: true });
 
-    window.addEventListener('resize', updateState);
+    const onResize = () => {
+      if (!wrapper.isConnected) {
+        window.removeEventListener('resize', onResize);
+        return;
+      }
+      updateState();
+    };
+    window.addEventListener('resize', onResize);
     requestAnimationFrame(updateState);
+    return updateState;
   }
 
-  // 7.2 CARROSSEL MOBILE DE VIPS
+  // 7.2 CARROSSEL MOBILE DE VIPS E PACOTES
   function initVipsMobileCarousel() {
     const container = document.getElementById('loja-servers-container');
     if (!container) return;
+
+    const shelves = container.querySelectorAll('.keys-category-shelf');
+    if (shelves.length > 0) {
+      shelves.forEach(shelf => {
+        const grid = shelf.querySelector('.loja-vips-grid');
+        const dotsBox = shelf.querySelector('.loja-vips-dots');
+        if (grid && dotsBox) {
+          initSingleMobileCarousel(grid, dotsBox);
+        }
+      });
+      return;
+    }
+
     const grid = container.querySelector('.loja-vips-grid');
     const dotsBox = document.getElementById('loja-vips-dots');
+    if (grid && dotsBox) {
+      initSingleMobileCarousel(grid, dotsBox);
+    }
+  }
+
+  function initSingleMobileCarousel(grid, dotsBox) {
     if (!grid || !dotsBox) return;
 
     const cards = grid.querySelectorAll('.vip-card');

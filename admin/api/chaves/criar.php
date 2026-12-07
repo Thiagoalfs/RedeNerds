@@ -5,6 +5,15 @@ require_once __DIR__ . "/../../chaves/chave_upload.php";
 exigirCSRF();
 
 $servidor_id = (int)($_POST['servidor_id'] ?? 0);
+$categoriaIdRaw = (int)($_POST['categoria_id'] ?? 0);
+$categoria_id = null;
+if ($categoriaIdRaw > 0) {
+    $stmtCat = $pdo->prepare("SELECT id FROM categorias_pacotes WHERE id = :id LIMIT 1");
+    $stmtCat->execute([':id' => $categoriaIdRaw]);
+    if ($stmtCat->fetchColumn()) {
+        $categoria_id = $categoriaIdRaw;
+    }
+}
 $nome = trim((string)($_POST['nome'] ?? ''));
 $packageId = trim((string)($_POST['packageId'] ?? ''));
 $preco = (float)str_replace(',', '.', trim((string)($_POST['preco'] ?? '0')));
@@ -44,12 +53,13 @@ $vantagensJson = !empty($vantagens) ? json_encode($vantagens, JSON_UNESCAPED_UNI
 
 try {
     $stmt = $pdo->prepare("
-        INSERT INTO chaves (servidor_id, servidor, nome, imagem, packageId, preco, destaque, permite_multiplo, vantagens, ativo, cor1, cor2, cor_tipo, cor_string)
-        VALUES (:servidor_id, :servidor, :nome, :imagem, :packageId, :preco, :destaque, :permite_multiplo, :vantagens, :ativo, :cor1, :cor2, :cor_tipo, :cor_string)
+        INSERT INTO chaves (servidor_id, servidor, categoria_id, nome, imagem, packageId, preco, destaque, permite_multiplo, vantagens, ativo, cor1, cor2, cor_tipo, cor_string)
+        VALUES (:servidor_id, :servidor, :categoria_id, :nome, :imagem, :packageId, :preco, :destaque, :permite_multiplo, :vantagens, :ativo, :cor1, :cor2, :cor_tipo, :cor_string)
     ");
     $stmt->execute([
         ':servidor_id'      => $servidor_id,
         ':servidor'         => $srv['servername'],
+        ':categoria_id'     => $categoria_id,
         ':nome'             => $nome,
         ':imagem'           => !empty($imagem) ? $imagem : null,
         ':packageId'        => $packageId,

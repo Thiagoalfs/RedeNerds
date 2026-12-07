@@ -23,6 +23,7 @@ verificarAcessoApi();
 $servidoresDoBanco = [];
 $vipsDoBanco = [];
 $chavesDoBanco = [];
+$categoriasPacotesMap = [];
 
 try {
     if (isset($pdo) && $pdo instanceof PDO) {
@@ -37,6 +38,15 @@ try {
             $chavesDoBanco = $stmtChaves->fetchAll(PDO::FETCH_ASSOC);
         } catch (Exception $e) {
             $chavesDoBanco = [];
+        }
+
+        try {
+            $stmtCats = $pdo->query("SELECT id, nome, slug, icone, ordem FROM categorias_pacotes WHERE ativo = 1 ORDER BY ordem ASC, nome ASC");
+            foreach ($stmtCats->fetchAll(PDO::FETCH_ASSOC) as $catRow) {
+                $categoriasPacotesMap[(int)$catRow['id']] = $catRow;
+            }
+        } catch (Exception $e) {
+            $categoriasPacotesMap = [];
         }
     }
 } catch (Exception $e) {
@@ -105,10 +115,16 @@ if (!empty($servidoresDoBanco) && (!empty($vipsDoBanco) || !empty($chavesDoBanco
             $chaveServidorId = (int)($c['servidor_id'] ?? 0);
 
             if ($pertencePorNomeOuId($chaveServidorId, $chaveSrvRaw)) {
+                $catId = !empty($c['categoria_id']) ? (int)$c['categoria_id'] : 0;
+                $cat = ($catId > 0 && isset($categoriasPacotesMap[$catId])) ? $categoriasPacotesMap[$catId] : null;
                 $chavesDoServidor[] = [
                     "id" => (int)$c['id'],
                     "servidor_id" => (int)$srv['id'],
                     "servidor" => $srv['servername'],
+                    "categoria_id" => $cat ? (int)$cat['id'] : null,
+                    "categoria_nome" => $cat ? (string)$cat['nome'] : '',
+                    "categoria_icone" => $cat ? (string)$cat['icone'] : 'fa-solid fa-box-open',
+                    "categoria_ordem" => $cat ? (int)$cat['ordem'] : 9999,
                     "nome" => $c['nome'],
                     "imagem" => !empty($c['imagem']) ? $c['imagem'] : '',
                     "preco" => (float)$c['preco'],
