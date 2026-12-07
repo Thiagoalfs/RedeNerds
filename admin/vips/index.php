@@ -666,14 +666,10 @@ adminTableCardEnd();
                             </div>
                             <div class="min-w-0 flex-grow-1">
                                 <input type="file" class="d-none" id="criar-vip-kit-upload" name="kit_imagem_upload" accept="image/*">
-                                <input type="hidden" id="criar-vip-remover-imagem-kit" name="remover_imagem_kit" value="0">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <label for="criar-vip-kit-upload" class="btn btn-sm btn-outline-secondary mb-0">
                                         <i class="fa-solid fa-upload me-1"></i> Enviar imagem
                                     </label>
-                                    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="criar-vip-kit-remover">
-                                        <i class="fa-solid fa-trash me-1"></i> Remover
-                                    </button>
                                 </div>
                                 <div id="criar-vip-kit-info" class="text-muted small text-truncate mt-1">Nenhuma imagem selecionada</div>
                             </div>
@@ -884,14 +880,10 @@ adminTableCardEnd();
                             </div>
                             <div class="min-w-0 flex-grow-1">
                                 <input type="file" class="d-none" id="edit-vip-kit-upload" name="kit_imagem_upload" accept="image/*">
-                                <input type="hidden" id="edit-vip-remover-imagem-kit" name="remover_imagem_kit" value="0">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <label for="edit-vip-kit-upload" class="btn btn-sm btn-outline-secondary mb-0">
                                         <i class="fa-solid fa-upload me-1"></i> Enviar imagem
                                     </label>
-                                    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="edit-vip-kit-remover">
-                                        <i class="fa-solid fa-trash me-1"></i> Remover
-                                    </button>
                                 </div>
                                 <div id="edit-vip-kit-info" class="text-muted small text-truncate mt-1">Nenhuma imagem enviada</div>
                             </div>
@@ -982,8 +974,6 @@ document.addEventListener('DOMContentLoaded', function() {
     function atualizarPreviewKitVip(prefix, opts = {}) {
         const previewEl = document.getElementById(`${prefix}-kit-preview`);
         const infoEl = document.getElementById(`${prefix}-kit-info`);
-        const removerBtn = document.getElementById(`${prefix}-kit-remover`);
-        const removerFlag = document.getElementById(`${prefix}-remover-imagem-kit`);
         const fileInput = document.getElementById(`${prefix}-kit-upload`);
 
         if (kitObjectUrls[prefix]) {
@@ -1003,8 +993,6 @@ document.addEventListener('DOMContentLoaded', function() {
             if (infoEl) {
                 infoEl.textContent = `Selecionado: ${file.name}`;
             }
-            if (removerBtn) removerBtn.classList.remove('d-none');
-            if (removerFlag) removerFlag.value = '0';
             return;
         }
 
@@ -1016,8 +1004,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 const safeUrl = escapeHtml(url);
                 infoEl.innerHTML = `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${safeUrl} <i class="fa-solid fa-arrow-up-right-from-square ms-1" style="font-size:0.7rem;"></i></a>`;
             }
-            if (removerBtn) removerBtn.classList.remove('d-none');
-            if (removerFlag) removerFlag.value = '0';
             if (fileInput) fileInput.value = '';
             return;
         }
@@ -1028,14 +1014,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (infoEl) {
             infoEl.textContent = 'Nenhuma imagem enviada';
         }
-        if (removerBtn) removerBtn.classList.add('d-none');
         if (fileInput) fileInput.value = '';
     }
 
     ['criar-vip', 'edit-vip'].forEach((prefix) => {
         const fileInput = document.getElementById(`${prefix}-kit-upload`);
-        const removerBtn = document.getElementById(`${prefix}-kit-remover`);
-        const removerFlag = document.getElementById(`${prefix}-remover-imagem-kit`);
 
         if (fileInput) {
             fileInput.addEventListener('change', function() {
@@ -1043,12 +1026,6 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (file) {
                     atualizarPreviewKitVip(prefix, { file });
                 }
-            });
-        }
-        if (removerBtn) {
-            removerBtn.addEventListener('click', function() {
-                atualizarPreviewKitVip(prefix, { url: '' });
-                if (removerFlag) removerFlag.value = '1';
             });
         }
     });
