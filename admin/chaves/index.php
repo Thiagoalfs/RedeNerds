@@ -564,6 +564,9 @@ adminTableCardEnd();
                             </select>
                         </div>
                         <div class="col-md-7">
+                            <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="criar-categoria-id" title="Remover categoria selecionada">
+                                <i class="fa-solid fa-trash me-1"></i> Remover categoria
+                            </button>
                             <div id="criar-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
@@ -803,6 +806,9 @@ adminTableCardEnd();
                             </select>
                         </div>
                         <div class="col-md-7">
+                            <button type="button" class="btn btn-outline-danger btn-sm js-quick-cat-delete d-none" data-select-target="edit-categoria-id" title="Remover categoria selecionada">
+                                <i class="fa-solid fa-trash me-1"></i> Remover categoria
+                            </button>
                             <div id="edit-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
@@ -1160,6 +1166,9 @@ document.addEventListener('DOMContentLoaded', function() {
             if (typeof editCatSelect._adminSelectSync === 'function') {
                 editCatSelect._adminSelectSync();
             }
+            if (typeof editCatSelect._syncCategoriaControls === 'function') {
+                editCatSelect._syncCategoriaControls();
+            }
         }
         const editQuickBox = document.getElementById('edit-quick-cat-box');
         if (editQuickBox) editQuickBox.classList.add('d-none');
@@ -1411,12 +1420,25 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.js-categoria-select').forEach((selectEl) => {
         selectEl.dataset.prevValue = selectEl.value || '';
         const box = document.getElementById(selectEl.dataset.quickTarget || '');
+        const btnDelete = document.querySelector(`.js-quick-cat-delete[data-select-target="${selectEl.id}"]`);
         if (!box) return;
 
         const nomeInput = box.querySelector('.js-quick-cat-nome');
         const iconeInput = box.querySelector('.js-quick-cat-icone');
         const btnSave = box.querySelector('.js-quick-cat-save');
         const btnCancel = box.querySelector('.js-quick-cat-cancel');
+
+        const syncDeleteBtn = () => {
+            if (!btnDelete) return;
+            const val = selectEl.value || '';
+            const podeRemover = val !== '' && val !== '__new__';
+            btnDelete.classList.toggle('d-none', !podeRemover);
+        };
+
+        selectEl._syncCategoriaControls = () => {
+            box.classList.add('d-none');
+            syncDeleteBtn();
+        };
 
         const esconderBox = (restaurarAnterior = false) => {
             box.classList.add('d-none');
@@ -1428,11 +1450,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     selectEl._adminSelectSync();
                 }
             }
+            syncDeleteBtn();
         };
 
         selectEl.addEventListener('change', () => {
             if (selectEl.value === '__new__') {
                 box.classList.remove('d-none');
+                if (btnDelete) btnDelete.classList.add('d-none');
                 if (nomeInput) {
                     nomeInput.value = '';
                     setTimeout(() => nomeInput.focus(), 50);
@@ -1445,6 +1469,68 @@ document.addEventListener('DOMContentLoaded', function() {
                 esconderBox(false);
             }
         });
+
+        btnDelete?.addEventListener('click', async () => {
+            const catId = (selectEl.value || '').trim();
+            if (!catId || catId === '__new__') return;
+            const catNome = selectEl.options[selectEl.selectedIndex]?.textContent?.trim() || 'esta categoria';
+            if (!confirm(`Tem certeza que deseja excluir a categoria "${catNome}"? Os pacotes vinculados ficarão sem categoria.`)) {
+                return;
+            }
+
+            const origHtml = btnDelete.innerHTML;
+            btnDelete.disabled = true;
+            btnDelete.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Removendo...';
+
+            try {
+                const fd = new FormData();
+                fd.append('csrf_token', csrfToken);
+                fd.append('ajax', '1');
+                fd.append('id', catId);
+
+                const res = await fetch('/admin/api/chaves/categoria_deletar.php', {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' },
+                    body: fd
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error(data.erro || 'Erro ao remover categoria.');
+                }
+
+                delete categoriasMap[catId];
+                document.querySelectorAll('.js-categoria-select, select[name="categoria"]').forEach((sel) => {
+                    const opt = sel.querySelector(`option[value="${CSS.escape(catId)}"]`);
+                    if (opt) opt.remove();
+                    if (sel.value === catId) {
+                        sel.value = '';
+                        if (sel.dataset.prevValue !== undefined) sel.dataset.prevValue = '';
+                    }
+                    if (typeof sel._adminSelectSync === 'function') {
+                        sel._adminSelectSync();
+                    }
+                });
+
+                document.querySelector(`#lista-categorias-gerenciar [data-cat-manage-id="${CSS.escape(catId)}"]`)?.remove();
+                document.querySelectorAll(`tr[data-categoria-id="${CSS.escape(catId)}"]`).forEach((tr) => {
+                    tr.dataset.categoriaId = '';
+                    tr.querySelector('.js-chave-categoria-badge')?.remove();
+                    const editBtn = tr.querySelector('[data-categoria-id]');
+                    if (editBtn) editBtn.dataset.categoriaId = '';
+                });
+
+                selectEl.dataset.prevValue = '';
+                syncDeleteBtn();
+                AdminToast.success(data.mensagem || 'Categoria removida com sucesso!');
+            } catch (err) {
+                AdminToast.error(err.message || 'Erro ao remover categoria.');
+            } finally {
+                btnDelete.disabled = false;
+                btnDelete.innerHTML = origHtml;
+            }
+        });
+
+        syncDeleteBtn();
 
         btnCancel?.addEventListener('click', () => esconderBox(true));
 
@@ -1545,6 +1631,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (criarCatSel) {
                     criarCatSel.dataset.prevValue = criarCatSel.value || '';
                     if (typeof criarCatSel._adminSelectSync === 'function') criarCatSel._adminSelectSync();
+                    if (typeof criarCatSel._syncCategoriaControls === 'function') criarCatSel._syncCategoriaControls();
                 }
                 document.getElementById('criar-quick-cat-box')?.classList.add('d-none');
                 if (criarPermiteMultiploChk) criarPermiteMultiploChk.checked = true;
