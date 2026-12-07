@@ -978,6 +978,27 @@ button.category-tab.active i,
     width: 100%;
   }
 
+  .keys-carousel-wrapper.can-scroll-left::before,
+  .keys-carousel-wrapper.can-scroll-right::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 72px;
+    pointer-events: none;
+    z-index: 40;
+  }
+
+  .keys-carousel-wrapper.can-scroll-left::before {
+    left: 0;
+    background: linear-gradient(to right, var(--color-bg, #07090e) 0%, rgba(7, 9, 14, 0.72) 45%, rgba(7, 9, 14, 0) 100%);
+  }
+
+  .keys-carousel-wrapper.can-scroll-right::after {
+    right: 0;
+    background: linear-gradient(to left, var(--color-bg, #07090e) 0%, rgba(7, 9, 14, 0.72) 45%, rgba(7, 9, 14, 0) 100%);
+  }
+
   .loja-keys-grid {
     display: flex;
     flex-wrap: nowrap;
@@ -987,8 +1008,12 @@ button.category-tab.active i,
     scroll-snap-type: x mandatory;
     scroll-behavior: smooth;
     scrollbar-width: none;
-    padding-top: 14px;
-    padding-bottom: 8px;
+    padding: 18px 0 8px 0;
+  }
+
+  .keys-carousel-wrapper.has-overflow .loja-keys-grid {
+    padding: 18px 42px 8px 42px;
+    scroll-padding-inline: 42px;
   }
 
   .loja-keys-grid::-webkit-scrollbar {
@@ -1024,16 +1049,16 @@ button.category-tab.active i,
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    z-index: 10;
+    z-index: 50;
     transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.1s ease, opacity 0.15s ease;
   }
 
   .keys-carousel-btn.prev {
-    left: -22px;
+    left: 2px;
   }
 
   .keys-carousel-btn.next {
-    right: -22px;
+    right: 2px;
   }
 
   .keys-carousel-btn:hover:not(:disabled) {
@@ -1062,9 +1087,9 @@ button.category-tab.active i,
   }
 
   .loja-keys-grid .key-card {
-    flex: 0 0 calc((100% - 3rem) / 4);
+    flex: 0 0 226px;
     min-width: 220px;
-    max-width: calc((100% - 3rem) / 4);
+    max-width: 226px;
     scroll-snap-align: start;
     padding: 0.95rem 0.95rem;
   }

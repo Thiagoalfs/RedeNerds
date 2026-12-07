@@ -2626,9 +2626,13 @@
 
     const updateState = () => {
       const hasOverflow = grid.scrollWidth > grid.clientWidth + 4;
+      const canLeft = hasOverflow && grid.scrollLeft > 2;
+      const canRight = hasOverflow && (grid.scrollLeft + grid.clientWidth) < (grid.scrollWidth - 2);
       wrapper.classList.toggle('has-overflow', hasOverflow);
-      prevBtn.disabled = grid.scrollLeft <= 2;
-      nextBtn.disabled = (grid.scrollLeft + grid.clientWidth) >= (grid.scrollWidth - 2);
+      wrapper.classList.toggle('can-scroll-left', canLeft);
+      wrapper.classList.toggle('can-scroll-right', canRight);
+      prevBtn.disabled = !canLeft;
+      nextBtn.disabled = !canRight;
     };
 
     const getStep = () => {
