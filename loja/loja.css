@@ -1981,6 +1981,12 @@ dialog.loja-dialog[hidden],
   display: none !important;
 }
 
+.checkout-preview-card.is-package {
+  justify-content: center;
+  padding: 1.1rem 1rem;
+}
+
+.checkout-preview-card.is-package .checkout-player-tag-row,
 .checkout-preview-card.is-package .checkout-skin-pedestal {
   display: none;
 }
