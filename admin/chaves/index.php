@@ -286,14 +286,18 @@ function renderLinhaChave(array $c, array $servidoresMap, array $categoriasMap =
                                 </span>
                             <?php endif; ?>
                         </span>
-                        <?php if ($catObj): ?>
-                            <span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;">
-                                <?php echo adminEsc($catObj['nome']); ?>
-                            </span>
-                        <?php endif; ?>
                     </div>
                 </div>
             </div>
+        </td>
+        <td class="js-chave-categoria-cell">
+            <?php if ($catObj): ?>
+                <span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.76rem;">
+                    <?php echo adminEsc($catObj['nome']); ?>
+                </span>
+            <?php else: ?>
+                <span class="text-muted small js-chave-categoria-empty">—</span>
+            <?php endif; ?>
         </td>
         <td>
             <span class="badge bg-light text-dark border font-monospace js-chave-package" style="font-size: 0.78rem;">
@@ -438,6 +442,7 @@ adminFilterBar([
 $colunasChavesBase = [
     ['label' => 'Servidor', 'style' => 'width: 160px;'],
     'Pacote',
+    ['label' => 'Categoria', 'style' => 'width: 150px;'],
     ['label' => 'Package ID', 'style' => 'width: 160px;'],
     ['label' => 'Preço Unitário', 'style' => 'width: 140px;'],
     ['label' => 'Status', 'style' => 'width: 110px;'],
@@ -456,7 +461,7 @@ adminTableCardStart([
 
 if (empty($chavesAtivas)) {
     adminEmptyRow(
-        6,
+        7,
         'Nenhum pacote ativo',
         'Cadastre um novo pacote de chaves ou caixas misteriosas para a loja.',
         'fa-solid fa-key',
@@ -482,7 +487,7 @@ adminTableCardEnd();
 
 // TABELA 2: PACOTES INATIVOS OU COM SERVIDOR DESATIVADO
 $colunasChavesInativos = $colunasChavesBase;
-$colunasChavesInativos[4]['style'] = 'width: 180px;';
+$colunasChavesInativos[5]['style'] = 'width: 180px;';
 
 adminTableCardStart([
     'card_class' => 'admin-card',
@@ -495,7 +500,7 @@ adminTableCardStart([
 
 if (empty($chavesInativas)) {
     adminEmptyRow(
-        6,
+        7,
         'Nenhum pacote inativo',
         'Todos os pacotes de chaves cadastrados estão ativos na loja.',
         'fa-regular fa-folder-open',
@@ -1281,9 +1286,9 @@ document.addEventListener('DOMContentLoaded', function() {
             : '';
 
         const catObj = catId && categoriasMap[catId] ? categoriasMap[catId] : null;
-        const categoriaBadge = catObj
-            ? `<span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;">${escapeHtml(catObj.nome || '')}</span>`
-            : '';
+        const categoriaCellHtml = catObj
+            ? `<span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.76rem;">${escapeHtml(catObj.nome || '')}</span>`
+            : `<span class="text-muted small js-chave-categoria-empty">—</span>`;
 
         tr.innerHTML = `
             <td>
@@ -1298,11 +1303,11 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="d-flex align-items-center gap-1 flex-wrap">
                             <strong class="text-dark js-chave-nome">${escapeHtml(c.nome)}</strong>
                             <span class="js-chave-destaque-badge">${destaqueBadge}</span>
-                            ${categoriaBadge}
                         </div>
                     </div>
                 </div>
             </td>
+            <td class="js-chave-categoria-cell">${categoriaCellHtml}</td>
             <td>
                 <span class="badge bg-light text-dark border font-monospace js-chave-package" style="font-size: 0.78rem;">
                     ${escapeHtml(c.packageId)}
@@ -1522,7 +1527,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.querySelector(`#lista-categorias-gerenciar [data-cat-manage-id="${CSS.escape(catId)}"]`)?.remove();
                 document.querySelectorAll(`tr[data-categoria-id="${CSS.escape(catId)}"]`).forEach((tr) => {
                     tr.dataset.categoriaId = '';
-                    tr.querySelector('.js-chave-categoria-badge')?.remove();
+                    const cell = tr.querySelector('.js-chave-categoria-cell');
+                    if (cell) cell.innerHTML = '<span class="text-muted small js-chave-categoria-empty">—</span>';
                     const editBtn = tr.querySelector('[data-categoria-id]');
                     if (editBtn) editBtn.dataset.categoriaId = '';
                 });
