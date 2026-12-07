@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
+require_once __DIR__ . "/../../vips/kit_upload.php";
 
 exigirCSRF();
 
@@ -34,16 +35,23 @@ $vantagensPost = $_POST['vantagens'] ?? [];
 if (is_string($vantagensPost)) {
     $vantagensPost = explode("\n", $vantagensPost);
 }
-$vantagens = array_values(array_filter(array_map('trim', (array)$vantagensPost), fn($v) => $v !== ''));
-if (empty($vantagens)) {
-    $vantagens = ["TAG [tag] na tablist"];
-}
+$vantagens = array_values(array_filter(array_map('trim', (array)$vantagensPost), static function ($v) {
+    if ($v === '') {
+        return false;
+    }
+    return !preg_match('/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/iu', $v);
+}));
 $vantagensJson = json_encode($vantagens, JSON_UNESCAPED_UNICODE);
+
+[$imagemKit, $erroUploadKit] = processarImagemKitVip(null);
+if ($erroUploadKit !== null) {
+    adminResponderErro($erroUploadKit, 400);
+}
 
 try {
     $stmt = $pdo->prepare("
-        INSERT INTO vips (servidor_id, nome, packageId, preco, duracao_dias, destaque, vantagens, ativo, cor1, cor2, cor_tipo, cor_string)
-        VALUES (:servidor_id, :nome, :packageId, :preco, :duracao_dias, :destaque, :vantagens, :ativo, :cor1, :cor2, :cor_tipo, :cor_string)
+        INSERT INTO vips (servidor_id, nome, packageId, preco, duracao_dias, destaque, vantagens, ativo, cor1, cor2, cor_tipo, cor_string, imagem_kit)
+        VALUES (:servidor_id, :nome, :packageId, :preco, :duracao_dias, :destaque, :vantagens, :ativo, :cor1, :cor2, :cor_tipo, :cor_string, :imagem_kit)
     ");
     $stmt->execute([
         ':servidor_id'  => ($servidor_id > 0 ? $servidor_id : null),
@@ -58,6 +66,7 @@ try {
         ':cor2'         => $cores['cor2'],
         ':cor_tipo'     => $cores['cor_tipo'],
         ':cor_string'   => $cores['cor_string'],
+        ':imagem_kit'   => $imagemKit,
     ]);
 
     $novoId = (int)$pdo->lastInsertId();

@@ -293,16 +293,14 @@ $percCartao = $totalMetodosQtd > 0 ? (100 - $percPix) : 0;
 </div>
 
 <!-- MODAL: DETALHES DO FATURAMENTO & HISTÓRICO -->
-<div class="modal fade" id="modalFaturamentoDetalhes" tabindex="-1" aria-labelledby="modalFaturamentoDetalhesLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalFaturamentoDetalhes" tabindex="-1" aria-labelledby="modalFaturamentoDetalhesLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title fw-bold" id="modalFaturamentoDetalhesLabel">
-                    <i class="fa-solid fa-chart-column text-primary me-2"></i> Detalhes do Faturamento
-                </h5>
+                <h5 class="modal-title fw-bold" id="modalFaturamentoDetalhesLabel">Detalhes do Faturamento</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-3 p-md-4">
+            <div class="modal-body">
                 <!-- Mini Cards de Resumo -->
                 <div class="row g-3 mb-4">
                     <div class="col-sm-4">
@@ -369,7 +367,7 @@ $percCartao = $totalMetodosQtd > 0 ? (100 - $percPix) : 0;
 
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
             </div>
         </div>
     </div>

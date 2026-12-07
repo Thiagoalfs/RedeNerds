@@ -75,56 +75,63 @@ try {
         <p class="text-muted small mb-0"><span data-item-counter><?php echo pluralizar($totalPedidos, 'pedido', 'pedidos'); ?></span> <?php echo $totalPedidos === 1 ? 'registrado' : 'registrados'; ?></p>
     </div>
     <div class="d-flex gap-2">
-        <button type="button" class="btn btn-success btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalExportarPedidos">
+        <button type="button" class="btn btn-primary btn-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalExportarPedidos">
             <i class="fa-solid fa-file-csv"></i> Exportar
         </button>
     </div>
 </div>
 
 <!-- FILTROS E BUSCA -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
-            <div class="col-12 col-md-3">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" name="busca" class="form-control form-control-sm" placeholder="Buscar por Nick, TXID, E-mail..." value="<?php echo htmlspecialchars($busca, ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-            </div>
-            <div class="col-6 col-md-2">
-                <select name="servidor" class="form-select form-select-sm">
-                    <option value="">Servidor: Todos</option>
-                    <?php foreach ($servidoresList as $srv): ?>
-                        <option value="<?php echo htmlspecialchars($srv['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php echo ((string)$filtroServidor === (string)$srv['id'] || $filtroServidor === $srv['servername'] || $filtroServidor === $srv['nome']) ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($srv['servername'] ?: $srv['nome'], ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <select name="status" class="form-select form-select-sm">
-                    <option value="">Status: Todos</option>
-                    <option value="pago" <?php echo ($filtroStatus === 'pago') ? 'selected' : ''; ?>>Aprovados</option>
-                    <option value="pendente" <?php echo ($filtroStatus === 'pendente') ? 'selected' : ''; ?>>Pendentes</option>
-                    <option value="recusado" <?php echo ($filtroStatus === 'recusado') ? 'selected' : ''; ?>>Recusados / Cancelados</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-2">
-                <select name="metodo" class="form-select form-select-sm">
-                    <option value="">Método: Todos</option>
-                    <option value="pix" <?php echo ($filtroMetodo === 'pix') ? 'selected' : ''; ?>>PIX</option>
-                    <option value="cartao" <?php echo ($filtroMetodo === 'cartao') ? 'selected' : ''; ?>>Cartão de Crédito</option>
-                </select>
-            </div>
-            <div class="col-6 col-md-3 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm flex-fill">Filtrar</button>
-                <?php if (!empty($busca) || !empty($filtroStatus) || !empty($filtroMetodo) || !empty($filtroServidor)): ?>
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm" title="Limpar Filtros"><i class="fa-solid fa-xmark"></i></a>
-                <?php endif; ?>
-            </div>
-        </form>
-    </div>
-</div>
+<?php
+$opcoesServidoresPed = ['' => 'Todos'];
+$servidorSelecionadoPed = '';
+foreach ($servidoresList as $srv) {
+    $idStr = (string)$srv['id'];
+    $opcoesServidoresPed[$idStr] = (string)($srv['servername'] ?: $srv['nome']);
+    if ((string)$filtroServidor === $idStr || $filtroServidor === $srv['servername'] || $filtroServidor === $srv['nome']) {
+        $servidorSelecionadoPed = $idStr;
+    }
+}
+adminFilterBar([
+    'action' => 'index.php',
+    'search' => [
+        'name' => 'busca',
+        'value' => (string)$busca,
+        'placeholder' => 'Buscar por Nick, TXID, E-mail...',
+    ],
+    'selects' => [
+        [
+            'name' => 'servidor',
+            'label' => 'Servidor',
+            'value' => $servidorSelecionadoPed,
+            'options' => $opcoesServidoresPed,
+        ],
+        [
+            'name' => 'status',
+            'label' => 'Status',
+            'value' => (string)$filtroStatus,
+            'options' => [
+                '' => 'Todos',
+                'pago' => 'Aprovados',
+                'pendente' => 'Pendentes',
+                'recusado' => 'Recusados / Cancelados',
+            ],
+        ],
+        [
+            'name' => 'metodo',
+            'label' => 'Método',
+            'value' => (string)$filtroMetodo,
+            'options' => [
+                '' => 'Todos',
+                'pix' => 'PIX',
+                'cartao' => 'Cartão de Crédito',
+            ],
+        ],
+    ],
+    'has_filters' => (!empty($busca) || !empty($filtroStatus) || !empty($filtroMetodo) || !empty($filtroServidor)),
+    'clear_url' => 'index.php',
+]);
+?>
 
 <!-- TABELA DE PEDIDOS -->
 <div class="admin-card">
@@ -138,7 +145,7 @@ try {
 </div>
 
 <!-- MODAL EXPORTAR PEDIDOS -->
-<div class="modal fade" id="modalExportarPedidos" tabindex="-1" aria-labelledby="modalExportarPedidosLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalExportarPedidos" tabindex="-1" aria-labelledby="modalExportarPedidosLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="GET" action="exportar.php" target="_self" id="formExportarPedidos">
@@ -213,7 +220,7 @@ try {
                         <div class="row g-2">
                             <div class="col-6">
                                 <label for="exportServidor" class="form-label small text-muted">Servidor:</label>
-                                <select name="servidor" id="exportServidor" class="form-select form-select-sm">
+                                <select name="servidor" id="exportServidor" class="form-select">
                                     <option value="">Todos os Servidores</option>
                                     <?php foreach ($servidoresList as $srv): ?>
                                         <option value="<?php echo htmlspecialchars($srv['id'], ENT_QUOTES, 'UTF-8'); ?>" <?php echo ((string)$filtroServidor === (string)$srv['id'] || $filtroServidor === $srv['servername'] || $filtroServidor === $srv['nome']) ? 'selected' : ''; ?>>
@@ -224,7 +231,7 @@ try {
                             </div>
                             <div class="col-6">
                                 <label for="exportStatus" class="form-label small text-muted">Status:</label>
-                                <select name="status" id="exportStatus" class="form-select form-select-sm">
+                                <select name="status" id="exportStatus" class="form-select">
                                     <option value="">Todos os Status</option>
                                     <option value="pago" <?php echo ($filtroStatus === 'pago') ? 'selected' : ''; ?>>Aprovados</option>
                                     <option value="pendente" <?php echo ($filtroStatus === 'pendente') ? 'selected' : ''; ?>>Pendentes</option>
@@ -235,8 +242,8 @@ try {
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm d-flex align-items-center gap-2" id="btnSubmitExportar">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm d-flex align-items-center gap-2" id="btnSubmitExportar">
                         <i class="fa-solid fa-download"></i> <span id="btnSubmitExportarText">Baixar .CSV</span>
                     </button>
                 </div>

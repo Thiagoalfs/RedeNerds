@@ -236,8 +236,40 @@
     }
   };
 
+  function initRowActionDropdowns(root = document) {
+    if (typeof bootstrap === 'undefined' || !bootstrap.Dropdown) return;
+    root.querySelectorAll('.admin-row-actions-trigger').forEach((trigger) => {
+      bootstrap.Dropdown.getOrCreateInstance(trigger, {
+        popperConfig: { strategy: 'fixed' }
+      });
+    });
+  }
+
+  function closeRowActionDropdown(el) {
+    if (!el || typeof bootstrap === 'undefined' || !bootstrap.Dropdown) return;
+    const dropdown = el.closest('.dropdown, .admin-row-actions');
+    const trigger = dropdown
+      ? dropdown.querySelector('.admin-row-actions-trigger, [data-bs-toggle="dropdown"]')
+      : null;
+    if (!trigger) return;
+    const instance = bootstrap.Dropdown.getInstance(trigger)
+      || (trigger.getAttribute('aria-expanded') === 'true' ? bootstrap.Dropdown.getOrCreateInstance(trigger) : null);
+    if (instance) {
+      instance.hide();
+    }
+  }
+
   // 4. HANDLERS DE AÇÕES DINÂMICAS NAS TABELAS
   function setupAsyncTableActions() {
+    // Garante strategy: 'fixed' antes do Bootstrap abrir qualquer dropdown de ações (inclusive linhas dinâmicas)
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest('.admin-row-actions-trigger');
+      if (!trigger || typeof bootstrap === 'undefined' || !bootstrap.Dropdown) return;
+      bootstrap.Dropdown.getOrCreateInstance(trigger, {
+        popperConfig: { strategy: 'fixed' }
+      });
+    }, true);
+
     // 4.1. TOGGLE ATIVO / INATIVO
     document.addEventListener('click', async (e) => {
       const btn = e.target.closest('[data-action="async-toggle"]');
@@ -348,12 +380,31 @@
         // Atualiza ícone e título do botão
         const badgeEl = row ? row.querySelector('[data-status-badge]') : null;
         const ehPublicado = badgeEl && badgeEl.dataset.statusPublicado !== undefined;
-        if (novoStatus) {
-          btn.title = ehPublicado ? 'Despublicar artigo' : (isVisibilityType ? 'Ocultar servidor' : 'Desativar da loja');
-          btn.innerHTML = '<i class="fa-solid ' + (ehPublicado ? 'fa-eye-slash' : 'fa-eye') + '"></i>';
+        const iconClass = novoStatus
+          ? (ehPublicado ? 'fa-eye-slash' : 'fa-eye')
+          : (ehPublicado ? 'fa-eye' : 'fa-eye-slash');
+
+        if (btn.classList.contains('dropdown-item')) {
+          const novoLabel = novoStatus
+            ? (btn.dataset.labelActive || (ehPublicado ? 'Despublicar' : (isVisibilityType ? 'Ocultar' : 'Desativar')))
+            : (btn.dataset.labelInactive || (ehPublicado ? 'Publicar' : (isVisibilityType ? 'Exibir' : 'Ativar')));
+          btn.title = novoStatus
+            ? (btn.dataset.labelActive || (ehPublicado ? 'Despublicar artigo' : (isVisibilityType ? 'Ocultar servidor' : 'Desativar da loja')))
+            : (btn.dataset.labelInactive || (ehPublicado ? 'Publicar artigo' : (isVisibilityType ? 'Exibir servidor' : 'Ativar na loja')));
+
+          const iconEl = document.createElement('i');
+          iconEl.className = 'fa-solid ' + iconClass;
+          const spanEl = document.createElement('span');
+          spanEl.textContent = novoLabel;
+          btn.replaceChildren(iconEl, spanEl);
+          closeRowActionDropdown(btn);
         } else {
-          btn.title = ehPublicado ? 'Publicar artigo' : (isVisibilityType ? 'Exibir servidor' : 'Ativar na loja');
-          btn.innerHTML = '<i class="fa-solid ' + (ehPublicado ? 'fa-eye' : 'fa-eye-slash') + '"></i>';
+          if (novoStatus) {
+            btn.title = ehPublicado ? 'Despublicar artigo' : (isVisibilityType ? 'Ocultar servidor' : 'Desativar da loja');
+          } else {
+            btn.title = ehPublicado ? 'Publicar artigo' : (isVisibilityType ? 'Exibir servidor' : 'Ativar na loja');
+          }
+          btn.innerHTML = '<i class="fa-solid ' + iconClass + '"></i>';
         }
 
         const msgSucesso = res.mensagem || (novoStatus
@@ -382,6 +433,10 @@
       const caminho = btn.dataset.caminho || '';
       const itemName = btn.dataset.name || 'este item';
       const confirmMsg = btn.dataset.confirm || `Tem certeza que deseja excluir "${itemName}"?`;
+
+      if (btn.classList.contains('dropdown-item')) {
+        closeRowActionDropdown(btn);
+      }
 
       if (!(await AdminConfirm(confirmMsg, { titulo: 'Confirmar Exclusão', textoBotao: 'Excluir' }))) return;
 
@@ -575,6 +630,7 @@
 
   // Inicialização automática e atalhos de produtividade nos modais
   document.addEventListener('DOMContentLoaded', () => {
+    initRowActionDropdowns();
     setupAsyncTableActions();
 
     // Confirmação via modal para formulários tradicionais com data-confirm

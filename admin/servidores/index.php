@@ -34,241 +34,175 @@ function renderIconeTable(?string $icone): string {
 }
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Servidores</h4>
-        <p class="text-muted small mb-0">
-            <span data-item-counter><?php echo pluralizar(count($servidores), 'servidor', 'servidores'); ?></span> <?php echo count($servidores) === 1 ? 'cadastrado' : 'cadastrados'; ?>
-            <span class="mx-1">•</span>
-            <span class="text-success fw-medium" data-item-counter-ativos-summary><?php echo pluralizar(count($servidoresVisiveis), 'visível', 'visíveis'); ?></span>
-            <span class="mx-1">•</span>
-            <span class="text-muted fw-medium" data-item-counter-inativos-summary><?php echo pluralizar(count($servidoresOcultos), 'oculto', 'ocultos'); ?></span>
-        </p>
-    </div>
-    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarServidor">
-        <i class="fa-solid fa-plus me-1"></i> Novo servidor
-    </button>
-</div>
+<?php
+$subtitleServidores = '<span data-item-counter>' . pluralizar(count($servidores), 'servidor', 'servidores') . '</span> ' . (count($servidores) === 1 ? 'cadastrado' : 'cadastrados')
+    . ' <span class="mx-1">•</span> '
+    . '<span class="text-success fw-medium" data-item-counter-ativos-summary>' . pluralizar(count($servidoresVisiveis), 'visível', 'visíveis') . '</span>'
+    . ' <span class="mx-1">•</span> '
+    . '<span class="text-muted fw-medium" data-item-counter-inativos-summary>' . pluralizar(count($servidoresOcultos), 'oculto', 'ocultos') . '</span>';
 
-<?php if (isset($_GET['msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminPageHeader('Servidores', $subtitleServidores, [
+    [
+        'label' => 'Novo servidor',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarServidor',
+        ],
+    ],
+]);
 
-<?php if (isset($_GET['erro'])): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['erro'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminFlashAlerts();
 
-<!-- TABELA 1: SERVIDORES VISÍVEIS -->
-<div class="admin-card mb-4">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Servidores Visíveis</h6>
-        <span class="text-muted small fw-medium" data-item-counter-ativos>
-            <?php echo pluralizar(count($servidoresVisiveis), 'servidor', 'servidores'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-servidores-ativos">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;">Ícone</th>
-                        <th>Servidor</th>
-                        <th style="width: 140px;">Slug</th>
-                        <th style="width: 220px;">IP de Conexão</th>
-                        <th style="width: 120px;">Tema</th>
-                        <th style="width: 110px;">Status</th>
-                        <th class="text-end" style="width: 150px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-servidores-ativos">
-                    <?php if (empty($servidoresVisiveis)): ?>
-                        <tr class="empty-row" id="linha-sem-servidores-ativos">
-                            <td colspan="7" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-solid fa-server"></i></div>
-                                    <h6 class="empty-title">Nenhum servidor ativo</h6>
-                                    <p class="empty-desc">Cadastre um novo servidor para ser exibido no site e na loja.</p>
-                                    <button type="button" class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalCriarServidor">
-                                        <i class="fa-solid fa-plus me-1"></i> Cadastrar Servidor
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($servidoresVisiveis as $s): ?>
-                            <tr id="servidor-row-<?php echo (int)$s['id']; ?>"
-                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-servername="<?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-nome="<?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-ip="<?php echo htmlspecialchars($s['ip'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-descricao="<?php echo htmlspecialchars($s['descricao'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-modpackurl="<?php echo htmlspecialchars($s['modpackurl'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-themecolor="<?php echo htmlspecialchars($s['themecolor'] ?? '#B971DA', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-icon="<?php echo htmlspecialchars($s['icon'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-bg-image="<?php echo htmlspecialchars($s['bg_image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-features="<?php echo htmlspecialchars($s['features'] ?? '[]', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-enabled="<?php echo !empty($s['enabled']) ? '1' : '0'; ?>">
-                                <td>
-                                    <div class="d-flex align-items-center justify-content-center bg-light rounded js-srv-icone-box" style="width: 36px; height: 36px; color: <?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; font-size: 1.1rem;">
-                                        <?php echo renderIconeTable($s['icon']); ?>
-                                    </div>
-                                </td>
-                                <td><strong class="js-srv-servername"><?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
-                                <td><code class="js-srv-slug"><?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?></code></td>
-                                <td><small class="font-monospace text-muted js-srv-ip"><?php echo htmlspecialchars($s['ip'], ENT_QUOTES, 'UTF-8'); ?></small></td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-1 js-srv-tema-box">
-                                        <span class="js-srv-color-dot" style="display:inline-block; width:16px; height:16px; border-radius:4px; background:<?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; border:1px solid rgba(0,0,0,0.15);"></span>
-                                        <small class="font-monospace js-srv-color-text"><?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?></small>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge-status visivel">Visível</span>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-servidor" title="Editar Servidor">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/servidores/toggle.php" 
-                                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                                title="Ocultar servidor">
-                                            <i class="fa-solid fa-eye"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/servidores/deletar.php" 
-                                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-name="<?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-confirm="Deletar o servidor <?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>? Essa ação não pode ser desfeita."
-                                                title="Deletar">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+function renderTabelaServidores(array $opts): void
+{
+    $lista = $opts['lista'];
+    $visivel = !empty($opts['visivel']);
+    $colunas = [
+        ['label' => 'Ícone', 'style' => 'width: 60px;'],
+        'Servidor',
+        ['label' => 'Slug', 'style' => 'width: 140px;'],
+        ['label' => 'IP de Conexão', 'style' => 'width: 220px;'],
+        ['label' => 'Tema', 'style' => 'width: 120px;'],
+        ['label' => 'Status', 'style' => 'width: 110px;'],
+        ['label' => 'Ações', 'style' => 'width: 150px;', 'class' => 'text-end'],
+    ];
 
-<!-- TABELA 2: SERVIDORES OCULTOS -->
-<div class="admin-card mb-4">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Servidores Ocultos</h6>
-        <span class="text-muted small fw-medium" data-item-counter-inativos>
-            <?php echo pluralizar(count($servidoresOcultos), 'servidor', 'servidores'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-servidores-inativos">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;">Ícone</th>
-                        <th>Servidor</th>
-                        <th style="width: 140px;">Slug</th>
-                        <th style="width: 220px;">IP de Conexão</th>
-                        <th style="width: 120px;">Tema</th>
-                        <th style="width: 110px;">Status</th>
-                        <th class="text-end" style="width: 150px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-servidores-inativos">
-                    <?php if (empty($servidoresOcultos)): ?>
-                        <tr class="empty-row" id="linha-sem-servidores-inativos">
-                            <td colspan="7" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
-                                    <h6 class="empty-title">Nenhum servidor oculto</h6>
-                                    <p class="empty-desc">Todos os servidores cadastrados estão públicos e visíveis.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($servidoresOcultos as $s): ?>
-                            <tr id="servidor-row-<?php echo (int)$s['id']; ?>"
-                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-servername="<?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-nome="<?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-ip="<?php echo htmlspecialchars($s['ip'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-descricao="<?php echo htmlspecialchars($s['descricao'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-modpackurl="<?php echo htmlspecialchars($s['modpackurl'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-themecolor="<?php echo htmlspecialchars($s['themecolor'] ?? '#B971DA', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-icon="<?php echo htmlspecialchars($s['icon'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-bg-image="<?php echo htmlspecialchars($s['bg_image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-features="<?php echo htmlspecialchars($s['features'] ?? '[]', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-enabled="<?php echo !empty($s['enabled']) ? '1' : '0'; ?>">
-                                <td>
-                                    <div class="d-flex align-items-center justify-content-center bg-light rounded js-srv-icone-box" style="width: 36px; height: 36px; color: <?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; font-size: 1.1rem;">
-                                        <?php echo renderIconeTable($s['icon']); ?>
-                                    </div>
-                                </td>
-                                <td><strong class="js-srv-servername"><?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
-                                <td><code class="js-srv-slug"><?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?></code></td>
-                                <td><small class="font-monospace text-muted js-srv-ip"><?php echo htmlspecialchars($s['ip'], ENT_QUOTES, 'UTF-8'); ?></small></td>
-                                <td>
-                                    <div class="d-flex align-items-center gap-1 js-srv-tema-box">
-                                        <span class="js-srv-color-dot" style="display:inline-block; width:16px; height:16px; border-radius:4px; background:<?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; border:1px solid rgba(0,0,0,0.15);"></span>
-                                        <small class="font-monospace js-srv-color-text"><?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?></small>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge-status pendente">Oculto</span>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-servidor" title="Editar Servidor">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/servidores/toggle.php" 
-                                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                                title="Tornar servidor visível">
-                                            <i class="fa-solid fa-eye-slash"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/servidores/deletar.php" 
-                                                data-id="<?php echo (int)$s['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($s, [], 'servidores'), ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-name="<?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-confirm="Deletar o servidor <?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>? Essa ação não pode ser desfeita."
-                                                title="Deletar">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+    adminTableCardStart([
+        'card_class' => 'admin-card mb-4',
+        'header_title' => $opts['header_title'],
+        'header_right_html' => '<span class="text-muted small fw-medium" ' . $opts['counter_attr'] . '>' . pluralizar(count($lista), 'servidor', 'servidores') . '</span>',
+        'table_id' => $opts['table_id'],
+        'tbody_id' => $opts['tbody_id'],
+        'columns' => $colunas,
+    ]);
+
+    if (empty($lista)) {
+        adminEmptyRow(
+            7,
+            $opts['empty_title'],
+            $opts['empty_desc'],
+            $opts['empty_icon'],
+            $opts['empty_row_id'],
+            $opts['empty_action_html'] ?? ''
+        );
+    } else {
+        foreach ($lista as $s) {
+            $versaoHash = gerarHashRegistro($s, [], 'servidores');
+            ?>
+            <tr id="servidor-row-<?php echo (int)$s['id']; ?>"
+                data-id="<?php echo (int)$s['id']; ?>"
+                data-versao-hash="<?php echo adminEsc($versaoHash); ?>"
+                data-servername="<?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>"
+                data-nome="<?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-ip="<?php echo htmlspecialchars($s['ip'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-descricao="<?php echo htmlspecialchars($s['descricao'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-modpackurl="<?php echo htmlspecialchars($s['modpackurl'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-themecolor="<?php echo htmlspecialchars($s['themecolor'] ?? '#B971DA', ENT_QUOTES, 'UTF-8'); ?>"
+                data-icon="<?php echo htmlspecialchars($s['icon'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-bg-image="<?php echo htmlspecialchars($s['bg_image'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
+                data-features="<?php echo htmlspecialchars($s['features'] ?? '[]', ENT_QUOTES, 'UTF-8'); ?>"
+                data-enabled="<?php echo !empty($s['enabled']) ? '1' : '0'; ?>">
+                <td>
+                    <div class="d-flex align-items-center justify-content-center bg-light rounded js-srv-icone-box" style="width: 36px; height: 36px; color: <?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; font-size: 1.1rem;">
+                        <?php echo renderIconeTable($s['icon']); ?>
+                    </div>
+                </td>
+                <td><strong class="js-srv-servername"><?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                <td><code class="js-srv-slug"><?php echo htmlspecialchars($s['nome'] ?? '', ENT_QUOTES, 'UTF-8'); ?></code></td>
+                <td><small class="font-monospace text-muted js-srv-ip"><?php echo htmlspecialchars($s['ip'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                <td>
+                    <div class="d-flex align-items-center gap-1 js-srv-tema-box">
+                        <span class="js-srv-color-dot" style="display:inline-block; width:16px; height:16px; border-radius:4px; background:<?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?>; border:1px solid rgba(0,0,0,0.15);"></span>
+                        <small class="font-monospace js-srv-color-text"><?php echo htmlspecialchars($s['themecolor'], ENT_QUOTES, 'UTF-8'); ?></small>
+                    </div>
+                </td>
+                <td>
+                    <?php
+                    echo $visivel
+                        ? adminStatusBadge('visivel', 'Visível')
+                        : adminStatusBadge('pendente', 'Oculto');
+                    ?>
+                </td>
+                <td class="text-end text-nowrap">
+                    <?php
+                    echo adminActionButtons([
+                        [
+                            'type' => 'edit',
+                            'class' => 'btn-abrir-editar-servidor',
+                            'title' => 'Editar Servidor',
+                        ],
+                        [
+                            'type' => 'toggle',
+                            'active' => $visivel,
+                            'url' => '/admin/api/servidores/toggle.php',
+                            'id' => (int)$s['id'],
+                            'title_active' => 'Ocultar servidor',
+                            'title_inactive' => 'Tornar servidor visível',
+                            'attrs' => ['data-versao-hash' => $versaoHash],
+                        ],
+                        [
+                            'type' => 'delete',
+                            'url' => '/admin/api/servidores/deletar.php',
+                            'id' => (int)$s['id'],
+                            'name' => $s['servername'],
+                            'confirm' => 'Deletar o servidor ' . $s['servername'] . '? Essa ação não pode ser desfeita.',
+                            'title' => 'Deletar',
+                            'attrs' => ['data-versao-hash' => $versaoHash],
+                        ],
+                    ]);
+                    ?>
+                </td>
+            </tr>
+            <?php
+        }
+    }
+
+    adminTableCardEnd();
+}
+
+renderTabelaServidores([
+    'lista' => $servidoresVisiveis,
+    'visivel' => true,
+    'header_title' => 'Servidores Visíveis',
+    'counter_attr' => 'data-item-counter-ativos',
+    'table_id' => 'tabela-servidores-ativos',
+    'tbody_id' => 'lista-servidores-ativos',
+    'empty_title' => 'Nenhum servidor ativo',
+    'empty_desc' => 'Cadastre um novo servidor para ser exibido no site e na loja.',
+    'empty_icon' => 'fa-solid fa-server',
+    'empty_row_id' => 'linha-sem-servidores-ativos',
+    'empty_action_html' => adminButton([
+        'label' => 'Cadastrar Servidor',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'class' => 'mt-2',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarServidor',
+        ],
+    ]),
+]);
+
+renderTabelaServidores([
+    'lista' => $servidoresOcultos,
+    'visivel' => false,
+    'header_title' => 'Servidores Ocultos',
+    'counter_attr' => 'data-item-counter-inativos',
+    'table_id' => 'tabela-servidores-inativos',
+    'tbody_id' => 'lista-servidores-inativos',
+    'empty_title' => 'Nenhum servidor oculto',
+    'empty_desc' => 'Todos os servidores cadastrados estão públicos e visíveis.',
+    'empty_icon' => 'fa-regular fa-folder-open',
+    'empty_row_id' => 'linha-sem-servidores-inativos',
+]);
+?>
 
 <!-- MODAL: CRIAR SERVIDOR -->
-<div class="modal fade" id="modalCriarServidor" tabindex="-1" aria-labelledby="modalCriarServidorLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarServidor" tabindex="-1" aria-labelledby="modalCriarServidorLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarServidor" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -277,7 +211,7 @@ function renderIconeTable(?string $icone): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label for="criar-srv-servername" class="form-label fw-bold">Nome do Servidor <span class="text-danger">*</span></label>
@@ -371,8 +305,8 @@ function renderIconeTable(?string $icone): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-servidor">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-servidor">
                         <i class="fa-solid fa-check me-1"></i> Cadastrar Servidor
                     </button>
                 </div>
@@ -382,9 +316,9 @@ function renderIconeTable(?string $icone): string {
 </div>
 
 <!-- MODAL: EDITAR SERVIDOR -->
-<div class="modal fade" id="modalEditarServidor" tabindex="-1" aria-labelledby="modalEditarServidorLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarServidor" tabindex="-1" aria-labelledby="modalEditarServidorLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarServidor" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-srv-id" value="">
@@ -397,7 +331,7 @@ function renderIconeTable(?string $icone): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label for="edit-srv-servername" class="form-label fw-bold">Nome do Servidor <span class="text-danger">*</span></label>
@@ -489,7 +423,7 @@ function renderIconeTable(?string $icone): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-servidor">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -707,27 +641,31 @@ document.addEventListener('DOMContentLoaded', function() {
             </td>
             <td>${statusBadge}</td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-servidor" title="Editar Servidor">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" 
-                            data-action="async-toggle" 
-                            data-url="/admin/api/servidores/toggle.php" 
-                            data-id="${s.id}"
-                            title="${isVisivel ? 'Ocultar servidor' : 'Tornar servidor visível'}">
-                        <i class="fa-solid ${isVisivel ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/servidores/deletar.php" 
-                            data-id="${s.id}"
-                            data-name="${escapeHtml(s.servername)}"
-                            data-confirm="Deletar o servidor ${escapeHtml(s.servername)}? Essa ação não pode ser desfeita."
-                            title="Deletar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-servidor',
+                        title: 'Editar Servidor',
+                    },
+                    {
+                        type: 'toggle',
+                        active: isVisivel,
+                        url: '/admin/api/servidores/toggle.php',
+                        id: s.id,
+                        title_active: 'Ocultar servidor',
+                        title_inactive: 'Tornar servidor visível',
+                        attrs: { 'data-versao-hash': s._versao_hash || '' },
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/servidores/deletar.php',
+                        id: s.id,
+                        name: s.servername || '',
+                        confirm: `Deletar o servidor ${s.servername || ''}? Essa ação não pode ser desfeita.`,
+                        title: 'Deletar',
+                        attrs: { 'data-versao-hash': s._versao_hash || '' },
+                    },
+                ])}
             </td>
         `;
         return tr;

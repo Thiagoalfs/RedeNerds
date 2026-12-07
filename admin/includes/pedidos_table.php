@@ -149,7 +149,7 @@ $mostrarPaginacao = $mostrarPaginacao ?? false;
 
 <!-- MODAL DETALHES DO PEDIDO -->
 <?php if (!defined('MODAL_DETALHES_PEDIDO_RENDERED')): define('MODAL_DETALHES_PEDIDO_RENDERED', true); ?>
-<div class="modal fade" id="modalDetalhesPedido" tabindex="-1" aria-labelledby="modalDetalhesPedidoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalDetalhesPedido" tabindex="-1" aria-labelledby="modalDetalhesPedidoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
@@ -162,7 +162,7 @@ $mostrarPaginacao = $mostrarPaginacao ?? false;
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
             </div>
         </div>
     </div>

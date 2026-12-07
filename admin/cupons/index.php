@@ -91,8 +91,6 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
     $st = $c['_status_info'] ?? statusDoCupom($c, $servidoresMap);
     $sId = (int)($c['servidor_id'] ?? 0);
     $srv = ($sId > 0 && isset($servidoresMap[$sId])) ? $servidoresMap[$sId] : null;
-    $srvNome = $srv ? $srv['servername'] : 'Todos os Servidores';
-    $corSrv = !empty($srv['themecolor']) ? $srv['themecolor'] : '#6366f1';
 
     $expiraFormatada = date('d/m/Y H:i', strtotime($c['expira_em']));
     $expiraInput = date('Y-m-d\TH:i', strtotime($c['expira_em']));
@@ -117,30 +115,17 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
 
     $html .= '<td><strong class="text-success fw-bold js-cupom-desconto">' . number_format((float)$c['porcentagem_desconto'], 1, ',', '.') . '% OFF</strong></td>';
 
-    $html .= '<td class="js-cupom-servidor">';
-    if ($srv) {
-        $html .= '<span class="badge" style="background-color: ' . htmlspecialchars($corSrv, ENT_QUOTES, 'UTF-8') . '; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.3);">';
-        $html .= '<i class="fa-solid fa-server me-1"></i>' . htmlspecialchars($srv['servername'], ENT_QUOTES, 'UTF-8');
-        $html .= '</span>';
-    } else {
-        $html .= '<span class="badge bg-secondary-subtle text-body border">';
-        $html .= '<i class="fa-solid fa-globe me-1 text-primary"></i> Todos os Servidores';
-        $html .= '</span>';
-    }
-    $html .= '</td>';
+    $html .= '<td class="js-cupom-servidor">' . adminServerBadge($srv) . '</td>';
 
     $html .= '<td class="js-cupom-validade"><i class="fa-regular fa-clock text-muted me-1"></i>' . $expiraFormatada . '</td>';
 
+    $statusVariant = trim(str_replace('badge-status', '', $st['badge']));
+    $statusIcon = ($st['motivo'] === 'servidor_oculto') ? 'fa-solid fa-triangle-exclamation' : null;
+
     $html .= '<td class="js-cupom-status">';
-    $html .= '<span class="' . $st['badge'] . '">';
-    if ($st['motivo'] === 'servidor_oculto') {
-        $html .= '<i class="fa-solid fa-triangle-exclamation me-1"></i>';
-    }
-    $html .= $st['label'] . '</span>';
+    $html .= adminStatusBadge($statusVariant, $st['label'], $statusIcon);
     if (!empty($st['extra_label'])) {
-        $html .= '<span class="badge-status pendente ms-1" title="Servidor vinculado também está desativado">';
-        $html .= '<i class="fa-solid fa-triangle-exclamation me-1"></i> ' . htmlspecialchars($st['extra_label'], ENT_QUOTES, 'UTF-8');
-        $html .= '</span>';
+        $html .= adminStatusBadge('pendente', $st['extra_label'], 'fa-solid fa-triangle-exclamation', 'Servidor vinculado também está desativado', 'ms-1');
     }
     $html .= '</td>';
 
@@ -148,152 +133,138 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
     $html .= '<td class="text-muted small">' . $criadoFormatada . '</td>';
 
     $html .= '<td class="text-end text-nowrap">';
-    $html .= '<div class="d-inline-flex align-items-center justify-content-end gap-1">';
-    $html .= '<button type="button" class="btn btn-sm btn-primary btn-abrir-editar-cupom" title="Editar Cupom"><i class="fa-solid fa-pen-to-square"></i></button>';
-    $html .= '<button type="button" class="btn btn-sm btn-outline-secondary" data-action="async-toggle" data-url="/admin/api/cupons/toggle.php" data-id="' . (int)$c['id'] . '" title="' . ($isAtivo ? 'Desativar cupom' : 'Ativar cupom') . '">';
-    $html .= '<i class="fa-solid ' . ($isAtivo ? 'fa-eye' : 'fa-eye-slash') . '"></i>';
-    $html .= '</button>';
-    $html .= '<button type="button" class="btn btn-sm btn-danger" data-action="async-delete" data-url="/admin/api/cupons/deletar.php" data-id="' . (int)$c['id'] . '" data-name="' . htmlspecialchars($c['codigo'], ENT_QUOTES, 'UTF-8') . '" data-confirm="Deletar o cupom ' . htmlspecialchars($c['codigo'], ENT_QUOTES, 'UTF-8') . '? Essa ação não pode ser desfeita." title="Deletar">';
-    $html .= '<i class="fa-solid fa-trash"></i>';
-    $html .= '</button>';
-    $html .= '</div></td>';
+    $html .= adminActionButtons([
+        [
+            'type' => 'edit',
+            'class' => 'btn-abrir-editar-cupom',
+            'title' => 'Editar Cupom',
+        ],
+        [
+            'type' => 'toggle',
+            'active' => (bool)$isAtivo,
+            'url' => '/admin/api/cupons/toggle.php',
+            'id' => (int)$c['id'],
+            'title_active' => 'Desativar cupom',
+            'title_inactive' => 'Ativar cupom',
+        ],
+        [
+            'type' => 'delete',
+            'url' => '/admin/api/cupons/deletar.php',
+            'id' => (int)$c['id'],
+            'name' => $c['codigo'],
+            'confirm' => 'Deletar o cupom ' . $c['codigo'] . '? Essa ação não pode ser desfeita.',
+            'title' => 'Deletar',
+        ],
+    ]);
+    $html .= '</td>';
     $html .= '</tr>';
 
     return $html;
 }
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Cupons de Desconto</h4>
-        <p class="text-muted small mb-0">
-            <span data-item-counter><?php echo pluralizar(count($cupons), 'cupom', 'cupons'); ?></span> <?php echo count($cupons) === 1 ? 'cadastrado' : 'cadastrados'; ?>
-            <span class="mx-1">•</span>
-            <span class="text-success fw-medium" data-item-counter-ativos-summary><?php echo pluralizar(count($cuponsAtivos), 'ativo', 'ativos'); ?></span>
-            <span class="mx-1">•</span>
-            <span class="text-muted fw-medium" data-item-counter-inativos-summary><?php echo pluralizar(count($cuponsInativos), 'inativo', 'inativos'); ?></span>
-        </p>
-    </div>
-    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarCupom">
-        <i class="fa-solid fa-plus me-1"></i> Novo cupom
-    </button>
-</div>
+<?php
+$subtitleHtml = '<span data-item-counter>' . adminEsc(pluralizar(count($cupons), 'cupom', 'cupons')) . '</span> ' . (count($cupons) === 1 ? 'cadastrado' : 'cadastrados')
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-success fw-medium" data-item-counter-ativos-summary>' . adminEsc(pluralizar(count($cuponsAtivos), 'ativo', 'ativos')) . '</span>'
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-muted fw-medium" data-item-counter-inativos-summary>' . adminEsc(pluralizar(count($cuponsInativos), 'inativo', 'inativos')) . '</span>';
 
-<?php if (isset($_GET['msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminPageHeader('Cupons de Desconto', $subtitleHtml, [
+    [
+        'label' => 'Novo cupom',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarCupom',
+        ],
+    ],
+]);
 
-<?php if (isset($_GET['erro'])): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['erro'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminFlashAlerts();
 
-<!-- TABELA 1: CUPONS ATIVOS -->
-<div class="admin-card mb-4">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">
-            Cupons Ativos
-        </h6>
-        <span class="text-muted small fw-medium" data-item-counter-ativos>
-            <?php echo pluralizar(count($cuponsAtivos), 'cupom', 'cupons'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-cupons-ativos">
-                <thead>
-                    <tr>
-                        <th style="width: 170px;">Código do Cupom</th>
-                        <th style="width: 130px;">Desconto</th>
-                        <th style="width: 180px;">Servidor</th>
-                        <th style="width: 180px;">Validade</th>
-                        <th style="width: 110px;">Status</th>
-                        <th style="width: 90px;">Usos</th>
-                        <th style="width: 140px;">Criado em</th>
-                        <th class="text-end" style="width: 140px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-cupons-ativos">
-                    <?php if (empty($cuponsAtivos)): ?>
-                        <tr class="empty-row" id="linha-sem-cupons-ativos">
-                            <td colspan="8" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-solid fa-ticket"></i></div>
-                                    <h6 class="empty-title">Nenhum cupom ativo</h6>
-                                    <p class="empty-desc">Crie um cupom para oferecer descontos aos jogadores.</p>
-                                    <button type="button" class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalCriarCupom">
-                                        <i class="fa-solid fa-plus me-1"></i> Criar Cupom
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($cuponsAtivos as $c): ?>
-                            <?php echo renderLinhaCupom($c, $servidoresMap); ?>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+$colunasCuponsBase = [
+    ['label' => 'Código do Cupom', 'style' => 'width: 170px;'],
+    ['label' => 'Desconto', 'style' => 'width: 130px;'],
+    ['label' => 'Servidor', 'style' => 'width: 180px;'],
+    ['label' => 'Validade', 'style' => 'width: 180px;'],
+    ['label' => 'Status', 'style' => 'width: 110px;'],
+    ['label' => 'Usos', 'style' => 'width: 90px;'],
+    ['label' => 'Criado em', 'style' => 'width: 140px;'],
+    ['label' => 'Ações', 'class' => 'text-end', 'style' => 'width: 140px;'],
+];
 
-<!-- TABELA 2: CUPONS INATIVOS -->
-<div class="admin-card">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">
-            Cupons Inativos ou Expirados
-        </h6>
-        <span class="text-muted small fw-medium" data-item-counter-inativos>
-            <?php echo pluralizar(count($cuponsInativos), 'cupom', 'cupons'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-cupons-inativos">
-                <thead>
-                    <tr>
-                        <th style="width: 170px;">Código do Cupom</th>
-                        <th style="width: 130px;">Desconto</th>
-                        <th style="width: 180px;">Servidor</th>
-                        <th style="width: 180px;">Validade</th>
-                        <th style="width: 160px;">Status</th>
-                        <th style="width: 90px;">Usos</th>
-                        <th style="width: 140px;">Criado em</th>
-                        <th class="text-end" style="width: 140px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-cupons-inativos">
-                    <?php if (empty($cuponsInativos)): ?>
-                        <tr class="empty-row" id="linha-sem-cupons-inativos">
-                            <td colspan="8" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
-                                    <h6 class="empty-title">Nenhum cupom inativo</h6>
-                                    <p class="empty-desc">Todos os cupons cadastrados estão válidos e ativos.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($cuponsInativos as $c): ?>
-                            <?php echo renderLinhaCupom($c, $servidoresMap); ?>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+// TABELA 1: CUPONS ATIVOS
+adminTableCardStart([
+    'card_class' => 'admin-card mb-4',
+    'header_title' => 'Cupons Ativos',
+    'header_right_html' => '<span class="text-muted small fw-medium" data-item-counter-ativos>' . adminEsc(pluralizar(count($cuponsAtivos), 'cupom', 'cupons')) . '</span>',
+    'table_id' => 'tabela-cupons-ativos',
+    'tbody_id' => 'lista-cupons-ativos',
+    'columns' => $colunasCuponsBase,
+]);
+
+if (empty($cuponsAtivos)) {
+    adminEmptyRow(
+        8,
+        'Nenhum cupom ativo',
+        'Crie um cupom para oferecer descontos aos jogadores.',
+        'fa-solid fa-ticket',
+        'linha-sem-cupons-ativos',
+        adminButton([
+            'label' => 'Criar Cupom',
+            'icon' => 'fa-solid fa-plus',
+            'variant' => 'primary',
+            'class' => 'mt-2',
+            'attrs' => [
+                'data-bs-toggle' => 'modal',
+                'data-bs-target' => '#modalCriarCupom',
+            ],
+        ])
+    );
+} else {
+    foreach ($cuponsAtivos as $c) {
+        echo renderLinhaCupom($c, $servidoresMap);
+    }
+}
+
+adminTableCardEnd();
+
+// TABELA 2: CUPONS INATIVOS
+$colunasCuponsInativos = $colunasCuponsBase;
+$colunasCuponsInativos[4]['style'] = 'width: 160px;';
+
+adminTableCardStart([
+    'card_class' => 'admin-card',
+    'header_title' => 'Cupons Inativos ou Expirados',
+    'header_right_html' => '<span class="text-muted small fw-medium" data-item-counter-inativos>' . adminEsc(pluralizar(count($cuponsInativos), 'cupom', 'cupons')) . '</span>',
+    'table_id' => 'tabela-cupons-inativos',
+    'tbody_id' => 'lista-cupons-inativos',
+    'columns' => $colunasCuponsInativos,
+]);
+
+if (empty($cuponsInativos)) {
+    adminEmptyRow(
+        8,
+        'Nenhum cupom inativo',
+        'Todos os cupons cadastrados estão válidos e ativos.',
+        'fa-regular fa-folder-open',
+        'linha-sem-cupons-inativos'
+    );
+} else {
+    foreach ($cuponsInativos as $c) {
+        echo renderLinhaCupom($c, $servidoresMap);
+    }
+}
+
+adminTableCardEnd();
+?>
 
 <!-- MODAL: CRIAR CUPOM -->
-<div class="modal fade" id="modalCriarCupom" tabindex="-1" aria-labelledby="modalCriarCupomLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarCupom" tabindex="-1" aria-labelledby="modalCriarCupomLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarCupom">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -302,7 +273,7 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-2">
                         <label for="criar-codigo" class="form-label fw-bold">Código do Cupom <span class="text-danger">*</span></label>
                         <input type="text" class="form-control font-monospace text-uppercase" id="criar-codigo" name="codigo" placeholder="Ex: PROMO10, NERD2026" required maxlength="50">
@@ -343,8 +314,8 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-cupom">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-cupom">
                         <i class="fa-solid fa-check me-1"></i> Criar Cupom
                     </button>
                 </div>
@@ -354,9 +325,9 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
 </div>
 
 <!-- MODAL: EDITAR CUPOM -->
-<div class="modal fade" id="modalEditarCupom" tabindex="-1" aria-labelledby="modalEditarCupomLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarCupom" tabindex="-1" aria-labelledby="modalEditarCupomLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarCupom">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-id" value="">
@@ -369,7 +340,7 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-2">
                         <label for="edit-codigo" class="form-label fw-bold">Código do Cupom <span class="text-danger">*</span></label>
                         <input type="text" class="form-control font-monospace text-uppercase" id="edit-codigo" name="codigo" required maxlength="50">
@@ -410,7 +381,7 @@ function renderLinhaCupom(array $c, array $servidoresMap): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-cupom">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -502,15 +473,29 @@ document.addEventListener('DOMContentLoaded', function() {
             <td><span class="badge bg-light text-dark border font-monospace js-cupom-usos">${c.usos_total || 0} compras</span></td>
             <td class="text-muted small">${tr.dataset.criadoEm}</td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-cupom" title="Editar Cupom"><i class="fa-solid fa-pen-to-square"></i></button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="async-toggle" data-url="/admin/api/cupons/toggle.php" data-id="${c.id}" title="${isAtivo ? 'Desativar cupom' : 'Ativar cupom'}">
-                        <i class="fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" data-action="async-delete" data-url="/admin/api/cupons/deletar.php" data-id="${c.id}" data-name="${escapeHtml(c.codigo)}" data-confirm="Deletar o cupom ${escapeHtml(c.codigo)}? Essa ação não pode ser desfeita." title="Deletar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-cupom',
+                        title: 'Editar Cupom',
+                    },
+                    {
+                        type: 'toggle',
+                        active: isAtivo,
+                        url: '/admin/api/cupons/toggle.php',
+                        id: c.id,
+                        title_active: 'Desativar cupom',
+                        title_inactive: 'Ativar cupom',
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/cupons/deletar.php',
+                        id: c.id,
+                        name: c.codigo || '',
+                        confirm: `Deletar o cupom ${c.codigo || ''}? Essa ação não pode ser desfeita.`,
+                        title: 'Deletar',
+                    },
+                ])}
             </td>
         `;
         return tr;

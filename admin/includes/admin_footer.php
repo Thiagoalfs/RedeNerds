@@ -3,7 +3,7 @@
     </div>
 
     <!-- MODAL ALTERAR PRÓPRIA SENHA -->
-    <div class="modal fade" id="modalAlterarPropriaSenha" tabindex="-1" aria-hidden="true">
+    <div class="modal fade admin-modal-minimal" id="modalAlterarPropriaSenha" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <form id="formAlterarPropriaSenha">
@@ -48,8 +48,8 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button type="submit" class="btn btn-primary" id="btnSalvarPropriaSenha" disabled>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary btn-sm" id="btnSalvarPropriaSenha" disabled>
                             <i class="fa-solid fa-check me-1"></i> Salvar Senha
                         </button>
                     </div>
@@ -59,18 +59,18 @@
     </div>
 
     <!-- MODAL COMPARTILHADO DE CONFIRMAÇÃO -->
-    <div class="modal fade" id="modalConfirmacaoAdmin" tabindex="-1" aria-labelledby="modalConfirmacaoAdminTitulo" aria-hidden="true">
+    <div class="modal fade admin-modal-minimal" id="modalConfirmacaoAdmin" tabindex="-1" aria-labelledby="modalConfirmacaoAdminTitulo" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content shadow">
+            <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="modalConfirmacaoAdminTitulo">Confirmar Ação</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <p class="mb-0" id="modalConfirmacaoAdminMensagem"></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="button" class="btn btn-danger btn-sm" id="modalConfirmacaoAdminBtn">
                         <i class="fa-solid fa-trash me-1"></i> <span id="modalConfirmacaoAdminBtnTexto">Excluir</span>
                     </button>
@@ -84,6 +84,8 @@
 
     <!-- ASYNC ADMIN JS -->
     <script src="/admin/js/admin_async.js?v=<?php echo file_exists(__DIR__ . '/../js/admin_async.js') ? filemtime(__DIR__ . '/../js/admin_async.js') : '2'; ?>"></script>
+    <script src="/admin/js/admin_table_sort.js?v=<?php echo file_exists(__DIR__ . '/../js/admin_table_sort.js') ? filemtime(__DIR__ . '/../js/admin_table_sort.js') : '1'; ?>"></script>
+    <script src="/admin/js/admin_select.js?v=<?php echo file_exists(__DIR__ . '/../js/admin_select.js') ? filemtime(__DIR__ . '/../js/admin_select.js') : '1'; ?>"></script>
 
     <!-- SCRIPTS DE INTERAÇÃO DO PAINEL -->
     <script>

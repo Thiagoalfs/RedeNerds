@@ -877,9 +877,20 @@
           ? `<span class="vip-tag-badge"><strong class="vip-tag-mc-string" style="font-weight: 800;">${parsedTagStringHtml}</strong></span>`
           : `<span class="vip-tag-badge"><strong ${tagTextStyle}>${escapeHTML(vipTagNomeLimpo || vip.nome || 'VIP')}</strong></span>`;
         const hardcodedTagHtml = `<li class="vip-benefit-hero"><i class="fa-solid fa-tag"></i> <span>TAG ${tagBadgeHtml} na tablist</span></li>`;
+        const vipKitNomeLimpo = String(vip.nome || '').trim().replace(/^vip\s+/i, '').trim();
+        const kitBenefitTitle = vipKitNomeLimpo
+          ? `Kit Diario, Semanal e Mensal ${vipKitNomeLimpo}`
+          : 'Kit Diario, Semanal e Mensal';
+        const kitInfoTexto = String(vip.imagem_kit || '').trim() || 'Prévia dos kits ainda não cadastrada.';
+        const kitTooltipContent = renderBenefitInfoHtml(kitInfoTexto);
+        const hardcodedKitHtml = `<li><i class="fa-solid fa-box-open"></i> <span>${escapeHTML(kitBenefitTitle)}<span class="benefit-info-trigger-wrap"><button type="button" class="benefit-info-btn" data-title="${escapeHTML(kitBenefitTitle)}" data-info="${escapeHTML(kitInfoTexto)}" title="Ver detalhes" aria-label="Mais informações"><i class="fa-solid fa-circle-info"></i></button><span class="benefit-info-tooltip">${kitTooltipContent}</span></span></span></li>`;
 
-        const vantagensHtml = hardcodedTagHtml + (vip.vantagens || [])
-          .filter((v) => !/^\s*tag\s+\[.*?\]\s+na\s+tablist\s*$/i.test(String(v || '').trim()))
+        const vantagensHtml = hardcodedTagHtml + hardcodedKitHtml + (vip.vantagens || [])
+          .filter((v) => {
+            const txt = String(v || '').trim();
+            return !/^\s*tag\s+\[.*?\]\s+na\s+tablist\s*$/i.test(txt)
+              && !/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/i.test(txt);
+          })
           .map((v, vIndex) => {
           let item = (v || '').trim();
           let infoTexto = '';
@@ -2361,12 +2372,12 @@
     let text = String(rawText).trim();
 
     // 1. Suporte a sintaxe markdown de imagem ![alt](url)
-    text = text.replace(/!\[(.*?)\]\((https?:\/\/[^\s\)]+)\)/gi, (match, alt, url) => {
+    text = text.replace(/!\[(.*?)\]\(((?:https?:\/\/|\/assets\/)[^\s\)]+)\)/gi, (match, alt, url) => {
       return `__IMG_TAG__${url}__ALT__${alt || 'Imagem do benefício'}__END__`;
     });
 
-    // 2. Identifica URLs no texto
-    const urlRegex = /(https?:\/\/[^\s<>"'()]+)/gi;
+    // 2. Identifica URLs no texto (absolutas ou /assets/...)
+    const urlRegex = /((?:https?:\/\/|\/assets\/)[^\s<>"'()]+)/gi;
     const parts = [];
     let lastIndex = 0;
     let match;

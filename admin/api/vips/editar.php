@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
+require_once __DIR__ . "/../../vips/kit_upload.php";
 
 exigirCSRF();
 
@@ -50,13 +51,20 @@ if ($vantagensPost !== null) {
     if (is_string($vantagensPost)) {
         $vantagensPost = explode("\n", $vantagensPost);
     }
-    $vantagens = array_values(array_filter(array_map('trim', (array)$vantagensPost), fn($v) => $v !== ''));
-    if (empty($vantagens)) {
-        $vantagens = ["TAG [tag] na tablist"];
-    }
+    $vantagens = array_values(array_filter(array_map('trim', (array)$vantagensPost), static function ($v) {
+        if ($v === '') {
+            return false;
+        }
+        return !preg_match('/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/iu', $v);
+    }));
     $vantagensJson = json_encode($vantagens, JSON_UNESCAPED_UNICODE);
 } else {
     $vantagensJson = $vipAtual['vantagens'];
+}
+
+[$imagemKit, $erroUploadKit] = processarImagemKitVip($vipAtual['imagem_kit'] ?? null);
+if ($erroUploadKit !== null) {
+    adminResponderErro($erroUploadKit, 400);
 }
 
 try {
@@ -69,7 +77,7 @@ try {
         SET servidor_id = :servidor_id, nome = :nome, packageId = :packageId, preco = :preco,
             duracao_dias = :duracao_dias, destaque = :destaque,
             vantagens = :vantagens, ativo = :ativo, cor1 = :cor1, cor2 = :cor2,
-            cor_tipo = :cor_tipo, cor_string = :cor_string
+            cor_tipo = :cor_tipo, cor_string = :cor_string, imagem_kit = :imagem_kit
         WHERE id = :id
     ");
     $stmtUp->execute([
@@ -85,6 +93,7 @@ try {
         ':cor2'         => $cores['cor2'],
         ':cor_tipo'     => $cores['cor_tipo'],
         ':cor_string'   => $cores['cor_string'],
+        ':imagem_kit'   => $imagemKit,
         ':id'           => $id,
     ]);
     $pdo->commit();

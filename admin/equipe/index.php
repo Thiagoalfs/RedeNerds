@@ -45,20 +45,26 @@ foreach ($gruposBrutos as $cNome => $lista) {
 $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Equipe</h4>
-        <p class="text-muted small mb-0"><span data-item-counter><?php echo pluralizar(count($membros), 'membro', 'membros'); ?></span> em <?php echo pluralizar(count($grupos), 'categoria', 'categorias'); ?></p>
-    </div>
-    <div class="d-flex gap-2">
-        <?php if (usuarioPodeAcessar('equipe_manage', $_SESSION['cargo_nivel'] ?? null)): ?>
-        <a href="manage.php" class="btn btn-outline-primary btn-sm"><i class="fa-solid fa-layer-group me-1"></i> Gerenciar Cargos</a>
-        <?php endif; ?>
-        <button type="button" class="btn btn-success btn-sm btn-abrir-criar-membro" data-cargo="">
-            <i class="fa-solid fa-plus me-1"></i> Novo Membro
-        </button>
-    </div>
-</div>
+<?php
+$subtitleEquipe = '<span data-item-counter>' . pluralizar(count($membros), 'membro', 'membros') . '</span> em ' . pluralizar(count($grupos), 'categoria', 'categorias');
+$equipeHeaderActions = [];
+if (usuarioPodeAcessar('equipe_manage', $_SESSION['cargo_nivel'] ?? null)) {
+    $equipeHeaderActions[] = [
+        'label' => 'Gerenciar Cargos',
+        'icon' => 'fa-solid fa-layer-group',
+        'variant' => 'outline-secondary',
+        'href' => 'manage.php',
+    ];
+}
+$equipeHeaderActions[] = [
+    'label' => 'Novo Membro',
+    'icon' => 'fa-solid fa-plus',
+    'variant' => 'primary',
+    'class' => 'btn-abrir-criar-membro',
+    'attrs' => ['data-cargo' => ''],
+];
+adminPageHeader('Equipe', $subtitleEquipe, $equipeHeaderActions);
+?>
 
 <?php if (empty($grupos)): ?>
     <div class="admin-card p-4">
@@ -82,7 +88,7 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-light text-dark border contador-membros"><?php echo pluralizar(count($lista), 'membro', 'membros'); ?></span>
-                    <button type="button" class="btn btn-sm btn-outline-success d-inline-flex align-items-center gap-1 py-1 px-2 btn-abrir-criar-membro" data-cargo="<?php echo htmlspecialchars($cargo, ENT_QUOTES, 'UTF-8'); ?>" style="font-size: 0.78rem;" title="Adicionar membro neste cargo">
+                    <button type="button" class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1 py-1 px-2 btn-abrir-criar-membro" data-cargo="<?php echo htmlspecialchars($cargo, ENT_QUOTES, 'UTF-8'); ?>" style="font-size: 0.78rem;" title="Adicionar membro neste cargo">
                         <i class="fa-solid fa-plus"></i> Adicionar
                     </button>
                 </div>
@@ -110,20 +116,23 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                                             <strong class="text-dark js-membro-nick"><?php echo htmlspecialchars($m['nick'], ENT_QUOTES, 'UTF-8'); ?></strong>
                                         </td>
                                         <td class="text-end text-nowrap">
-                                            <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                                <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-membro" title="Editar Membro">
-                                                    <i class="fa-solid fa-pen-to-square"></i>
-                                                </button>
-                                                <button type="button" class="btn btn-sm btn-danger" 
-                                                        data-action="async-delete" 
-                                                        data-url="/admin/api/equipe/deletar.php" 
-                                                        data-id="<?php echo (int)$m['id']; ?>" 
-                                                        data-name="<?php echo htmlspecialchars($m['nick'], ENT_QUOTES, 'UTF-8'); ?>" 
-                                                        data-confirm="Remover <?php echo htmlspecialchars($m['nick'], ENT_QUOTES, 'UTF-8'); ?> da equipe?" 
-                                                        title="Deletar">
-                                                    <i class="fa-solid fa-trash"></i>
-                                                </button>
-                                            </div>
+                                            <?php
+                                            echo adminActionButtons([
+                                                [
+                                                    'type' => 'edit',
+                                                    'class' => 'btn-abrir-editar-membro',
+                                                    'title' => 'Editar Membro',
+                                                ],
+                                                [
+                                                    'type' => 'delete',
+                                                    'url' => '/admin/api/equipe/deletar.php',
+                                                    'id' => (int)$m['id'],
+                                                    'name' => $m['nick'],
+                                                    'confirm' => 'Remover ' . $m['nick'] . ' da equipe?',
+                                                    'title' => 'Deletar',
+                                                ],
+                                            ]);
+                                            ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -137,9 +146,9 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
 <?php endif; ?>
 
 <!-- MODAL: CRIAR MEMBRO -->
-<div class="modal fade" id="modalCriarMembro" tabindex="-1" aria-labelledby="modalCriarMembroLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarMembro" tabindex="-1" aria-labelledby="modalCriarMembroLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarMembro">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -148,7 +157,7 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-2">
                         <label for="criar-membro-nick" class="form-label fw-bold mb-1">Nick do Jogador (Minecraft) <span class="text-danger">*</span></label>
                         <div class="input-group">
@@ -171,8 +180,8 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-membro">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-membro">
                         <i class="fa-solid fa-check me-1"></i> Adicionar Membro
                     </button>
                 </div>
@@ -182,9 +191,9 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
 </div>
 
 <!-- MODAL: EDITAR MEMBRO -->
-<div class="modal fade" id="modalEditarMembro" tabindex="-1" aria-labelledby="modalEditarMembroLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarMembro" tabindex="-1" aria-labelledby="modalEditarMembroLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarMembro">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-membro-id" value="">
@@ -197,7 +206,7 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-2">
                         <label for="edit-membro-nick" class="form-label fw-bold mb-1">Nick do Jogador (Minecraft) <span class="text-danger">*</span></label>
                         <div class="input-group">
@@ -220,7 +229,7 @@ $todosCargos = array_unique(array_merge($cargosOrdem, array_keys($grupos)));
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-membro">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -431,20 +440,21 @@ document.addEventListener('DOMContentLoaded', function() {
                 <strong class="text-dark js-membro-nick">${m.nick}</strong>
             </td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-membro" title="Editar Membro">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/equipe/deletar.php" 
-                            data-id="${m.id}" 
-                            data-name="${m.nick}" 
-                            data-confirm="Remover ${m.nick} da equipe?" 
-                            title="Deletar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-membro',
+                        title: 'Editar Membro',
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/equipe/deletar.php',
+                        id: m.id,
+                        name: m.nick || '',
+                        confirm: `Remover ${m.nick || ''} da equipe?`,
+                        title: 'Deletar',
+                    },
+                ])}
             </td>
         `;
         if (window.setupDragRow) window.setupDragRow(tr);

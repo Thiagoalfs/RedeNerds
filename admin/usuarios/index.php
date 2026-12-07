@@ -53,34 +53,38 @@ $emailsOrfaos = array_values(array_filter(
 ));
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h2 class="h4 mb-1 fw-bold">Usuários do Painel</h2>
-        <p class="text-muted small mb-0">Contas vinculadas à tabela <strong>equipe</strong>. Permissões e hierarquia seguem o cargo atual do membro.</p>
-    </div>
-    <button type="button" class="btn btn-success btn-sm" id="btnAbrirNovoUsuario" <?php echo empty($membrosDisponiveis) ? 'disabled title="Nenhum membro elegível sem conta"' : ''; ?>>
-        <i class="fa-solid fa-plus me-1"></i> Novo Usuário
-    </button>
-</div>
+<?php
+$btnNovoAttrs = ['id' => 'btnAbrirNovoUsuario'];
+if (empty($membrosDisponiveis)) {
+    $btnNovoAttrs['disabled'] = true;
+    $btnNovoAttrs['title'] = 'Nenhum membro elegível sem conta';
+}
+adminPageHeader(
+    'Usuários do Painel',
+    'Contas vinculadas à tabela <strong>equipe</strong>. Permissões e hierarquia seguem o cargo atual do membro.',
+    [
+        [
+            'label' => 'Novo Usuário',
+            'icon' => 'fa-solid fa-plus',
+            'variant' => 'primary',
+            'attrs' => $btnNovoAttrs,
+        ],
+    ]
+);
 
-<div class="card admin-card">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th style="width: 52px;"></th>
-                        <th>Usuário (Nick)</th>
-                        <th>E-Mail da Empresa</th>
-                        <th>Cargo</th>
-                        <th class="text-end" style="width: 110px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
+adminTableCardStart([
+    'card_class' => 'card admin-card',
+    'columns' => [
+        ['label' => '', 'style' => 'width: 52px;'],
+        'Usuário (Nick)',
+        'E-Mail da Empresa',
+        'Cargo',
+        ['label' => 'Ações', 'class' => 'text-end', 'style' => 'width: 110px;'],
+    ],
+]);
+?>
                     <?php if (empty($usuarios)): ?>
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">Nenhum usuário cadastrado.</td>
-                        </tr>
+                        <?php adminEmptyRow(5, 'Nenhum usuário cadastrado.'); ?>
                     <?php else: ?>
                         <?php foreach ($usuarios as $u): ?>
                             <?php
@@ -136,124 +140,141 @@ $emailsOrfaos = array_values(array_filter(
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <?php if ($podeEditar): ?>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary btn-abrir-editar-usuario"
-                                                    data-id="<?php echo (int)$u['id']; ?>"
-                                                    data-nick="<?php echo htmlspecialchars($nickExibir, ENT_QUOTES, 'UTF-8'); ?>"
-                                                    data-email="<?php echo htmlspecialchars($emailRaw, ENT_QUOTES, 'UTF-8'); ?>"
-                                                    data-email-recuperacao="<?php echo $ehProprio ? htmlspecialchars($emailRecRaw, ENT_QUOTES, 'UTF-8') : ''; ?>"
-                                                    data-email-rec-masked="<?php echo htmlspecialchars($emailRecCensurado, ENT_QUOTES, 'UTF-8'); ?>"
-                                                    data-tem-email="<?php echo ($emailRaw !== '' || $emailRecRaw !== '') ? '1' : '0'; ?>"
-                                                    data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($u, [], 'usuarios'), ENT_QUOTES, 'UTF-8'); ?>"
-                                                    title="Editar e-mail / redefinir senha"
-                                                    aria-label="Editar usuário <?php echo htmlspecialchars($nickExibir, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-solid fa-pen-to-square"></i>
-                                            </button>
-                                        <?php elseif ((int)$u['id'] === $atorId): ?>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary"
-                                                    data-bs-toggle="modal"
-                                                    data-bs-target="#modalAlterarPropriaSenha"
-                                                    title="Alterar minha senha"
-                                                    aria-label="Alterar minha senha">
-                                                <i class="fa-solid fa-key"></i>
-                                            </button>
-                                        <?php endif; ?>
-                                        <?php if ($podeExcluir): ?>
-                                            <button type="button"
-                                                    class="btn btn-sm btn-danger"
-                                                    data-action="async-delete"
-                                                    data-url="/admin/api/usuarios/deletar.php"
-                                                    data-id="<?php echo (int)$u['id']; ?>"
-                                                    data-name="<?php echo htmlspecialchars($nickExibir, ENT_QUOTES, 'UTF-8'); ?>"
-                                                    data-confirm="Excluir a conta de <?php echo htmlspecialchars($nickExibir, ENT_QUOTES, 'UTF-8'); ?>?"
-                                                    title="Excluir usuário"
-                                                    aria-label="Excluir usuário <?php echo htmlspecialchars($nickExibir, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-solid fa-trash"></i>
-                                            </button>
-                                        <?php endif; ?>
-                                        <?php if (!$podeEditar && !$podeExcluir && (int)$u['id'] !== $atorId): ?>
-                                            <span class="text-muted small" title="Protegido pela hierarquia"><i class="fa-solid fa-lock"></i></span>
-                                        <?php endif; ?>
-                                    </div>
+                                    <?php
+                                    $acoesUsuario = [];
+                                    if ($podeEditar) {
+                                        $acoesUsuario[] = [
+                                            'type' => 'edit',
+                                            'class' => 'btn-abrir-editar-usuario',
+                                            'title' => 'Editar e-mail / redefinir senha',
+                                            'attrs' => [
+                                                'data-id' => (int)$u['id'],
+                                                'data-nick' => $nickExibir,
+                                                'data-email' => $emailRaw,
+                                                'data-email-recuperacao' => $ehProprio ? $emailRecRaw : '',
+                                                'data-email-rec-masked' => $emailRecCensurado,
+                                                'data-tem-email' => ($emailRaw !== '' || $emailRecRaw !== '') ? '1' : '0',
+                                                'data-versao-hash' => gerarHashRegistro($u, [], 'usuarios'),
+                                                'aria-label' => 'Editar usuário ' . $nickExibir,
+                                            ],
+                                        ];
+                                    } elseif ((int)$u['id'] === $atorId) {
+                                        $acoesUsuario[] = [
+                                            'variant' => 'primary',
+                                            'icon' => 'fa-solid fa-key',
+                                            'title' => 'Alterar minha senha',
+                                            'attrs' => [
+                                                'data-bs-toggle' => 'modal',
+                                                'data-bs-target' => '#modalAlterarPropriaSenha',
+                                                'aria-label' => 'Alterar minha senha',
+                                            ],
+                                        ];
+                                    }
+                                    if ($podeExcluir) {
+                                        $acoesUsuario[] = [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/usuarios/deletar.php',
+                                            'id' => (int)$u['id'],
+                                            'name' => $nickExibir,
+                                            'confirm' => 'Excluir a conta de ' . $nickExibir . '?',
+                                            'title' => 'Excluir usuário',
+                                            'attrs' => [
+                                                'aria-label' => 'Excluir usuário ' . $nickExibir,
+                                            ],
+                                        ];
+                                    }
+                                    if (!$podeEditar && !$podeExcluir && (int)$u['id'] !== $atorId) {
+                                        $acoesUsuario[] = '<span class="text-muted small" title="Protegido pela hierarquia"><i class="fa-solid fa-lock"></i></span>';
+                                    }
+                                    echo adminActionButtons($acoesUsuario);
+                                    ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+<?php adminTableCardEnd(); ?>
 
 <!-- E-MAILS ÓRFÃOS -->
-<div class="card admin-card mt-4">
-    <div class="card-header py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-bottom: 1px solid var(--border-color);">
-        <div>
-            <h3 class="h6 mb-0 fw-bold" style="color: var(--text-main);">
-                E-mails Órfãos
-            </h3>
+<?php if ($erroEmailsDa !== null || empty($emailsOrfaos)): ?>
+    <div class="card admin-card mt-4">
+        <div class="card-header py-3 px-4 d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-bottom: 1px solid var(--border-color);">
+            <div>
+                <h3 class="h6 mb-0 fw-bold" style="color: var(--text-main);">
+                    E-mails Órfãos
+                </h3>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <?php if ($erroEmailsDa !== null): ?>
+                <div class="p-3 small text-warning">
+                    <i class="fa-solid fa-triangle-exclamation me-1"></i>
+                    Não foi possível listar as caixas de e-mail do servidor (<?php echo htmlspecialchars($erroEmailsDa, ENT_QUOTES, 'UTF-8'); ?>).
+                </div>
+            <?php else: ?>
+                <div class="text-center text-muted small py-4">Nenhum e-mail órfão encontrado.</div>
+            <?php endif; ?>
         </div>
     </div>
-    <div class="card-body p-0">
-        <?php if ($erroEmailsDa !== null): ?>
-            <div class="p-3 small text-warning">
-                <i class="fa-solid fa-triangle-exclamation me-1"></i>
-                Não foi possível listar as caixas de e-mail do servidor (<?php echo htmlspecialchars($erroEmailsDa, ENT_QUOTES, 'UTF-8'); ?>).
-            </div>
-        <?php elseif (empty($emailsOrfaos)): ?>
-            <div class="text-center text-muted small py-4">Nenhum e-mail órfão encontrado.</div>
-        <?php else: ?>
-            <div class="table-responsive">
-                <table class="table table-admin align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Endereço de E-Mail</th>
-                            <th class="text-end" style="min-width: 168px;">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php foreach ($emailsOrfaos as $emailOrfao): ?>
-                            <tr>
-                                <td><span class="font-monospace small text-break"><?php echo htmlspecialchars($emailOrfao, ENT_QUOTES, 'UTF-8'); ?></span></td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button"
-                                                class="btn btn-sm btn-primary btn-editar-orfao"
-                                                data-email="<?php echo htmlspecialchars($emailOrfao, ENT_QUOTES, 'UTF-8'); ?>"
-                                                title="Editar senha"
-                                                aria-label="Editar senha">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button"
-                                                class="btn btn-sm btn-outline-secondary btn-atribuir-orfao"
-                                                data-email="<?php echo htmlspecialchars($emailOrfao, ENT_QUOTES, 'UTF-8'); ?>"
-                                                aria-label="Atribuir Usuário"
-                                                <?php echo empty($membrosDisponiveis) ? 'disabled title="Nenhum membro elegível disponível"' : 'title="Atribuir Usuário"'; ?>>
-                                            <i class="fa-solid fa-user-plus"></i>
-                                        </button>
-                                        <button type="button"
-                                                class="btn btn-sm btn-danger btn-deletar-orfao"
-                                                data-email="<?php echo htmlspecialchars($emailOrfao, ENT_QUOTES, 'UTF-8'); ?>"
-                                                title="Deletar e-mail"
-                                                aria-label="Deletar e-mail">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-        <?php endif; ?>
-    </div>
-</div>
+<?php else: ?>
+    <?php
+    adminTableCardStart([
+        'card_class' => 'card admin-card mt-4',
+        'header_title' => 'E-mails Órfãos',
+        'columns' => [
+            'Endereço de E-Mail',
+            ['label' => 'Ações', 'class' => 'text-end', 'style' => 'min-width: 168px;'],
+        ],
+    ]);
+    ?>
+        <?php foreach ($emailsOrfaos as $emailOrfao): ?>
+            <tr>
+                <td><span class="font-monospace small text-break"><?php echo htmlspecialchars($emailOrfao, ENT_QUOTES, 'UTF-8'); ?></span></td>
+                <td class="text-end text-nowrap">
+                    <?php
+                    $attrsAtribuir = [
+                        'data-email' => $emailOrfao,
+                        'aria-label' => 'Atribuir Usuário',
+                    ];
+                    if (empty($membrosDisponiveis)) {
+                        $attrsAtribuir['disabled'] = true;
+                    }
+                    echo adminActionButtons([
+                        [
+                            'type' => 'edit',
+                            'class' => 'btn-editar-orfao',
+                            'title' => 'Editar senha',
+                            'attrs' => [
+                                'data-email' => $emailOrfao,
+                                'aria-label' => 'Editar senha',
+                            ],
+                        ],
+                        [
+                            'variant' => 'outline-secondary',
+                            'class' => 'btn-atribuir-orfao',
+                            'icon' => 'fa-solid fa-user-plus',
+                            'title' => empty($membrosDisponiveis) ? 'Nenhum membro elegível disponível' : 'Atribuir Usuário',
+                            'attrs' => $attrsAtribuir,
+                        ],
+                        [
+                            'variant' => 'danger',
+                            'class' => 'btn-deletar-orfao',
+                            'icon' => 'fa-solid fa-trash',
+                            'title' => 'Deletar e-mail',
+                            'attrs' => [
+                                'data-email' => $emailOrfao,
+                                'aria-label' => 'Deletar e-mail',
+                            ],
+                        ],
+                    ]);
+                    ?>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    <?php adminTableCardEnd(); ?>
+<?php endif; ?>
 
 <!-- MODAL CRIAR USUÁRIO -->
-<div class="modal fade" id="modalCriarUsuario" tabindex="-1" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarUsuario" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="formCriarUsuario">
@@ -308,8 +329,8 @@ $emailsOrfaos = array_values(array_filter(
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btnSalvarUsuario" disabled>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnSalvarUsuario" disabled>
                         <i class="fa-solid fa-check me-1"></i> Criar Conta
                     </button>
                 </div>
@@ -319,7 +340,7 @@ $emailsOrfaos = array_values(array_filter(
 </div>
 
 <!-- MODAL EDITAR USUÁRIO -->
-<div class="modal fade" id="modalEditarUsuario" tabindex="-1" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarUsuario" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="formEditarUsuario">
@@ -354,7 +375,7 @@ $emailsOrfaos = array_values(array_filter(
                     <div class="border-top pt-3 mt-3" id="blocoResetEmailUsuario">
                         <label class="form-label fw-semibold d-block mb-1">Redefinição de Senha</label>
                         <p class="text-muted small mb-2">Envia um link de uso único (válido por 1 hora) para o e-mail cadastrado.</p>
-                        <button type="button" class="btn btn-outline-warning btn-sm d-inline-flex align-items-center gap-2" id="btnEnviarResetSenha">
+                        <button type="button" class="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-2" id="btnEnviarResetSenha">
                             <i class="fa-solid fa-envelope"></i>
                             <span>Enviar e-mail de redefinição de senha</span>
                         </button>
@@ -370,7 +391,7 @@ $emailsOrfaos = array_values(array_filter(
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btnSalvarEdicaoUsuario">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -381,7 +402,7 @@ $emailsOrfaos = array_values(array_filter(
 </div>
 
 <!-- MODAL EDITAR E-MAIL ÓRFÃO -->
-<div class="modal fade" id="modalEditarOrfao" tabindex="-1" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarOrfao" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="formEditarOrfao">
@@ -404,8 +425,8 @@ $emailsOrfaos = array_values(array_filter(
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-primary" id="btnSalvarOrfao">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btnSalvarOrfao">
                         <i class="fa-solid fa-check me-1"></i> Salvar Senha
                     </button>
                 </div>

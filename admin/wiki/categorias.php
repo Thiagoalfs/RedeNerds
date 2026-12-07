@@ -37,13 +37,13 @@ $erro = $_GET['erro'] ?? '';
     </div>
     <div class="d-flex align-items-center flex-wrap gap-2">
         <!-- TOGGLE GERAL DA WIKI (PÚBLICA / NAVBAR) -->
-        <button type="button" id="btn-toggle-wiki" class="btn btn-sm <?php echo $wikiHabilitada ? 'btn-outline-success' : 'btn-outline-danger'; ?>" data-wiki-ativa="<?php echo $wikiHabilitada ? '1' : '0'; ?>" title="<?php echo $wikiHabilitada ? 'Clique para ocultar a Wiki no site' : 'Clique para ativar a visualização pública da Wiki'; ?>" onclick="toggleWikiGeral(this)">
+        <button type="button" id="btn-toggle-wiki" class="btn btn-sm <?php echo $wikiHabilitada ? 'btn-outline-secondary' : 'btn-outline-danger'; ?>" data-wiki-ativa="<?php echo $wikiHabilitada ? '1' : '0'; ?>" title="<?php echo $wikiHabilitada ? 'Clique para ocultar a Wiki no site' : 'Clique para ativar a visualização pública da Wiki'; ?>" onclick="toggleWikiGeral(this)">
             <i class="fa-solid <?php echo $wikiHabilitada ? 'fa-globe' : 'fa-eye-slash'; ?> me-1"></i>
             Wiki: <?php echo $wikiHabilitada ? 'Ativa' : 'Oculta'; ?>
         </button>
 
         <a href="/wiki/" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver Wiki Pública</a>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaCategoria">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaCategoria">
             <i class="fa-solid fa-plus me-1"></i> Nova Categoria
         </button>
     </div>
@@ -147,18 +147,27 @@ $erro = $_GET['erro'] ?? '';
                                     <span class="badge bg-secondary"><?php echo pluralizar((int)$cat['total_artigos'], 'artigo', 'artigos'); ?></span>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="abrirModalEditarCategoria(<?php echo (int)$cat['id']; ?>, '<?php echo htmlspecialchars(addslashes($cat['nome']), ENT_QUOTES, 'UTF-8'); ?>', '<?php echo htmlspecialchars(addslashes($cat['icone']), ENT_QUOTES, 'UTF-8'); ?>', <?php echo (int)$cat['ordem']; ?>, '<?php echo htmlspecialchars(gerarHashRegistro($cat, ['total_artigos'], 'wiki_categorias'), ENT_QUOTES, 'UTF-8'); ?>')">
-                                            <i class="fa-solid fa-pen-to-square"></i> Editar
-                                        </button>
-                                        <form method="POST" action="/admin/api/wiki/categoria_deletar.php" class="d-inline" data-confirm="Tem certeza que deseja excluir esta categoria?">
-                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                                            <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
-                                            <button type="submit" class="btn btn-sm btn-danger" title="Excluir" <?php echo ($cat['total_artigos'] > 0) ? 'disabled title="Mova os artigos antes de excluir"' : ''; ?>>
-                                                <i class="fa-solid fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </div>
+                                    <?php
+                                    $catTemArtigos = ((int)$cat['total_artigos'] > 0);
+                                    echo adminActionButtons([
+                                        [
+                                            'type' => 'edit',
+                                            'title' => 'Editar Categoria',
+                                            'attrs' => [
+                                                'onclick' => "abrirModalEditarCategoria(" . (int)$cat['id'] . ", '" . addslashes((string)$cat['nome']) . "', '" . addslashes((string)$cat['icone']) . "', " . (int)$cat['ordem'] . ", '" . gerarHashRegistro($cat, ['total_artigos'], 'wiki_categorias') . "')",
+                                            ],
+                                        ],
+                                        [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/wiki/categoria_deletar.php',
+                                            'id' => (int)$cat['id'],
+                                            'name' => (string)$cat['nome'],
+                                            'confirm' => 'Tem certeza que deseja excluir esta categoria?',
+                                            'title' => $catTemArtigos ? 'Mova os artigos antes de excluir' : 'Excluir',
+                                            'attrs' => $catTemArtigos ? ['disabled' => true] : [],
+                                        ],
+                                    ]);
+                                    ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -170,7 +179,7 @@ $erro = $_GET['erro'] ?? '';
 </div>
 
 <!-- MODAL: NOVA CATEGORIA -->
-<div class="modal fade" id="modalNovaCategoria" tabindex="-1" aria-labelledby="modalNovaCategoriaLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalNovaCategoria" tabindex="-1" aria-labelledby="modalNovaCategoriaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="/admin/api/wiki/categoria_criar.php">
@@ -220,8 +229,8 @@ $erro = $_GET['erro'] ?? '';
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-check me-1"></i> Salvar Categoria</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check me-1"></i> Salvar Categoria</button>
                 </div>
             </form>
         </div>
@@ -229,7 +238,7 @@ $erro = $_GET['erro'] ?? '';
 </div>
 
 <!-- MODAL: EDITAR CATEGORIA -->
-<div class="modal fade" id="modalEditarCategoria" tabindex="-1" aria-labelledby="modalEditarCategoriaLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarCategoria" tabindex="-1" aria-labelledby="modalEditarCategoriaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="/admin/api/wiki/categoria_editar.php">
@@ -265,7 +274,7 @@ $erro = $_GET['erro'] ?? '';
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check me-1"></i> Salvar Alterações</button>
                 </div>
             </form>
@@ -302,7 +311,7 @@ function toggleWikiGeral(btn) {
                 : (novoValor === '1');
 
             btn.setAttribute('data-wiki-ativa', habilitada ? '1' : '0');
-            btn.className = 'btn btn-sm ' + (habilitada ? 'btn-outline-success' : 'btn-outline-danger');
+            btn.className = 'btn btn-sm ' + (habilitada ? 'btn-outline-secondary' : 'btn-outline-danger');
             btn.title = habilitada
                 ? 'Clique para ocultar a Wiki no site'
                 : 'Clique para ativar a visualização pública da Wiki';

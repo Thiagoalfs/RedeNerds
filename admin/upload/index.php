@@ -18,75 +18,64 @@ $imagens = array_slice($todasImagens, ($pagina - 1) * $porPagina, $porPagina);
 $baseUrl = uploadBaseSiteUrl();
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Upload de Imagens</h4>
-        <p class="text-muted small mb-0">
-            <span data-item-counter><?php echo pluralizar($totalImagens, 'imagem', 'imagens'); ?></span>
-            <span class="mx-1">•</span>
-            <span><?php echo pluralizar(count($pastasAssets), 'pasta', 'pastas'); ?> em <code>assets/</code></span>
-        </p>
-    </div>
-    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalEnviarUpload">
-        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Enviar imagem
-    </button>
-</div>
+<?php
+$subtitleUpload = '<span data-item-counter>' . adminEsc(pluralizar($totalImagens, 'imagem', 'imagens')) . '</span>'
+    . '<span class="mx-1">•</span>'
+    . '<span>' . adminEsc(pluralizar(count($pastasAssets), 'pasta', 'pastas')) . ' em <code>assets/</code></span>';
+adminPageHeader('Upload de Imagens', $subtitleUpload, [
+    [
+        'label' => 'Enviar imagem',
+        'icon' => 'fa-solid fa-cloud-arrow-up',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalEnviarUpload',
+        ],
+    ],
+]);
 
-<!-- FILTRO -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
-            <div class="col-12 col-md-4">
-                <select name="pasta" class="form-select form-select-sm">
-                    <option value="">Todas as pastas (assets/)</option>
-                    <?php foreach ($pastasAssets as $p): ?>
-                        <option value="<?php echo htmlspecialchars($p, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($filtroPasta === $p) ? 'selected' : ''; ?>>
-                            assets/<?php echo htmlspecialchars($p, ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-12 col-md-6">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" name="busca" class="form-control form-control-sm" placeholder="Buscar por nome, caminho ou autor..." value="<?php echo htmlspecialchars($busca, ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-            </div>
-            <div class="col-12 col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Filtrar</button>
-                <?php if ($filtroPasta !== '' || $busca !== ''): ?>
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm" title="Limpar filtros"><i class="fa-solid fa-xmark"></i></a>
-                <?php endif; ?>
-            </div>
-        </form>
-    </div>
-</div>
+// FILTRO
+$pastaOptions = ['' => 'Todas as pastas (assets/)'];
+foreach ($pastasAssets as $p) {
+    $pastaOptions[$p] = 'assets/' . $p;
+}
+adminFilterBar([
+    'action' => 'index.php',
+    'selects' => [
+        [
+            'name' => 'pasta',
+            'value' => $filtroPasta,
+            'options' => $pastaOptions,
+            'col' => 'col-12 col-md-4',
+            'aria_label' => 'Filtrar por pasta',
+        ],
+    ],
+    'search' => [
+        'name' => 'busca',
+        'value' => $busca,
+        'placeholder' => 'Buscar por nome, caminho ou autor...',
+        'col' => 'col-12 col-md-6',
+    ],
+    'has_filters' => ($filtroPasta !== '' || $busca !== ''),
+    'clear_url' => 'index.php',
+]);
 
-<!-- TABELA DE IMAGENS -->
-<div class="admin-card">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-uploads">
-                <thead>
-                    <tr>
-                        <th style="width: 72px;">Preview</th>
-                        <th>Nome</th>
-                        <th style="width: 150px;">Pasta</th>
-                        <th style="width: 140px;">Enviado por</th>
-                        <th style="width: 145px;">Data</th>
-                        <th class="text-end" style="width: 170px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-uploads">
+// TABELA DE IMAGENS
+adminTableCardStart([
+    'table_id' => 'tabela-uploads',
+    'tbody_id' => 'lista-uploads',
+    'columns' => [
+        ['label' => 'Preview', 'style' => 'width: 72px;'],
+        'Nome',
+        ['label' => 'Pasta', 'style' => 'width: 150px;'],
+        ['label' => 'Enviado por', 'style' => 'width: 140px;'],
+        ['label' => 'Data', 'style' => 'width: 145px;'],
+        ['label' => 'Ações', 'class' => 'text-end', 'style' => 'width: 170px;'],
+    ],
+]);
+?>
                     <?php if (empty($imagens)): ?>
-                        <tr class="empty-row" id="linha-sem-uploads">
-                            <td colspan="6" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-regular fa-images"></i></div>
-                                    <h6 class="empty-title">Nenhuma imagem encontrada</h6>
-                                </div>
-                            </td>
-                        </tr>
+                        <?php adminEmptyRow(6, 'Nenhuma imagem encontrada', '', 'fa-regular fa-images', 'linha-sem-uploads'); ?>
                     <?php else: ?>
                         <?php foreach ($imagens as $img):
                             $urlCompleta = $baseUrl . $img['caminho_publico'];
@@ -118,50 +107,53 @@ $baseUrl = uploadBaseSiteUrl();
                             <td><small><?php echo htmlspecialchars($img['autor_nome'], ENT_QUOTES, 'UTF-8'); ?></small></td>
                             <td class="text-muted small"><?php echo htmlspecialchars($dataFmt, ENT_QUOTES, 'UTF-8'); ?></td>
                             <td class="text-end text-nowrap">
-                                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                    <button type="button"
-                                            class="btn btn-sm btn-primary js-copiar-link-upload"
-                                            data-url="<?php echo htmlspecialchars($urlCompleta, ENT_QUOTES, 'UTF-8'); ?>"
-                                            title="Copiar link completo">
-                                        <i class="fa-regular fa-copy me-1"></i>Copiar
-                                    </button>
-                                    <button type="button"
-                                            class="btn btn-sm btn-danger"
-                                            data-action="async-delete"
-                                            data-url="/admin/api/upload/deletar.php"
-                                            data-id="<?php echo (int)($img['id'] ?? 0); ?>"
-                                            data-caminho="<?php echo htmlspecialchars($img['caminho_publico'], ENT_QUOTES, 'UTF-8'); ?>"
-                                            data-name="<?php echo htmlspecialchars($img['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                            data-confirm="Deletar a imagem <?php echo htmlspecialchars($img['nome'], ENT_QUOTES, 'UTF-8'); ?>? O arquivo físico será removido."
-                                            title="Deletar">
-                                        <i class="fa-solid fa-trash"></i>
-                                    </button>
-                                </div>
+                                <?php echo adminActionButtons([
+                                    [
+                                        'label' => 'Copiar',
+                                        'icon' => 'fa-regular fa-copy',
+                                        'variant' => 'primary',
+                                        'class' => 'js-copiar-link-upload',
+                                        'title' => 'Copiar link completo',
+                                        'attrs' => [
+                                            'data-url' => $urlCompleta,
+                                        ],
+                                    ],
+                                    [
+                                        'type' => 'delete',
+                                        'url' => '/admin/api/upload/deletar.php',
+                                        'id' => (int)($img['id'] ?? 0),
+                                        'name' => (string)$img['nome'],
+                                        'confirm' => 'Deletar a imagem ' . (string)$img['nome'] . '? O arquivo físico será removido.',
+                                        'attrs' => [
+                                            'data-caminho' => (string)$img['caminho_publico'],
+                                        ],
+                                    ],
+                                ]); ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<?php require_once __DIR__ . "/../includes/paginacao.php"; renderPaginacaoAdmin($pagina, $totalPaginas, ['pasta' => $filtroPasta, 'busca' => $busca]); ?>
+<?php
+adminTableCardEnd([
+    'page' => $pagina,
+    'total_pages' => $totalPaginas,
+    'params' => ['pasta' => $filtroPasta, 'busca' => $busca],
+]);
+?>
 
 <!-- MODAL: PREVIEW DE IMAGEM -->
-<div class="modal fade" id="modalPreviewImagemUpload" tabindex="-1" aria-labelledby="modalPreviewImagemUploadTitulo" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalPreviewImagemUpload" tabindex="-1" aria-labelledby="modalPreviewImagemUploadTitulo" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-xl" style="max-width: 94vw;">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title fw-bold text-truncate" id="modalPreviewImagemUploadTitulo">Preview da Imagem</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
-            <div class="modal-body p-3 text-center">
+            <div class="modal-body text-center">
                 <img id="preview-upload-img" src="" alt="" class="rounded border" style="max-width: 100%; max-height: 78vh; object-fit: contain;">
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Fechar</button>
                 <button type="button" class="btn btn-primary btn-sm js-copiar-link-upload" id="btn-copiar-preview-upload" data-url="">
                     <i class="fa-regular fa-copy me-1"></i>Copiar Link
                 </button>
@@ -171,20 +163,20 @@ $baseUrl = uploadBaseSiteUrl();
 </div>
 
 <!-- MODAL: ENVIAR IMAGEM -->
-<div class="modal fade" id="modalEnviarUpload" tabindex="-1" aria-labelledby="modalEnviarUploadLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEnviarUpload" tabindex="-1" aria-labelledby="modalEnviarUploadLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEnviarUpload" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken ?? ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <div class="modal-header">
                     <h5 class="modal-title fw-bold" id="modalEnviarUploadLabel">Enviar Nova Imagem</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <label for="upload-pasta-select" class="form-label fw-bold">Pasta de Destino (em <code>assets/</code>) <span class="text-danger">*</span></label>
-                            <select class="form-select form-select-sm" id="upload-pasta-select" name="pasta" required>
+                            <select class="form-select" id="upload-pasta-select" name="pasta" required>
                                 <?php foreach ($pastasAssets as $p): ?>
                                     <option value="<?php echo htmlspecialchars($p, ENT_QUOTES, 'UTF-8'); ?>" <?php echo ($p === 'images') ? 'selected' : ''; ?>>
                                         assets/<?php echo htmlspecialchars($p, ENT_QUOTES, 'UTF-8'); ?>
@@ -226,8 +218,8 @@ $baseUrl = uploadBaseSiteUrl();
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-upload">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-upload">
                         <i class="fa-solid fa-check me-1"></i> Enviar e Gerar Link
                     </button>
                 </div>
@@ -355,21 +347,29 @@ document.addEventListener('DOMContentLoaded', function() {
                         <td><small>${escapeHtml(it.autor_nome)}</small></td>
                         <td class="text-muted small">Agora</td>
                         <td class="text-end text-nowrap">
-                            <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                <button type="button" class="btn btn-sm btn-primary js-copiar-link-upload" data-url="${escapeHtml(it.url_completa)}" title="Copiar link completo">
-                                    <i class="fa-regular fa-copy me-1"></i>Copiar
-                                </button>
-                                <button type="button" class="btn btn-sm btn-danger"
-                                        data-action="async-delete"
-                                        data-url="/admin/api/upload/deletar.php"
-                                        data-id="${it.id}"
-                                        data-caminho="${escapeHtml(it.caminho_publico)}"
-                                        data-name="${escapeHtml(it.nome)}"
-                                        data-confirm="Deletar a imagem ${escapeHtml(it.nome)}? O arquivo físico será removido."
-                                        title="Deletar">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
-                            </div>
+                            ${adminRenderActionDropdown([
+                                {
+                                    label: 'Copiar',
+                                    icon: 'fa-regular fa-copy',
+                                    variant: 'primary',
+                                    class: 'js-copiar-link-upload',
+                                    title: 'Copiar link completo',
+                                    attrs: {
+                                        'data-url': it.url_completa || '',
+                                    },
+                                },
+                                {
+                                    type: 'delete',
+                                    url: '/admin/api/upload/deletar.php',
+                                    id: it.id,
+                                    name: it.nome || '',
+                                    confirm: `Deletar a imagem ${it.nome || ''}? O arquivo físico será removido.`,
+                                    title: 'Deletar',
+                                    attrs: {
+                                        'data-caminho': it.caminho_publico || '',
+                                    },
+                                },
+                            ])}
                         </td>
                     `;
                     if (tbody) tbody.prepend(tr);

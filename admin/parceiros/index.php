@@ -36,7 +36,7 @@ function gerarHtmlRedesParceiro(array $p): string {
     }
     if (!empty($p['tiktok'])) {
         $temRede = true;
-        $html .= '<a href="' . htmlspecialchars($p['tiktok'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-dark p-1 px-2 rounded-pill" title="TikTok: ' . htmlspecialchars($p['tiktok'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-tiktok me-1"></i> TikTok</a>';
+        $html .= '<a href="' . htmlspecialchars($p['tiktok'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" title="TikTok: ' . htmlspecialchars($p['tiktok'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-tiktok me-1"></i> TikTok</a>';
     }
     if (!empty($p['instagram'])) {
         $temRede = true;
@@ -44,11 +44,11 @@ function gerarHtmlRedesParceiro(array $p): string {
     }
     if (!empty($p['twitch'])) {
         $temRede = true;
-        $html .= '<a href="' . htmlspecialchars($p['twitch'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-primary p-1 px-2 rounded-pill" style="color: #9146FF; border-color: #9146FF;" title="Twitch: ' . htmlspecialchars($p['twitch'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-twitch me-1"></i> Twitch</a>';
+        $html .= '<a href="' . htmlspecialchars($p['twitch'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" style="color: #9146FF; border-color: #9146FF;" title="Twitch: ' . htmlspecialchars($p['twitch'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-twitch me-1"></i> Twitch</a>';
     }
     if (!empty($p['kick'])) {
         $temRede = true;
-        $html .= '<a href="' . htmlspecialchars($p['kick'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-success p-1 px-2 rounded-pill" style="color: #53FC18; border-color: #53FC18;" title="Kick: ' . htmlspecialchars($p['kick'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-kick me-1"></i> Kick</a>';
+        $html .= '<a href="' . htmlspecialchars($p['kick'], ENT_QUOTES, 'UTF-8') . '" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" style="color: #53FC18; border-color: #53FC18;" title="Kick: ' . htmlspecialchars($p['kick'], ENT_QUOTES, 'UTF-8') . '"><i class="fa-brands fa-kick me-1"></i> Kick</a>';
     }
 
     if (!$temRede) {
@@ -60,81 +60,74 @@ function gerarHtmlRedesParceiro(array $p): string {
 }
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Parceiros e Criadores de Conteúdo</h4>
-        <p class="text-muted small mb-0"><span data-item-counter><?php echo pluralizar($totalParceiros, 'parceiro', 'parceiros'); ?></span> <?php echo $totalParceiros === 1 ? 'cadastrado' : 'cadastrados'; ?> (exibidos em ordem alfabética na página inicial)</p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="/#parceiros-section" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver no Site</a>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarParceiro">
-            <i class="fa-solid fa-plus me-1"></i> Novo Parceiro
-        </button>
-    </div>
-</div>
+<?php
+$subtitleParceiros = '<span data-item-counter>' . pluralizar($totalParceiros, 'parceiro', 'parceiros') . '</span> ' . ($totalParceiros === 1 ? 'cadastrado' : 'cadastrados') . ' (exibidos em ordem alfabética na página inicial)';
+adminPageHeader('Parceiros e Criadores de Conteúdo', $subtitleParceiros, [
+    [
+        'label' => 'Ver no Site',
+        'icon' => 'fa-solid fa-arrow-up-right-from-square',
+        'variant' => 'outline-secondary',
+        'href' => '/#parceiros-section',
+        'attrs' => ['target' => '_blank'],
+    ],
+    [
+        'label' => 'Novo Parceiro',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarParceiro',
+        ],
+    ],
+]);
 
-<?php if (isset($_GET['msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fa-solid fa-circle-check me-1"></i> <?php echo htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminFlashAlerts();
 
-<?php if (isset($_GET['erro'])): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <i class="fa-solid fa-triangle-exclamation me-1"></i> <?php echo htmlspecialchars($_GET['erro'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+// FILTROS E BUSCA
+adminFilterBar([
+    'action' => 'index.php',
+    'search' => [
+        'name' => 'busca',
+        'value' => $busca,
+        'placeholder' => 'Buscar por nome do parceiro...',
+        'col' => 'col-12 col-md-8',
+    ],
+    'actions_col' => 'col-12 col-md-4 d-flex gap-2',
+    'has_filters' => $busca !== '',
+    'clear_url' => 'index.php',
+]);
 
-<!-- FILTROS E BUSCA -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
-            <div class="col-12 col-md-8">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" name="busca" class="form-control form-control-sm" placeholder="Buscar por nome do parceiro..." value="<?php echo htmlspecialchars($busca, ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-            </div>
-            <div class="col-12 col-md-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filtrar</button>
-                <?php if ($busca !== ''): ?>
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm">Limpar</a>
-                <?php endif; ?>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- TABELA DE PARCEIROS -->
-<div class="admin-card">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-parceiros">
-                <thead>
-                    <tr>
-                        <th style="width: 70px;" class="text-center">Foto</th>
-                        <th>Nome do Parceiro</th>
-                        <th>Redes Sociais Conectadas</th>
-                        <th style="width: 120px;" class="text-center">Status</th>
-                        <th class="text-end" style="width: 150px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-parceiros">
+// TABELA DE PARCEIROS
+adminTableCardStart([
+    'table_id' => 'tabela-parceiros',
+    'tbody_id' => 'lista-parceiros',
+    'columns' => [
+        ['label' => 'Foto', 'style' => 'width: 70px;', 'class' => 'text-center'],
+        'Nome do Parceiro',
+        'Redes Sociais Conectadas',
+        ['label' => 'Status', 'style' => 'width: 120px;', 'class' => 'text-center'],
+        ['label' => 'Ações', 'style' => 'width: 150px;', 'class' => 'text-end'],
+    ],
+]);
+?>
                     <?php if (empty($parceiros)): ?>
-                        <tr id="linha-sem-parceiros">
-                            <td colspan="5" class="text-center py-4 text-muted">
-                                Nenhum parceiro encontrado<?php echo $busca ? ' para os termos buscados' : ''; ?>. Clique em "+ Novo Parceiro" para cadastrar.
-                            </td>
-                        </tr>
+                        <?php
+                        adminEmptyRow(
+                            5,
+                            'Nenhum parceiro encontrado' . ($busca ? ' para os termos buscados' : ''),
+                            'Clique em "+ Novo Parceiro" para cadastrar.',
+                            'fa-solid fa-users',
+                            'linha-sem-parceiros'
+                        );
+                        ?>
                     <?php else: ?>
                         <?php foreach ($parceiros as $p): 
                             $fotoUrl = !empty($p['foto']) ? $p['foto'] : '/assets/images/logo.webp';
+                            $versaoHash = gerarHashRegistro($p);
                         ?>
                             <tr id="parceiro-row-<?php echo (int)$p['id']; ?>"
                                 data-id="<?php echo (int)$p['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($p), ENT_QUOTES, 'UTF-8'); ?>"
+                                data-versao-hash="<?php echo adminEsc($versaoHash); ?>"
                                 data-nome="<?php echo htmlspecialchars($p['nome'], ENT_QUOTES, 'UTF-8'); ?>"
                                 data-foto="<?php echo htmlspecialchars($p['foto'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
                                 data-youtube="<?php echo htmlspecialchars($p['youtube'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
@@ -159,50 +152,50 @@ function gerarHtmlRedesParceiro(array $p): string {
                                     <?php echo gerarHtmlRedesParceiro($p); ?>
                                 </td>
                                 <td class="text-center">
-                                    <?php if (!empty($p['ativo'])): ?>
-                                        <span class="badge-status ativo">Ativo</span>
-                                    <?php else: ?>
-                                        <span class="badge-status inativo">Inativo</span>
-                                    <?php endif; ?>
+                                    <?php
+                                    echo !empty($p['ativo'])
+                                        ? adminStatusBadge('ativo', 'Ativo')
+                                        : adminStatusBadge('inativo', 'Inativo');
+                                    ?>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-parceiro" title="Editar Parceiro">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/parceiros/toggle.php" 
-                                                data-id="<?php echo (int)$p['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($p), ENT_QUOTES, 'UTF-8'); ?>"
-                                                title="<?php echo !empty($p['ativo']) ? 'Desativar na Home' : 'Ativar na Home'; ?>">
-                                            <i class="fa-solid <?php echo !empty($p['ativo']) ? 'fa-eye' : 'fa-eye-slash'; ?>"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/parceiros/deletar.php" 
-                                                data-id="<?php echo (int)$p['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars(gerarHashRegistro($p), ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-name="<?php echo htmlspecialchars($p['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-confirm="Tem certeza que deseja remover o parceiro <?php echo htmlspecialchars($p['nome'], ENT_QUOTES, 'UTF-8'); ?>?"
-                                                title="Deletar Parceiro">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
+                                    <?php
+                                    echo adminActionButtons([
+                                        [
+                                            'type' => 'edit',
+                                            'class' => 'btn-abrir-editar-parceiro',
+                                            'title' => 'Editar Parceiro',
+                                        ],
+                                        [
+                                            'type' => 'toggle',
+                                            'active' => !empty($p['ativo']),
+                                            'url' => '/admin/api/parceiros/toggle.php',
+                                            'id' => (int)$p['id'],
+                                            'title_active' => 'Desativar na Home',
+                                            'title_inactive' => 'Ativar na Home',
+                                            'attrs' => ['data-versao-hash' => $versaoHash],
+                                        ],
+                                        [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/parceiros/deletar.php',
+                                            'id' => (int)$p['id'],
+                                            'name' => $p['nome'],
+                                            'confirm' => 'Tem certeza que deseja remover o parceiro ' . $p['nome'] . '?',
+                                            'title' => 'Deletar Parceiro',
+                                            'attrs' => ['data-versao-hash' => $versaoHash],
+                                        ],
+                                    ]);
+                                    ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+<?php adminTableCardEnd(); ?>
 
 <!-- MODAL: CRIAR PARCEIRO -->
-<div class="modal fade" id="modalCriarParceiro" tabindex="-1" aria-labelledby="modalCriarParceiroLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarParceiro" tabindex="-1" aria-labelledby="modalCriarParceiroLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarParceiro" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -211,7 +204,7 @@ function gerarHtmlRedesParceiro(array $p): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <!-- INFORMAÇÕES BÁSICAS -->
                     <div class="mb-3">
                         <label for="criar-nome" class="form-label fw-bold">Nome do Criador / Parceiro <span class="text-danger">*</span></label>
@@ -308,8 +301,8 @@ function gerarHtmlRedesParceiro(array $p): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm btn-submit" id="btn-submit-criar">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm btn-submit" id="btn-submit-criar">
                         <i class="fa-solid fa-check me-1"></i> Cadastrar Parceiro
                     </button>
                 </div>
@@ -319,9 +312,9 @@ function gerarHtmlRedesParceiro(array $p): string {
 </div>
 
 <!-- MODAL: EDITAR PARCEIRO -->
-<div class="modal fade" id="modalEditarParceiro" tabindex="-1" aria-labelledby="modalEditarParceiroLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarParceiro" tabindex="-1" aria-labelledby="modalEditarParceiroLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarParceiro" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-id" value="">
@@ -334,7 +327,7 @@ function gerarHtmlRedesParceiro(array $p): string {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <!-- INFORMAÇÕES BÁSICAS -->
                     <div class="mb-3">
                         <label for="edit-nome" class="form-label fw-bold">Nome do Criador / Parceiro <span class="text-danger">*</span></label>
@@ -434,7 +427,7 @@ function gerarHtmlRedesParceiro(array $p): string {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm btn-submit" id="btn-submit-editar">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -477,7 +470,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if (p.tiktok) {
             temRede = true;
-            html += `<a href="${escapeHtml(p.tiktok)}" target="_blank" class="btn btn-sm btn-outline-dark p-1 px-2 rounded-pill" title="TikTok: ${escapeHtml(p.tiktok)}"><i class="fa-brands fa-tiktok me-1"></i> TikTok</a>`;
+            html += `<a href="${escapeHtml(p.tiktok)}" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" title="TikTok: ${escapeHtml(p.tiktok)}"><i class="fa-brands fa-tiktok me-1"></i> TikTok</a>`;
         }
         if (p.instagram) {
             temRede = true;
@@ -485,11 +478,11 @@ document.addEventListener('DOMContentLoaded', function() {
         }
         if (p.twitch) {
             temRede = true;
-            html += `<a href="${escapeHtml(p.twitch)}" target="_blank" class="btn btn-sm btn-outline-primary p-1 px-2 rounded-pill" style="color: #9146FF; border-color: #9146FF;" title="Twitch: ${escapeHtml(p.twitch)}"><i class="fa-brands fa-twitch me-1"></i> Twitch</a>`;
+            html += `<a href="${escapeHtml(p.twitch)}" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" style="color: #9146FF; border-color: #9146FF;" title="Twitch: ${escapeHtml(p.twitch)}"><i class="fa-brands fa-twitch me-1"></i> Twitch</a>`;
         }
         if (p.kick) {
             temRede = true;
-            html += `<a href="${escapeHtml(p.kick)}" target="_blank" class="btn btn-sm btn-outline-success p-1 px-2 rounded-pill" style="color: #53FC18; border-color: #53FC18;" title="Kick: ${escapeHtml(p.kick)}"><i class="fa-brands fa-kick me-1"></i> Kick</a>`;
+            html += `<a href="${escapeHtml(p.kick)}" target="_blank" class="btn btn-sm btn-outline-secondary p-1 px-2 rounded-pill" style="color: #53FC18; border-color: #53FC18;" title="Kick: ${escapeHtml(p.kick)}"><i class="fa-brands fa-kick me-1"></i> Kick</a>`;
         }
 
         if (!temRede) {
@@ -590,27 +583,31 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="badge-status ${isAtivo ? 'ativo' : 'inativo'}">${isAtivo ? 'Ativo' : 'Inativo'}</span>
             </td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-parceiro" title="Editar Parceiro">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" 
-                            data-action="async-toggle" 
-                            data-url="/admin/api/parceiros/toggle.php" 
-                            data-id="${p.id}"
-                            title="${isAtivo ? 'Desativar na Home' : 'Ativar na Home'}">
-                        <i class="fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/parceiros/deletar.php" 
-                            data-id="${p.id}"
-                            data-name="${escapeHtml(p.nome)}"
-                            data-confirm="Tem certeza que deseja remover o parceiro ${escapeHtml(p.nome)}?"
-                            title="Deletar Parceiro">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-parceiro',
+                        title: 'Editar Parceiro',
+                    },
+                    {
+                        type: 'toggle',
+                        active: isAtivo,
+                        url: '/admin/api/parceiros/toggle.php',
+                        id: p.id,
+                        title_active: 'Desativar na Home',
+                        title_inactive: 'Ativar na Home',
+                        attrs: { 'data-versao-hash': p._versao_hash || '' },
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/parceiros/deletar.php',
+                        id: p.id,
+                        name: p.nome || '',
+                        confirm: `Tem certeza que deseja remover o parceiro ${p.nome || ''}?`,
+                        title: 'Deletar Parceiro',
+                        attrs: { 'data-versao-hash': p._versao_hash || '' },
+                    },
+                ])}
             </td>
         `;
         return tr;
@@ -651,14 +648,32 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const btnToggle = tr.querySelector('[data-action="async-toggle"]');
         if (btnToggle) {
-            btnToggle.title = isAtivo ? 'Desativar na Home' : 'Ativar na Home';
-            btnToggle.innerHTML = `<i class="fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+            const labelActive = btnToggle.dataset.labelActive || 'Desativar na Home';
+            const labelInactive = btnToggle.dataset.labelInactive || 'Ativar na Home';
+            const toggleLabel = isAtivo ? labelActive : labelInactive;
+            btnToggle.dataset.estadoAtual = isAtivo ? '1' : '0';
+            btnToggle.title = toggleLabel;
+            if (btnToggle.classList.contains('dropdown-item')) {
+                const iconEl = document.createElement('i');
+                iconEl.className = `fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}`;
+                const spanEl = document.createElement('span');
+                spanEl.textContent = toggleLabel;
+                btnToggle.replaceChildren(iconEl, spanEl);
+            } else {
+                btnToggle.innerHTML = `<i class="fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}"></i>`;
+            }
+            if (p._versao_hash !== undefined) {
+                btnToggle.dataset.versaoHash = p._versao_hash || '';
+            }
         }
 
         const btnDelete = tr.querySelector('[data-action="async-delete"]');
         if (btnDelete) {
             btnDelete.dataset.name = p.nome || '';
-            btnDelete.dataset.confirm = `Tem certeza que deseja remover o parceiro ${p.nome}?`;
+            btnDelete.dataset.confirm = `Tem certeza que deseja remover o parceiro ${p.nome || ''}?`;
+            if (p._versao_hash !== undefined) {
+                btnDelete.dataset.versaoHash = p._versao_hash || '';
+            }
         }
 
         // Se o nome foi alterado, reordena em ordem alfabética no DOM

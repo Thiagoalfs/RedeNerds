@@ -70,18 +70,15 @@ function renderIconeWebhook(?string $icone): string {
 }
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Webhooks</h4>
-        <p class="text-muted small mb-0">
-            <span data-item-counter><?php echo pluralizar(count($servidores), 'servidor', 'servidores'); ?></span>
-            <span class="mx-1">•</span>
-            <span class="text-success fw-medium" id="webhooks-resumo-completos"><?php echo pluralizar($totalCompletos, 'completo', 'completos'); ?></span>
-            <span class="mx-1">•</span>
-            <span class="text-muted fw-medium" id="webhooks-resumo-pendentes"><?php echo pluralizar($totalPendentes, 'pendente', 'pendentes'); ?></span>
-        </p>
-    </div>
-</div>
+<?php
+$subtitleWebhooks = '<span data-item-counter>' . pluralizar(count($servidores), 'servidor', 'servidores') . '</span>'
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-success fw-medium" id="webhooks-resumo-completos">' . pluralizar($totalCompletos, 'completo', 'completos') . '</span>'
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-muted fw-medium" id="webhooks-resumo-pendentes">' . pluralizar($totalPendentes, 'pendente', 'pendentes') . '</span>';
+
+adminPageHeader('Webhooks', $subtitleWebhooks);
+?>
 
 <?php if ($erroCarregamento !== ''): ?>
     <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -91,30 +88,23 @@ function renderIconeWebhook(?string $icone): string {
 <?php endif; ?>
 
 <?php
-function renderTabelaWebhooks(array $lista, array $webhooksPorServidor, string $emptyTitulo): void { ?>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;">Ícone</th>
-                        <th>Servidor</th>
-                        <th style="width: 150px;">Anúncios</th>
-                        <th style="width: 150px;">Atualizações</th>
-                        <th style="width: 180px;">Status Geral</th>
-                        <th class="text-end" style="width: 120px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
+function renderTabelaWebhooks(string $headerTitle, array $lista, array $webhooksPorServidor, string $emptyTitulo, string $cardClass = 'admin-card'): void {
+    adminTableCardStart([
+        'card_class' => $cardClass,
+        'header_title' => $headerTitle,
+        'header_right_html' => '<span class="text-muted small fw-medium">' . pluralizar(count($lista), 'servidor', 'servidores') . '</span>',
+        'columns' => [
+            ['label' => 'Ícone', 'style' => 'width: 60px;'],
+            'Servidor',
+            ['label' => 'Anúncios', 'style' => 'width: 150px;'],
+            ['label' => 'Atualizações', 'style' => 'width: 150px;'],
+            ['label' => 'Status Geral', 'style' => 'width: 180px;'],
+            ['label' => 'Ações', 'style' => 'width: 120px;', 'class' => 'text-end'],
+        ],
+    ]);
+    ?>
                     <?php if (empty($lista)): ?>
-                        <tr class="empty-row">
-                            <td colspan="6" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-brands fa-discord"></i></div>
-                                    <h6 class="empty-title"><?php echo htmlspecialchars($emptyTitulo, ENT_QUOTES, 'UTF-8'); ?></h6>
-                                </div>
-                            </td>
-                        </tr>
+                        <?php adminEmptyRow(6, $emptyTitulo, '', 'fa-brands fa-discord'); ?>
                     <?php else: ?>
                         <?php foreach ($lista as $srv):
                             $sid = (int)$srv['id'];
@@ -124,7 +114,7 @@ function renderTabelaWebhooks(array $lista, array $webhooksPorServidor, string $
                             $temAtualizacoes = $wAtualizacoes !== '';
 
                             if ($temAnuncios && $temAtualizacoes) {
-                                $resumoBadge = '<span class="badge-status visivel">Ambos cadastrados</span>';
+                                $resumoBadge = adminStatusBadge('visivel', 'Ambos cadastrados');
                             } elseif (!$temAnuncios && !$temAtualizacoes) {
                                 $resumoBadge = '<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25">Nenhum cadastrado</span>';
                             } elseif (!$temAnuncios) {
@@ -140,67 +130,55 @@ function renderTabelaWebhooks(array $lista, array $webhooksPorServidor, string $
                                 <small class="text-muted font-monospace js-col-role"><?php echo !empty($srv['discord_role_id']) ? 'Cargo ID: ' . htmlspecialchars($srv['discord_role_id'], ENT_QUOTES, 'UTF-8') : 'Sem cargo de menção'; ?></small>
                             </td>
                             <td class="js-col-anuncios">
-                                <?php if ($temAnuncios): ?>
-                                    <span class="badge-status visivel"><i class="fa-solid fa-check me-1"></i>Cadastrado</span>
-                                <?php else: ?>
-                                    <span class="badge-status oculto">Não vinculado</span>
-                                <?php endif; ?>
+                                <?php
+                                echo $temAnuncios
+                                    ? adminStatusBadge('visivel', 'Cadastrado', 'fa-solid fa-check')
+                                    : adminStatusBadge('oculto', 'Não vinculado');
+                                ?>
                             </td>
                             <td class="js-col-atualizacoes">
-                                <?php if ($temAtualizacoes): ?>
-                                    <span class="badge-status visivel"><i class="fa-solid fa-check me-1"></i>Cadastrado</span>
-                                <?php else: ?>
-                                    <span class="badge-status oculto">Não vinculado</span>
-                                <?php endif; ?>
+                                <?php
+                                echo $temAtualizacoes
+                                    ? adminStatusBadge('visivel', 'Cadastrado', 'fa-solid fa-check')
+                                    : adminStatusBadge('oculto', 'Não vinculado');
+                                ?>
                             </td>
                             <td class="js-col-resumo"><?php echo $resumoBadge; ?></td>
                             <td class="text-end text-nowrap">
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-primary js-btn-config-webhook"
-                                    title="Configurar Webhooks"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalConfigWebhook"
-                                    data-servidor-id="<?php echo $sid; ?>"
-                                    data-servidor-nome="<?php echo htmlspecialchars($srv['servername'], ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-url-anuncios="<?php echo htmlspecialchars($wAnuncios, ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-url-atualizacoes="<?php echo htmlspecialchars($wAtualizacoes, ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-role-id="<?php echo htmlspecialchars((string)($srv['discord_role_id'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>"
-                                >
-                                    <i class="fa-solid fa-pen-to-square me-1"></i>Configurar
-                                </button>
+                                <?php
+                                echo adminButton([
+                                    'label' => 'Configurar',
+                                    'icon' => 'fa-solid fa-pen-to-square',
+                                    'variant' => 'primary',
+                                    'class' => 'js-btn-config-webhook',
+                                    'title' => 'Configurar Webhooks',
+                                    'attrs' => [
+                                        'data-bs-toggle' => 'modal',
+                                        'data-bs-target' => '#modalConfigWebhook',
+                                        'data-servidor-id' => $sid,
+                                        'data-servidor-nome' => $srv['servername'],
+                                        'data-url-anuncios' => $wAnuncios,
+                                        'data-url-atualizacoes' => $wAtualizacoes,
+                                        'data-role-id' => (string)($srv['discord_role_id'] ?? ''),
+                                    ],
+                                ]);
+                                ?>
                             </td>
                         </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-<?php } ?>
+    <?php
+    adminTableCardEnd();
+}
 
-<!-- TABELA 1: SERVIDORES ATIVOS / VISÍVEIS -->
-<div class="admin-card mb-4">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Servidores Visíveis</h6>
-        <span class="text-muted small fw-medium"><?php echo pluralizar(count($servidoresAtivos), 'servidor', 'servidores'); ?></span>
-    </div>
-    <?php renderTabelaWebhooks($servidoresAtivos, $webhooksPorServidor, 'Nenhum servidor visível cadastrado'); ?>
-</div>
-
-<!-- TABELA 2: SERVIDORES OCULTOS / INATIVOS -->
-<div class="admin-card">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Servidores Ocultos</h6>
-        <span class="text-muted small fw-medium"><?php echo pluralizar(count($servidoresInativos), 'servidor', 'servidores'); ?></span>
-    </div>
-    <?php renderTabelaWebhooks($servidoresInativos, $webhooksPorServidor, 'Nenhum servidor oculto cadastrado'); ?>
-</div>
+renderTabelaWebhooks('Servidores Visíveis', $servidoresAtivos, $webhooksPorServidor, 'Nenhum servidor visível cadastrado', 'admin-card mb-4');
+renderTabelaWebhooks('Servidores Ocultos', $servidoresInativos, $webhooksPorServidor, 'Nenhum servidor oculto cadastrado', 'admin-card');
+?>
 
 <!-- MODAL: CONFIGURAR WEBHOOKS -->
-<div class="modal fade" id="modalConfigWebhook" tabindex="-1" aria-labelledby="modalConfigWebhookLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalConfigWebhook" tabindex="-1" aria-labelledby="modalConfigWebhookLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formConfigWebhook">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken ?? ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="servidor_id" id="webhook-servidor-id">
@@ -208,7 +186,7 @@ function renderTabelaWebhooks(array $lista, array $webhooksPorServidor, string $
                     <h5 class="modal-title fw-bold" id="modalConfigWebhookLabel">Webhooks — <span id="webhook-servidor-nome"></span></h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label for="webhook-url-anuncios" class="form-label fw-bold">Webhook de Anúncios</label>
                         <input type="url" class="form-control form-control-sm" id="webhook-url-anuncios" name="webhook_anuncios" placeholder="https://discord.com/api/webhooks/...">
@@ -226,7 +204,7 @@ function renderTabelaWebhooks(array $lista, array $webhooksPorServidor, string $
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-salvar-webhook">
                         <i class="fa-solid fa-floppy-disk me-1"></i>Salvar Alterações
                     </button>

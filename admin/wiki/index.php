@@ -55,7 +55,7 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
     <div class="d-flex align-items-center flex-wrap gap-2">
         <!-- TOGGLE GERAL DA WIKI (PÚBLICA / NAVBAR) -->
         <button type="button" id="btn-toggle-wiki-geral"
-                class="btn btn-sm <?php echo $wikiHabilitada ? 'btn-outline-success' : 'btn-outline-danger'; ?>"
+                class="btn btn-sm <?php echo $wikiHabilitada ? 'btn-outline-secondary' : 'btn-outline-danger'; ?>"
                 data-wiki-ativa="<?php echo $wikiHabilitada ? '1' : '0'; ?>"
                 title="<?php echo $wikiHabilitada ? 'Clique para ocultar a Wiki no site' : 'Clique para ativar a visualização pública da Wiki'; ?>"
                 onclick="alternarWikiGeral(this)">
@@ -64,7 +64,7 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
         </button>
 
         <a href="/wiki/" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver Wiki</a>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarArtigo">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarArtigo">
             <i class="fa-solid fa-plus me-1"></i> Novo Artigo
         </button>
     </div>
@@ -88,33 +88,34 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
 </div>
 
 <!-- FILTROS E BUSCA EM TEMPO REAL -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" id="form-filtro-wiki" class="row g-2 align-items-center" onsubmit="event.preventDefault();">
-            <div class="col-12 col-md-4">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" id="filtro-wiki-busca" class="form-control" placeholder="Buscar por título, autor...">
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <select name="servidor_id" id="filtro-wiki-servidor" class="form-select form-select-sm">
-                    <option value="">Filtrar por Servidor: Todos</option>
-                    <?php foreach ($servidores as $s): ?>
-                        <option value="<?php echo (int)$s['id']; ?>" <?php echo ($filtroServidor === (int)$s['id']) ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <?php if ($filtroServidor > 0): ?>
-                <div class="col-12 col-md-2">
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm w-100">Limpar Filtro</a>
-                </div>
-            <?php endif; ?>
-        </form>
-    </div>
-</div>
+<?php
+$opcoesServidoresWiki = ['' => 'Todos'];
+foreach ($servidores as $s) {
+    $opcoesServidoresWiki[(string)(int)$s['id']] = (string)$s['servername'];
+}
+adminFilterBar([
+    'action' => 'index.php',
+    'form_attrs' => ['id' => 'form-filtro-wiki', 'onsubmit' => 'event.preventDefault();'],
+    'search' => [
+        'name' => 'busca',
+        'id' => 'filtro-wiki-busca',
+        'value' => '',
+        'placeholder' => 'Buscar por título, autor...',
+    ],
+    'selects' => [
+        [
+            'name' => 'servidor_id',
+            'id' => 'filtro-wiki-servidor',
+            'label' => 'Servidor',
+            'value' => $filtroServidor > 0 ? (string)$filtroServidor : '',
+            'options' => $opcoesServidoresWiki,
+        ],
+    ],
+    'show_submit' => false,
+    'has_filters' => ($filtroServidor > 0),
+    'clear_url' => 'index.php',
+]);
+?>
 
 <!-- TABELA DE ARTIGOS -->
 <div class="admin-card">
@@ -192,27 +193,31 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                                 </td>
                                 <td class="text-muted small js-artigo-data"><?php echo date('d/m/Y H:i', strtotime($art['criado_em'])); ?></td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-artigo" title="Editar Artigo">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/wiki/toggle.php" 
-                                                data-id="<?php echo (int)$art['id']; ?>" 
-                                                title="<?php echo $art['publicado'] ? 'Ocultar' : 'Publicar'; ?>">
-                                            <i class="fa-solid <?php echo $art['publicado'] ? 'fa-eye' : 'fa-eye-slash'; ?>"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/wiki/deletar.php" 
-                                                data-id="<?php echo (int)$art['id']; ?>" 
-                                                data-name="<?php echo htmlspecialchars($art['titulo'], ENT_QUOTES, 'UTF-8'); ?>" 
-                                                data-confirm="Deletar o artigo <?php echo htmlspecialchars($art['titulo'], ENT_QUOTES, 'UTF-8'); ?> da wiki?" 
-                                                title="Deletar">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
+                                    <?php
+                                    echo adminActionButtons([
+                                        [
+                                            'type' => 'edit',
+                                            'class' => 'btn-abrir-editar-artigo',
+                                            'title' => 'Editar Artigo',
+                                        ],
+                                        [
+                                            'type' => 'toggle',
+                                            'active' => !empty($art['publicado']),
+                                            'url' => '/admin/api/wiki/toggle.php',
+                                            'id' => (int)$art['id'],
+                                            'title_active' => 'Ocultar',
+                                            'title_inactive' => 'Publicar',
+                                        ],
+                                        [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/wiki/deletar.php',
+                                            'id' => (int)$art['id'],
+                                            'name' => (string)$art['titulo'],
+                                            'confirm' => 'Deletar o artigo ' . (string)$art['titulo'] . ' da wiki?',
+                                            'title' => 'Deletar',
+                                        ],
+                                    ]);
+                                    ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -224,9 +229,9 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
 </div>
 
 <!-- MODAL: CRIAR ARTIGO -->
-<div class="modal fade" id="modalCriarArtigo" tabindex="-1" aria-labelledby="modalCriarArtigoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarArtigo" tabindex="-1" aria-labelledby="modalCriarArtigoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarArtigo">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -235,7 +240,7 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
                             <label for="criar-servidor_id" class="form-label fw-bold">Servidor de Destino <span class="text-danger">*</span></label>
@@ -287,8 +292,8 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-artigo">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-artigo">
                         <i class="fa-solid fa-check me-1"></i> Criar Artigo
                     </button>
                 </div>
@@ -298,9 +303,9 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
 </div>
 
 <!-- MODAL: EDITAR ARTIGO -->
-<div class="modal fade" id="modalEditarArtigo" tabindex="-1" aria-labelledby="modalEditarArtigoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarArtigo" tabindex="-1" aria-labelledby="modalEditarArtigoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarArtigo">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-artigo-id" value="">
@@ -313,7 +318,7 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="row g-2 mb-2">
                         <div class="col-md-6">
                             <label for="edit-servidor_id" class="form-label fw-bold">Servidor de Destino <span class="text-danger">*</span></label>
@@ -361,7 +366,7 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-artigo">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -372,9 +377,9 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
 </div>
 
 <!-- MODAL RÁPIDO PARA CRIAR NOVA CATEGORIA -->
-<div class="modal fade" id="modalNovaCategoriaRapida" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+<div class="modal fade admin-modal-minimal" id="modalNovaCategoriaRapida" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="form-nova-cat-rapida" onsubmit="criarCategoriaRapida(event)">
                 <div class="modal-header">
                     <h6 class="modal-title fw-bold">Nova Categoria</h6>
@@ -396,8 +401,8 @@ $categoriasIniciais = $primeiroServidorId > 0 ? getCategoriasServidorWiki($pdo, 
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" id="btn-submit-cat-rapida" class="btn btn-success btn-sm">Criar e Selecionar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" id="btn-submit-cat-rapida" class="btn btn-primary btn-sm">Criar e Selecionar</button>
                 </div>
             </form>
         </div>
@@ -426,7 +431,7 @@ function alternarWikiGeral(btn) {
         .then(res => {
             const ativa = res.wiki_habilitada !== undefined ? Boolean(res.wiki_habilitada) : !estavaAtiva;
             btn.dataset.wikiAtiva = ativa ? '1' : '0';
-            btn.className = 'btn btn-sm ' + (ativa ? 'btn-outline-success' : 'btn-outline-danger');
+            btn.className = 'btn btn-sm ' + (ativa ? 'btn-outline-secondary' : 'btn-outline-danger');
             btn.title = ativa ? 'Clique para ocultar a Wiki no site' : 'Clique para ativar a visualização pública da Wiki';
             btn.innerHTML = '<i class="fa-solid ' + (ativa ? 'fa-globe' : 'fa-eye-slash') + ' me-1"></i> Wiki: ' + (ativa ? 'Ativa' : 'Oculta');
             window.AdminToast.success(res.mensagem || label);
@@ -590,27 +595,29 @@ document.addEventListener('DOMContentLoaded', function() {
             </td>
             <td class="text-muted small js-artigo-data">${dataFormatada}</td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-artigo" title="Editar Artigo">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" 
-                            data-action="async-toggle" 
-                            data-url="/admin/api/wiki/toggle.php" 
-                            data-id="${art.id}" 
-                            title="${art.publicado ? 'Ocultar' : 'Publicar'}">
-                        <i class="fa-solid ${art.publicado ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/wiki/deletar.php" 
-                            data-id="${art.id}" 
-                            data-name="${escapeHtml(art.titulo)}" 
-                            data-confirm="Deletar o artigo ${escapeHtml(art.titulo)} da wiki?" 
-                            title="Deletar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-artigo',
+                        title: 'Editar Artigo',
+                    },
+                    {
+                        type: 'toggle',
+                        active: Boolean(art.publicado),
+                        url: '/admin/api/wiki/toggle.php',
+                        id: art.id,
+                        title_active: 'Ocultar',
+                        title_inactive: 'Publicar',
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/wiki/deletar.php',
+                        id: art.id,
+                        name: art.titulo || '',
+                        confirm: `Deletar o artigo ${art.titulo || ''} da wiki?`,
+                        title: 'Deletar',
+                    },
+                ])}
             </td>
         `;
         return tr;

@@ -233,352 +233,263 @@ try {
 }
 </style>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Pacotes VIP da Loja</h4>
-        <p class="text-muted small mb-0">
-            <span data-item-counter><?php echo pluralizar(count($vips), 'pacote', 'pacotes'); ?></span> VIP <?php echo count($vips) === 1 ? 'cadastrado' : 'cadastrados'; ?>
-            <span class="mx-1">•</span>
-            <span class="text-success fw-medium" data-item-counter-ativos-summary><?php echo pluralizar(count($vipsAtivos), 'ativo', 'ativos'); ?></span>
-            <span class="mx-1">•</span>
-            <span class="text-muted fw-medium" data-item-counter-inativos-summary><?php echo pluralizar(count($vipsInativos), 'inativo', 'inativos'); ?></span>
-        </p>
-    </div>
-    <div class="d-flex gap-2">
-        <a href="/loja/" target="_blank" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Ver Loja</a>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarVip">
-            <i class="fa-solid fa-plus me-1"></i> Novo Pacote VIP
-        </button>
-    </div>
-</div>
+<?php
+function renderLinhaVip(array $v, array $servidoresMap, bool $isAtivosTable = true): void
+{
+    $isMulti = empty($v['servidor_id']) || (int)$v['servidor_id'] === 0 || in_array(strtolower(trim($v['servidor'] ?? '')), ['todos', 'global', 'rede']);
+    $srvNome = $isMulti ? 'Todos os Servidores' : ($v['servidor_nome_oficial'] ?: ($servidoresMap[$v['servidor_id']]['servername'] ?? ($v['servidor'] ?: 'Servidor')));
+    $srvCor = $isMulti ? '#0284c7' : ($v['servidor_cor'] ?: ($servidoresMap[$v['servidor_id'] ?? $v['servidor']]['themecolor'] ?? '#B971DA'));
+    $cor1 = !empty($v['cor1']) ? $v['cor1'] : '#ffffff';
+    $cor2 = !empty($v['cor2']) ? $v['cor2'] : '#ffffff';
+    $isAtivo = !empty($v['ativo']);
 
-<?php if (isset($_GET['msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+    $srvBadgeData = $isMulti
+        ? ['servername' => 'Todos os Servidores', 'themecolor' => '#0284c7', 'icon' => 'fa-solid fa-globe']
+        : ['servername' => $srvNome, 'themecolor' => $srvCor, 'icon' => !empty($v['servidor_icone']) ? $v['servidor_icone'] : 'fa-solid fa-server'];
+    $srvBadgeHtml = str_replace('class="badge', 'class="badge js-vip-servidor', adminServerBadge($srvBadgeData));
 
-<?php if (isset($_GET['erro'])): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['erro'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
-
-<!-- FILTROS -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
-            <div class="col-12 col-md-6">
-                <select name="servidor" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="">Filtrar por Servidor: Todos os Servidores</option>
-                    <option value="multi" <?php echo ($filtroServidor === 'multi' || $filtroServidor === '0') ? 'selected' : ''; ?>>🌐 Apenas Pacotes Multiservidor (Rede)</option>
-                    <?php foreach ($servidores as $s): ?>
-                        <option value="<?php echo (int)$s['id']; ?>" <?php echo ((string)$filtroServidor === (string)$s['id'] || $filtroServidor === $s['servername'] || $filtroServidor === $s['nome']) ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($s['servername'], ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <?php if ($filtroServidor !== ''): ?>
-                <div class="col-12 col-md-2">
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm w-100">Limpar Filtro</a>
+    $d = isset($v['duracao_dias']) ? (int)$v['duracao_dias'] : 30;
+    $duracaoTexto = ($d === 0) ? 'Permanente' : ($d . ' dias');
+    ?>
+    <tr id="vip-row-<?php echo (int)$v['id']; ?>"
+        data-id="<?php echo (int)$v['id']; ?>"
+        data-versao-hash="<?php echo adminEsc($v['_versao_hash']); ?>"
+        data-servidor-id="<?php echo (int)$v['servidor_id']; ?>"
+        data-nome="<?php echo adminEsc($v['nome']); ?>"
+        data-package-id="<?php echo adminEsc($v['packageId'] ?? ''); ?>"
+        data-preco="<?php echo adminEsc(number_format((float)$v['preco'], 2, '.', '')); ?>"
+        data-duracao-dias="<?php echo $d; ?>"
+        data-destaque="<?php echo !empty($v['destaque']) ? '1' : '0'; ?>"
+        data-ativo="<?php echo $isAtivo ? '1' : '0'; ?>"
+        data-cor1="<?php echo adminEsc($cor1); ?>"
+        data-cor2="<?php echo adminEsc($cor2); ?>"
+        data-cor-tipo="<?php echo adminEsc($v['cor_tipo'] ?? 'colorwheel'); ?>"
+        data-cor-string="<?php echo adminEsc($v['cor_string'] ?? ''); ?>"
+        data-imagem-kit="<?php echo adminEsc($v['imagem_kit'] ?? ''); ?>"
+        data-vantagens="<?php echo adminEsc($v['vantagens'] ?? '[]'); ?>">
+        <td><?php echo $srvBadgeHtml; ?></td>
+        <td>
+            <div class="d-flex flex-column">
+                <div class="d-flex align-items-center gap-1">
+                    <strong class="text-dark js-vip-nome"><?php echo adminEsc($v['nome']); ?></strong>
+                    <span class="js-vip-destaque-badge">
+                        <?php if (!empty($v['destaque'])): ?>
+                            <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;" title="Destaque / Mais Popular na loja">
+                                <i class="fa-solid fa-star me-1"></i>Destaque
+                            </span>
+                        <?php endif; ?>
+                    </span>
                 </div>
-            <?php endif; ?>
-        </form>
-    </div>
-</div>
+            </div>
+        </td>
+        <td>
+            <span class="badge bg-light text-dark border font-monospace js-vip-package" style="font-size: 0.78rem;">
+                <?php echo adminEsc($v['packageId'] ?? ''); ?>
+            </span>
+        </td>
+        <td>
+            <strong class="text-success fw-bold font-monospace js-vip-preco">
+                R$ <?php echo number_format((float)$v['preco'], 2, ',', '.'); ?>
+            </strong>
+        </td>
+        <td>
+            <span class="text-muted small js-vip-duracao"><?php echo adminEsc($duracaoTexto); ?></span>
+        </td>
+        <td>
+            <?php
+            if ($isAtivosTable) {
+                echo adminStatusBadge('ativo', 'Ativo');
+            } elseif (($v['motivo_inativo'] ?? '') === 'servidor_oculto') {
+                echo adminStatusBadge('pendente', 'Servidor Oculto', 'fa-solid fa-triangle-exclamation', 'O pacote está ativo, mas o servidor está desativado no painel');
+            } elseif (($v['motivo_inativo'] ?? '') === 'ambos_inativos') {
+                echo adminStatusBadge('inativo', 'Inativo');
+                echo adminStatusBadge('pendente', 'Servidor Oculto', 'fa-solid fa-triangle-exclamation', 'Servidor também está desativado', 'ms-1');
+            } else {
+                echo adminStatusBadge('inativo', 'Inativo');
+            }
+            ?>
+        </td>
+        <td class="text-end text-nowrap">
+            <?php
+            echo adminActionButtons([
+                [
+                    'type' => 'edit',
+                    'class' => 'btn-abrir-editar-vip',
+                    'title' => 'Editar VIP',
+                    'attrs' => [
+                        'aria-label' => 'Editar pacote VIP ' . $v['nome'],
+                    ],
+                ],
+                [
+                    'type' => 'toggle',
+                    'active' => $isAtivo,
+                    'url' => '/admin/api/vips/toggle.php',
+                    'id' => (int)$v['id'],
+                    'title_active' => 'Desativar da loja',
+                    'title_inactive' => 'Ativar na loja',
+                    'attrs' => [
+                        'aria-label' => ($isAtivo ? 'Desativar pacote VIP ' : 'Ativar pacote VIP ') . $v['nome'],
+                    ],
+                ],
+                [
+                    'type' => 'delete',
+                    'url' => '/admin/api/vips/deletar.php',
+                    'id' => (int)$v['id'],
+                    'name' => $v['nome'],
+                    'confirm' => 'Tem certeza que deseja excluir o pacote ' . $v['nome'] . ' do servidor ' . $srvNome . '?',
+                    'title' => 'Deletar VIP',
+                    'attrs' => [
+                        'aria-label' => 'Excluir pacote VIP ' . $v['nome'],
+                    ],
+                ],
+            ]);
+            ?>
+        </td>
+    </tr>
+    <?php
+}
 
-<!-- TABELA 1: VIPS ATIVOS -->
-<div class="admin-card mb-4">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Pacotes VIP Ativos</h6>
-        <span class="text-muted small fw-medium" data-item-counter-ativos>
-            <?php echo pluralizar(count($vipsAtivos), 'pacote', 'pacotes'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin table-sticky-mobile align-middle mb-0" id="tabela-vips-ativos">
-                <thead>
-                    <tr>
-                        <th style="width: 160px;">Servidor</th>
-                        <th>Pacote VIP</th>
-                        <th style="width: 160px;">Package ID</th>
-                        <th style="width: 140px;">Preço</th>
-                        <th style="width: 120px;">Duração</th>
-                        <th style="width: 110px;">Status</th>
-                        <th class="text-end" style="width: 130px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-vips-ativos">
-                    <?php if (empty($vipsAtivos)): ?>
-                        <tr class="empty-row" id="linha-sem-vips-ativos">
-                            <td colspan="7" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-solid fa-gem"></i></div>
-                                    <h6 class="empty-title">Nenhum pacote VIP ativo</h6>
-                                    <p class="empty-desc">Cadastre um novo plano VIP para começar a vender na loja.</p>
-                                    <button type="button" class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalCriarVip">
-                                        <i class="fa-solid fa-plus me-1"></i> Cadastrar Pacote VIP
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($vipsAtivos as $v): 
-                            $isMulti = empty($v['servidor_id']) || (int)$v['servidor_id'] === 0 || in_array(strtolower(trim($v['servidor'] ?? '')), ['todos', 'global', 'rede']);
-                            $srvNome = $isMulti ? 'Todos os Servidores' : ($v['servidor_nome_oficial'] ?: ($servidoresMap[$v['servidor_id']]['servername'] ?? ($v['servidor'] ?: 'Servidor')));
-                            $srvCor = $isMulti ? '#0284c7' : ($v['servidor_cor'] ?: ($servidoresMap[$v['servidor_id'] ?? $v['servidor']]['themecolor'] ?? '#B971DA'));
-                            $cor1 = !empty($v['cor1']) ? $v['cor1'] : '#ffffff';
-                            $cor2 = !empty($v['cor2']) ? $v['cor2'] : '#ffffff';
-                        ?>
-                            <tr id="vip-row-<?php echo (int)$v['id']; ?>"
-                                data-id="<?php echo (int)$v['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars($v['_versao_hash'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-servidor-id="<?php echo (int)$v['servidor_id']; ?>"
-                                data-nome="<?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-package-id="<?php echo htmlspecialchars($v['packageId'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-preco="<?php echo htmlspecialchars(number_format((float)$v['preco'], 2, '.', ''), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-duracao-dias="<?php echo (int)($v['duracao_dias'] ?? 30); ?>"
-                                data-destaque="<?php echo !empty($v['destaque']) ? '1' : '0'; ?>"
-                                data-ativo="<?php echo !empty($v['ativo']) ? '1' : '0'; ?>"
-                                data-cor1="<?php echo htmlspecialchars($cor1, ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor2="<?php echo htmlspecialchars($cor2, ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor-tipo="<?php echo htmlspecialchars($v['cor_tipo'] ?? 'colorwheel', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor-string="<?php echo htmlspecialchars($v['cor_string'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-vantagens="<?php echo htmlspecialchars($v['vantagens'] ?? '[]', ENT_QUOTES, 'UTF-8'); ?>">
-                                <td>
-                                    <span class="badge js-vip-servidor" style="background-color: <?php echo htmlspecialchars($srvCor, ENT_QUOTES, 'UTF-8'); ?>; color: #fff; font-weight: 600;">
-                                        <i class="fa-solid <?php echo $isMulti ? 'fa-globe' : 'fa-server'; ?> me-1"></i>
-                                        <?php echo htmlspecialchars($srvNome, ENT_QUOTES, 'UTF-8'); ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-column">
-                                        <div class="d-flex align-items-center gap-1">
-                                            <strong class="text-dark js-vip-nome"><?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
-                                            <span class="js-vip-destaque-badge">
-                                                <?php if (!empty($v['destaque'])): ?>
-                                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;" title="Destaque / Mais Popular na loja">
-                                                        <i class="fa-solid fa-star me-1"></i>Destaque
-                                                    </span>
-                                                <?php endif; ?>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border font-monospace js-vip-package" style="font-size: 0.78rem;">
-                                        <?php echo htmlspecialchars($v['packageId'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <strong class="text-success fw-bold font-monospace js-vip-preco">
-                                        R$ <?php echo number_format((float)$v['preco'], 2, ',', '.'); ?>
-                                    </strong>
-                                </td>
-                                <td>
-                                    <span class="text-muted small js-vip-duracao">
-                                        <?php 
-                                        $d = isset($v['duracao_dias']) ? (int)$v['duracao_dias'] : 30;
-                                        if ($d === 0) {
-                                            echo 'Permanente';
-                                        } else {
-                                            echo $d . ' dias';
-                                        }
-                                        ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <span class="badge-status ativo">Ativo</span>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-vip" title="Editar VIP" aria-label="Editar pacote VIP <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/vips/toggle.php" 
-                                                data-id="<?php echo (int)$v['id']; ?>"
-                                                title="Desativar da loja"
-                                                aria-label="Desativar pacote VIP <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-eye"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/vips/deletar.php" 
-                                                data-id="<?php echo (int)$v['id']; ?>"
-                                                data-name="<?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-confirm="Tem certeza que deseja excluir o pacote <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?> do servidor <?php echo htmlspecialchars($srvNome, ENT_QUOTES, 'UTF-8'); ?>?"
-                                                title="Deletar VIP"
-                                                aria-label="Excluir pacote VIP <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+$subtitleHtml = '<span data-item-counter>' . adminEsc(pluralizar(count($vips), 'pacote', 'pacotes')) . '</span> VIP ' . (count($vips) === 1 ? 'cadastrado' : 'cadastrados')
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-success fw-medium" data-item-counter-ativos-summary>' . adminEsc(pluralizar(count($vipsAtivos), 'ativo', 'ativos')) . '</span>'
+    . '<span class="mx-1">•</span>'
+    . '<span class="text-muted fw-medium" data-item-counter-inativos-summary>' . adminEsc(pluralizar(count($vipsInativos), 'inativo', 'inativos')) . '</span>';
 
-<!-- TABELA 2: VIPS INATIVOS OU COM SERVIDOR DESATIVADO -->
-<div class="admin-card">
-    <div class="admin-card-header d-flex align-items-center justify-content-between">
-        <h6 class="admin-card-title mb-0">Pacotes VIP Inativos / Servidor Desativado</h6>
-        <span class="text-muted small fw-medium" data-item-counter-inativos>
-            <?php echo pluralizar(count($vipsInativos), 'pacote', 'pacotes'); ?>
-        </span>
-    </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin table-sticky-mobile align-middle mb-0" id="tabela-vips-inativos">
-                <thead>
-                    <tr>
-                        <th style="width: 160px;">Servidor</th>
-                        <th>Pacote VIP</th>
-                        <th style="width: 160px;">Package ID</th>
-                        <th style="width: 140px;">Preço</th>
-                        <th style="width: 120px;">Duração</th>
-                        <th style="width: 180px;">Status</th>
-                        <th class="text-end" style="width: 130px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-vips-inativos">
-                    <?php if (empty($vipsInativos)): ?>
-                        <tr class="empty-row" id="linha-sem-vips-inativos">
-                            <td colspan="7" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-regular fa-folder-open"></i></div>
-                                    <h6 class="empty-title">Nenhum pacote VIP inativo</h6>
-                                    <p class="empty-desc">Todos os pacotes VIP cadastrados estão ativos na loja.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($vipsInativos as $v): 
-                            $isMulti = empty($v['servidor_id']) || (int)$v['servidor_id'] === 0 || in_array(strtolower(trim($v['servidor'] ?? '')), ['todos', 'global', 'rede']);
-                            $srvNome = $isMulti ? 'Todos os Servidores' : ($v['servidor_nome_oficial'] ?: ($servidoresMap[$v['servidor_id']]['servername'] ?? ($v['servidor'] ?: 'Servidor')));
-                            $srvCor = $isMulti ? '#0284c7' : ($v['servidor_cor'] ?: ($servidoresMap[$v['servidor_id'] ?? $v['servidor']]['themecolor'] ?? '#B971DA'));
-                            $cor1 = !empty($v['cor1']) ? $v['cor1'] : '#ffffff';
-                            $cor2 = !empty($v['cor2']) ? $v['cor2'] : '#ffffff';
-                        ?>
-                            <tr id="vip-row-<?php echo (int)$v['id']; ?>"
-                                data-id="<?php echo (int)$v['id']; ?>"
-                                data-versao-hash="<?php echo htmlspecialchars($v['_versao_hash'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-servidor-id="<?php echo (int)$v['servidor_id']; ?>"
-                                data-nome="<?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                data-package-id="<?php echo htmlspecialchars($v['packageId'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-preco="<?php echo htmlspecialchars(number_format((float)$v['preco'], 2, '.', ''), ENT_QUOTES, 'UTF-8'); ?>"
-                                data-duracao-dias="<?php echo (int)($v['duracao_dias'] ?? 30); ?>"
-                                data-destaque="<?php echo !empty($v['destaque']) ? '1' : '0'; ?>"
-                                data-ativo="<?php echo !empty($v['ativo']) ? '1' : '0'; ?>"
-                                data-cor1="<?php echo htmlspecialchars($cor1, ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor2="<?php echo htmlspecialchars($cor2, ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor-tipo="<?php echo htmlspecialchars($v['cor_tipo'] ?? 'colorwheel', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-cor-string="<?php echo htmlspecialchars($v['cor_string'] ?? '', ENT_QUOTES, 'UTF-8'); ?>"
-                                data-vantagens="<?php echo htmlspecialchars($v['vantagens'] ?? '[]', ENT_QUOTES, 'UTF-8'); ?>">
-                                <td>
-                                    <span class="badge js-vip-servidor" style="background-color: <?php echo htmlspecialchars($srvCor, ENT_QUOTES, 'UTF-8'); ?>; color: #fff; font-weight: 600;">
-                                        <i class="fa-solid <?php echo $isMulti ? 'fa-globe' : 'fa-server'; ?> me-1"></i>
-                                        <?php echo htmlspecialchars($srvNome, ENT_QUOTES, 'UTF-8'); ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <div class="d-flex flex-column">
-                                        <div class="d-flex align-items-center gap-1">
-                                            <strong class="text-dark js-vip-nome"><?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
-                                            <span class="js-vip-destaque-badge">
-                                                <?php if (!empty($v['destaque'])): ?>
-                                                    <span class="badge bg-warning text-dark ms-1" style="font-size: 0.65rem;" title="Destaque / Mais Popular na loja">
-                                                        <i class="fa-solid fa-star me-1"></i>Destaque
-                                                    </span>
-                                                <?php endif; ?>
-                                            </span>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border font-monospace js-vip-package" style="font-size: 0.78rem;">
-                                        <?php echo htmlspecialchars($v['packageId'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <strong class="text-success fw-bold font-monospace js-vip-preco">
-                                        R$ <?php echo number_format((float)$v['preco'], 2, ',', '.'); ?>
-                                    </strong>
-                                </td>
-                                <td>
-                                    <span class="text-muted small js-vip-duracao">
-                                        <?php 
-                                        $d = isset($v['duracao_dias']) ? (int)$v['duracao_dias'] : 30;
-                                        if ($d === 0) {
-                                            echo 'Permanente';
-                                        } else {
-                                            echo $d . ' dias';
-                                        }
-                                        ?>
-                                    </span>
-                                </td>
-                                <td>
-                                    <?php if ($v['motivo_inativo'] === 'servidor_oculto'): ?>
-                                        <span class="badge-status pendente" title="O pacote está ativo, mas o servidor está desativado no painel">
-                                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Servidor Oculto
-                                        </span>
-                                    <?php elseif ($v['motivo_inativo'] === 'ambos_inativos'): ?>
-                                        <span class="badge-status inativo">Inativo</span>
-                                        <span class="badge-status pendente ms-1" title="Servidor também está desativado">
-                                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Servidor Oculto
-                                        </span>
-                                    <?php else: ?>
-                                        <span class="badge-status inativo">Inativo</span>
-                                    <?php endif; ?>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-vip" title="Editar VIP" aria-label="Editar pacote VIP <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-outline-secondary" 
-                                                data-action="async-toggle" 
-                                                data-url="/admin/api/vips/toggle.php" 
-                                                data-id="<?php echo (int)$v['id']; ?>"
-                                                title="<?php echo !empty($v['ativo']) ? 'Desativar da loja' : 'Ativar na loja'; ?>"
-                                                aria-label="<?php echo !empty($v['ativo']) ? 'Desativar pacote VIP ' . htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8') : 'Ativar pacote VIP ' . htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid <?php echo !empty($v['ativo']) ? 'fa-eye' : 'fa-eye-slash'; ?>"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/vips/deletar.php" 
-                                                data-id="<?php echo (int)$v['id']; ?>"
-                                                data-name="<?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>"
-                                                data-confirm="Tem certeza que deseja excluir o pacote <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?> do servidor <?php echo htmlspecialchars($srvNome, ENT_QUOTES, 'UTF-8'); ?>?"
-                                                title="Deletar VIP"
-                                                aria-label="Excluir pacote VIP <?php echo htmlspecialchars($v['nome'], ENT_QUOTES, 'UTF-8'); ?>">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+adminPageHeader('Pacotes VIP da Loja', $subtitleHtml, [
+    [
+        'label' => 'Ver Loja',
+        'icon' => 'fa-solid fa-arrow-up-right-from-square',
+        'variant' => 'outline-secondary',
+        'href' => '/loja/',
+        'attrs' => ['target' => '_blank'],
+    ],
+    [
+        'label' => 'Novo Pacote VIP',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarVip',
+        ],
+    ],
+]);
+
+adminFlashAlerts();
+
+// FILTROS
+$filtroServidorOptions = [
+    '' => 'Filtrar por Servidor: Todos os Servidores',
+    'multi' => '🌐 Apenas Pacotes Multiservidor (Rede)',
+];
+$filtroServidorSelected = ($filtroServidor === 'multi' || $filtroServidor === '0') ? 'multi' : '';
+foreach ($servidores as $s) {
+    $optVal = (string)(int)$s['id'];
+    $filtroServidorOptions[$optVal] = $s['servername'];
+    if ((string)$filtroServidor === $optVal || $filtroServidor === $s['servername'] || $filtroServidor === $s['nome']) {
+        $filtroServidorSelected = $optVal;
+    }
+}
+
+adminFilterBar([
+    'action' => 'index.php',
+    'selects' => [
+        [
+            'name' => 'servidor',
+            'value' => $filtroServidorSelected,
+            'options' => $filtroServidorOptions,
+            'col' => 'col-12 col-md-6',
+            'onchange_submit' => true,
+            'aria_label' => 'Filtrar por Servidor',
+        ],
+    ],
+    'has_filters' => $filtroServidor !== '',
+    'clear_url' => 'index.php',
+    'actions_col' => 'col-12 col-md-2 d-flex gap-2',
+]);
+
+$colunasVipsBase = [
+    ['label' => 'Servidor', 'style' => 'width: 160px;'],
+    'Pacote VIP',
+    ['label' => 'Package ID', 'style' => 'width: 160px;'],
+    ['label' => 'Preço', 'style' => 'width: 140px;'],
+    ['label' => 'Duração', 'style' => 'width: 120px;'],
+    ['label' => 'Status', 'style' => 'width: 110px;'],
+    ['label' => 'Ações', 'class' => 'text-end', 'style' => 'width: 130px;'],
+];
+
+// TABELA 1: VIPS ATIVOS
+adminTableCardStart([
+    'card_class' => 'admin-card mb-4',
+    'header_title' => 'Pacotes VIP Ativos',
+    'header_right_html' => '<span class="text-muted small fw-medium" data-item-counter-ativos>' . adminEsc(pluralizar(count($vipsAtivos), 'pacote', 'pacotes')) . '</span>',
+    'table_id' => 'tabela-vips-ativos',
+    'table_class' => 'table table-admin table-sticky-mobile align-middle mb-0',
+    'tbody_id' => 'lista-vips-ativos',
+    'columns' => $colunasVipsBase,
+]);
+
+if (empty($vipsAtivos)) {
+    adminEmptyRow(
+        7,
+        'Nenhum pacote VIP ativo',
+        'Cadastre um novo plano VIP para começar a vender na loja.',
+        'fa-solid fa-gem',
+        'linha-sem-vips-ativos',
+        adminButton([
+            'label' => 'Cadastrar Pacote VIP',
+            'icon' => 'fa-solid fa-plus',
+            'variant' => 'primary',
+            'class' => 'mt-2',
+            'attrs' => [
+                'data-bs-toggle' => 'modal',
+                'data-bs-target' => '#modalCriarVip',
+            ],
+        ])
+    );
+} else {
+    foreach ($vipsAtivos as $v) {
+        renderLinhaVip($v, $servidoresMap, true);
+    }
+}
+
+adminTableCardEnd();
+
+// TABELA 2: VIPS INATIVOS OU COM SERVIDOR DESATIVADO
+$colunasVipsInativos = $colunasVipsBase;
+$colunasVipsInativos[5]['style'] = 'width: 180px;';
+
+adminTableCardStart([
+    'card_class' => 'admin-card',
+    'header_title' => 'Pacotes VIP Inativos / Servidor Desativado',
+    'header_right_html' => '<span class="text-muted small fw-medium" data-item-counter-inativos>' . adminEsc(pluralizar(count($vipsInativos), 'pacote', 'pacotes')) . '</span>',
+    'table_id' => 'tabela-vips-inativos',
+    'table_class' => 'table table-admin table-sticky-mobile align-middle mb-0',
+    'tbody_id' => 'lista-vips-inativos',
+    'columns' => $colunasVipsInativos,
+]);
+
+if (empty($vipsInativos)) {
+    adminEmptyRow(
+        7,
+        'Nenhum pacote VIP inativo',
+        'Todos os pacotes VIP cadastrados estão ativos na loja.',
+        'fa-regular fa-folder-open',
+        'linha-sem-vips-inativos'
+    );
+} else {
+    foreach ($vipsInativos as $v) {
+        renderLinhaVip($v, $servidoresMap, false);
+    }
+}
+
+adminTableCardEnd();
+?>
 
 <!-- MODAL: CRIAR PACOTE VIP -->
-<div class="modal fade" id="modalCriarVip" tabindex="-1" aria-labelledby="modalCriarVipLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarVip" tabindex="-1" aria-labelledby="modalCriarVipLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content shadow">
-            <form id="formCriarVip">
+        <div class="modal-content">
+            <form id="formCriarVip" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
                 <div class="modal-header">
@@ -586,7 +497,7 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="row g-2 mb-2">
                         <div class="col-md-4">
                             <label for="criar-vip-servidor" class="form-label fw-bold">Servidor <span class="text-danger">*</span></label>
@@ -606,7 +517,7 @@ try {
                         </div>
                         <div class="col-md-3">
                             <label for="criar-vip-packageId" class="form-label fw-bold">Package ID</label>
-                            <input type="text" class="form-control font-monospace" id="criar-vip-packageId" name="packageId" placeholder="vip_netherite" readonly tabindex="-1" style="cursor: not-allowed; background-color: var(--bs-secondary-bg, #f1f5f9);" title="Gerado automaticamente a partir do nome">
+                            <input type="text" class="form-control font-monospace" id="criar-vip-packageId" name="packageId" placeholder="vip_netherite" readonly tabindex="-1" title="Gerado automaticamente a partir do nome">
                         </div>
                     </div>
 
@@ -630,9 +541,8 @@ try {
                         <div class="d-flex align-items-center gap-2 vip-cor-tag-container">
                             <!-- 1. PREVIEW NA ESQUERDA -->
                             <div class="vip-cor-preview rounded border text-center font-monospace d-flex align-items-center justify-content-center px-3"
-                                 style="background: #0f172a; border-color: #334155 !important; height: 46px;"
                                  title="Prévia em tempo real">
-                                <div id="criar-vip-tag-preview-content" class="fw-bold" style="font-size: 1.05rem; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                                <div id="criar-vip-tag-preview-content" class="fw-bold" style="font-size: 0.96rem; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
                             </div>
 
                             <!-- 2. INPUTFIELD NO MEIO -->
@@ -640,7 +550,7 @@ try {
                                 <!-- Painel Degradê -->
                                 <div id="criar-vip-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
+                                        <div class="d-flex align-items-center gap-2 vip-cor-gradient-bar-wrap">
                                             <div class="scratch-swatch-box" id="criar-vip-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('criar-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="criar-vip-preview-swatch-cor1" style="background-color: #ffffff;"></span>
                                             </div>
@@ -693,14 +603,14 @@ try {
 
                                 <!-- Painel String (Minecraft) -->
                                 <div id="criar-vip-panel-string" class="w-100" style="display: none;">
-                                    <div class="input-group" style="height: 46px;">
-                                        <span class="input-group-text font-monospace" style="background: #0f172a; border-color: #334155; color: #94a3b8; font-size: 0.85rem;">
+                                    <div class="input-group vip-cor-string-group">
+                                        <span class="input-group-text font-monospace">
                                             <i class="fa-solid fa-code"></i>
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="criar-vip-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('criar-vip')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('criar-vip')" style="border-color: #334155;">
+                                               autocomplete="off" oninput="McStyleEditor.atualizarPreview('criar-vip')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('criar-vip')">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -727,18 +637,45 @@ try {
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold d-flex align-items-center justify-content-between mb-2">
-                            <span>Benefícios do VIP <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(arraste para reordenar)</small></span>
-                            <button type="button" class="btn btn-sm btn-primary" id="btn-add-vantagem-criar-vip">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="form-label mb-0">Benefícios do VIP <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(arraste para reordenar)</small></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-vantagem-criar-vip">
                                 <i class="fa-solid fa-plus me-1"></i> Adicionar Benefício
                             </button>
-                        </label>
+                        </div>
+                        <div class="input-group input-group-sm mb-2 vantagem-vip-fixed" title="Benefício fixo automático (não editável e não reordenável)">
+                            <span class="input-group-text text-muted" title="Benefício fixo"><i class="fa-solid fa-lock"></i></span>
+                            <span class="input-group-text text-primary" title="Exibe o ícone de informação (i) dos kits na loja"><i class="fa-solid fa-circle-info"></i></span>
+                            <input type="text" class="form-control" id="criar-vip-beneficio-kit-fixo" value="Kit Diario, Semanal e Mensal" readonly tabindex="-1" aria-label="Benefício fixo de kits">
+                        </div>
                         <div id="container-vantagens-criar-vip" class="d-flex flex-column gap-2">
                             <div class="input-group input-group-sm vantagem-vip-row">
                                 <span class="input-group-text bg-light text-muted drag-handle" title="Arrastar para reordenar" style="cursor: grab;"><i class="fa-solid fa-grip-vertical"></i></span>
                                 <span class="input-group-text bg-light text-success"><i class="fa-solid fa-check"></i></span>
-                                <input type="text" class="form-control" name="vantagens[]" value="" placeholder="Ex: Acesso antecipado ao servidor" required>
+                                <input type="text" class="form-control" name="vantagens[]" value="" placeholder="Ex: Acesso antecipado ao servidor">
                                 <button type="button" class="btn btn-outline-danger btn-remove-vantagem-vip" title="Remover benefício"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">Upload dos kits <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(imagem exibida no ícone "i" do kit na loja)</small></span>
+                        <div class="d-flex align-items-center gap-3 p-2 border rounded">
+                            <div id="criar-vip-kit-preview" class="rounded d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0" style="width: 56px; height: 56px; border: 1px dashed var(--border-color); background: var(--admin-surface);">
+                                <i class="fa-solid fa-box-open text-muted"></i>
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <input type="file" class="d-none" id="criar-vip-kit-upload" name="kit_imagem_upload" accept="image/*">
+                                <input type="hidden" id="criar-vip-remover-imagem-kit" name="remover_imagem_kit" value="0">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <label for="criar-vip-kit-upload" class="btn btn-sm btn-outline-secondary mb-0">
+                                        <i class="fa-solid fa-upload me-1"></i> Enviar imagem
+                                    </label>
+                                    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="criar-vip-kit-remover">
+                                        <i class="fa-solid fa-trash me-1"></i> Remover
+                                    </button>
+                                </div>
+                                <div id="criar-vip-kit-info" class="text-muted small text-truncate mt-1">Nenhuma imagem selecionada</div>
                             </div>
                         </div>
                     </div>
@@ -760,8 +697,8 @@ try {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-vip">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-vip">
                         <i class="fa-solid fa-check me-1"></i> Cadastrar VIP
                     </button>
                 </div>
@@ -771,10 +708,10 @@ try {
 </div>
 
 <!-- MODAL: EDITAR PACOTE VIP -->
-<div class="modal fade" id="modalEditarVip" tabindex="-1" aria-labelledby="modalEditarVipLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarVip" tabindex="-1" aria-labelledby="modalEditarVipLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
-        <div class="modal-content shadow">
-            <form id="formEditarVip">
+        <div class="modal-content">
+            <form id="formEditarVip" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-vip-id" value="">
                 <input type="hidden" name="_versao_hash" id="edit-vip-versao-hash" value="">
@@ -786,7 +723,7 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="row g-2 mb-2">
                         <div class="col-md-4">
                             <label for="edit-vip-servidor" class="form-label fw-bold">Servidor <span class="text-danger">*</span></label>
@@ -805,7 +742,7 @@ try {
                         </div>
                         <div class="col-md-3">
                             <label for="edit-vip-packageId" class="form-label fw-bold">Package ID</label>
-                            <input type="text" class="form-control font-monospace" id="edit-vip-packageId" name="packageId" readonly tabindex="-1" style="cursor: not-allowed; background-color: var(--bs-secondary-bg, #f1f5f9);" title="Gerado automaticamente a partir do nome">
+                            <input type="text" class="form-control font-monospace" id="edit-vip-packageId" name="packageId" readonly tabindex="-1" title="Gerado automaticamente a partir do nome">
                         </div>
                     </div>
 
@@ -829,9 +766,8 @@ try {
                         <div class="d-flex align-items-center gap-2 vip-cor-tag-container">
                             <!-- 1. PREVIEW NA ESQUERDA -->
                             <div class="vip-cor-preview rounded border text-center font-monospace d-flex align-items-center justify-content-center px-3"
-                                 style="background: #0f172a; border-color: #334155 !important; height: 46px;"
                                  title="Prévia em tempo real">
-                                <div id="edit-vip-tag-preview-content" class="fw-bold" style="font-size: 1.05rem; letter-spacing: 0.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
+                                <div id="edit-vip-tag-preview-content" class="fw-bold" style="font-size: 0.96rem; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"></div>
                             </div>
 
                             <!-- 2. INPUTFIELD NO MEIO -->
@@ -839,7 +775,7 @@ try {
                                 <!-- Painel Degradê -->
                                 <div id="edit-vip-panel-colorwheel" class="w-100">
                                     <div class="scratch-gradient-wrapper position-relative">
-                                        <div class="d-flex align-items-center gap-2 p-2 rounded border" style="background: #0f172a; border-color: #334155; height: 46px; box-sizing: border-box;">
+                                        <div class="d-flex align-items-center gap-2 vip-cor-gradient-bar-wrap">
                                             <div class="scratch-swatch-box" id="edit-vip-swatch-cor1-btn" onclick="McStyleEditor.abrirSeletor('edit-vip', 'cor1', event)" title="Cor inicial (clique para escolher)">
                                                 <span class="scratch-swatch" id="edit-vip-preview-swatch-cor1" style="background-color: #ffffff;"></span>
                                             </div>
@@ -892,14 +828,14 @@ try {
 
                                 <!-- Painel String (Minecraft) -->
                                 <div id="edit-vip-panel-string" class="w-100" style="display: none;">
-                                    <div class="input-group" style="height: 46px;">
-                                        <span class="input-group-text font-monospace" style="background: #0f172a; border-color: #334155; color: #94a3b8; font-size: 0.85rem;">
+                                    <div class="input-group vip-cor-string-group">
+                                        <span class="input-group-text font-monospace">
                                             <i class="fa-solid fa-code"></i>
                                         </span>
                                         <input type="text" class="form-control font-monospace h-100" id="edit-vip-cor_string" name="cor_string" 
                                                placeholder="#HEX&amp;lLetra&#38;#HEX&amp;l..."
-                                               autocomplete="off" style="background: #0f172a; border-color: #334155; color: #f8fafc; font-size: 0.82rem;" oninput="McStyleEditor.atualizarPreview('edit-vip')">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('edit-vip')" style="border-color: #334155;">
+                                               autocomplete="off" oninput="McStyleEditor.atualizarPreview('edit-vip')">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar string" onclick="McStyleEditor.limparString('edit-vip')">
                                             <i class="fa-solid fa-xmark"></i>
                                         </button>
                                     </div>
@@ -926,13 +862,40 @@ try {
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label fw-bold d-flex align-items-center justify-content-between mb-2">
-                            <span>Benefícios do VIP <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(arraste para reordenar)</small></span>
-                            <button type="button" class="btn btn-sm btn-primary" id="btn-add-vantagem-edit-vip">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="form-label mb-0">Benefícios do VIP <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(arraste para reordenar)</small></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-add-vantagem-edit-vip">
                                 <i class="fa-solid fa-plus me-1"></i> Adicionar Benefício
                             </button>
-                        </label>
+                        </div>
+                        <div class="input-group input-group-sm mb-2 vantagem-vip-fixed" title="Benefício fixo automático (não editável e não reordenável)">
+                            <span class="input-group-text text-muted" title="Benefício fixo"><i class="fa-solid fa-lock"></i></span>
+                            <span class="input-group-text text-primary" title="Exibe o ícone de informação (i) dos kits na loja"><i class="fa-solid fa-circle-info"></i></span>
+                            <input type="text" class="form-control" id="edit-vip-beneficio-kit-fixo" value="Kit Diario, Semanal e Mensal" readonly tabindex="-1" aria-label="Benefício fixo de kits">
+                        </div>
                         <div id="container-vantagens-edit-vip" class="d-flex flex-column gap-2"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="form-label d-block">Upload dos kits <small class="text-muted fw-normal ms-1" style="font-size: 0.72rem;">(imagem exibida no ícone "i" do kit na loja)</small></span>
+                        <div class="d-flex align-items-center gap-3 p-2 border rounded">
+                            <div id="edit-vip-kit-preview" class="rounded d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0" style="width: 56px; height: 56px; border: 1px dashed var(--border-color); background: var(--admin-surface);">
+                                <i class="fa-solid fa-box-open text-muted"></i>
+                            </div>
+                            <div class="min-w-0 flex-grow-1">
+                                <input type="file" class="d-none" id="edit-vip-kit-upload" name="kit_imagem_upload" accept="image/*">
+                                <input type="hidden" id="edit-vip-remover-imagem-kit" name="remover_imagem_kit" value="0">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <label for="edit-vip-kit-upload" class="btn btn-sm btn-outline-secondary mb-0">
+                                        <i class="fa-solid fa-upload me-1"></i> Enviar imagem
+                                    </label>
+                                    <button type="button" class="btn btn-sm btn-outline-danger d-none" id="edit-vip-kit-remover">
+                                        <i class="fa-solid fa-trash me-1"></i> Remover
+                                    </button>
+                                </div>
+                                <div id="edit-vip-kit-info" class="text-muted small text-truncate mt-1">Nenhuma imagem enviada</div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="row g-3 pt-2 border-top">
@@ -952,7 +915,7 @@ try {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-vip">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -979,6 +942,19 @@ function gerarPackageIdVip(nome) {
         .replace(/^_+|_+$/g, '');
 }
 
+function formatarBeneficioKitVip(nome) {
+    const limpo = String(nome || '').trim().replace(/^vip\s+/i, '').trim();
+    return limpo ? `Kit Diario, Semanal e Mensal ${limpo}` : 'Kit Diario, Semanal e Mensal';
+}
+
+function atualizarBeneficioKitFixo(prefix) {
+    const nomeInput = document.getElementById(prefix + '-nome');
+    const kitInput = document.getElementById(prefix + '-beneficio-kit-fixo');
+    if (kitInput) {
+        kitInput.value = formatarBeneficioKitVip(nomeInput ? nomeInput.value : '');
+    }
+}
+
 function aoAlterarNomeVip(prefix) {
     McStyleEditor.atualizarPreview(prefix);
     const nomeInput = document.getElementById(prefix + '-nome');
@@ -986,6 +962,7 @@ function aoAlterarNomeVip(prefix) {
     if (nomeInput && packageInput) {
         packageInput.value = gerarPackageIdVip(nomeInput.value);
     }
+    atualizarBeneficioKitFixo(prefix);
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -999,6 +976,82 @@ document.addEventListener('DOMContentLoaded', function() {
     // Inicializa preview do modal de criação
     McStyleEditor.atualizarMiniGradiente('criar-vip');
     McStyleEditor.atualizarPreview('criar-vip');
+    atualizarBeneficioKitFixo('criar-vip');
+
+    const kitObjectUrls = {};
+    function atualizarPreviewKitVip(prefix, opts = {}) {
+        const previewEl = document.getElementById(`${prefix}-kit-preview`);
+        const infoEl = document.getElementById(`${prefix}-kit-info`);
+        const removerBtn = document.getElementById(`${prefix}-kit-remover`);
+        const removerFlag = document.getElementById(`${prefix}-remover-imagem-kit`);
+        const fileInput = document.getElementById(`${prefix}-kit-upload`);
+
+        if (kitObjectUrls[prefix]) {
+            URL.revokeObjectURL(kitObjectUrls[prefix]);
+            delete kitObjectUrls[prefix];
+        }
+
+        const file = opts.file || null;
+        const url = (opts.url || '').trim();
+
+        if (file) {
+            const objUrl = URL.createObjectURL(file);
+            kitObjectUrls[prefix] = objUrl;
+            if (previewEl) {
+                previewEl.innerHTML = `<img src="${objUrl}" alt="Prévia dos kits" style="width:100%;height:100%;object-fit:cover;">`;
+            }
+            if (infoEl) {
+                infoEl.textContent = `Selecionado: ${file.name}`;
+            }
+            if (removerBtn) removerBtn.classList.remove('d-none');
+            if (removerFlag) removerFlag.value = '0';
+            return;
+        }
+
+        if (url) {
+            if (previewEl) {
+                previewEl.innerHTML = `<img src="${escapeHtml(url)}" alt="Prévia dos kits" style="width:100%;height:100%;object-fit:cover;">`;
+            }
+            if (infoEl) {
+                const safeUrl = escapeHtml(url);
+                infoEl.innerHTML = `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">${safeUrl} <i class="fa-solid fa-arrow-up-right-from-square ms-1" style="font-size:0.7rem;"></i></a>`;
+            }
+            if (removerBtn) removerBtn.classList.remove('d-none');
+            if (removerFlag) removerFlag.value = '0';
+            if (fileInput) fileInput.value = '';
+            return;
+        }
+
+        if (previewEl) {
+            previewEl.innerHTML = '<i class="fa-solid fa-box-open text-muted"></i>';
+        }
+        if (infoEl) {
+            infoEl.textContent = 'Nenhuma imagem enviada';
+        }
+        if (removerBtn) removerBtn.classList.add('d-none');
+        if (fileInput) fileInput.value = '';
+    }
+
+    ['criar-vip', 'edit-vip'].forEach((prefix) => {
+        const fileInput = document.getElementById(`${prefix}-kit-upload`);
+        const removerBtn = document.getElementById(`${prefix}-kit-remover`);
+        const removerFlag = document.getElementById(`${prefix}-remover-imagem-kit`);
+
+        if (fileInput) {
+            fileInput.addEventListener('change', function() {
+                const file = this.files && this.files[0] ? this.files[0] : null;
+                if (file) {
+                    atualizarPreviewKitVip(prefix, { file });
+                }
+            });
+        }
+        if (removerBtn) {
+            removerBtn.addEventListener('click', function() {
+                atualizarPreviewKitVip(prefix, { url: '' });
+                if (removerFlag) removerFlag.value = '1';
+            });
+        }
+    });
 
     function addVantagemVipRow(containerId, valor = '') {
         const container = document.getElementById(containerId);
@@ -1008,7 +1061,7 @@ document.addEventListener('DOMContentLoaded', function() {
         div.innerHTML = `
             <span class="input-group-text bg-light text-muted drag-handle" title="Arrastar para reordenar" style="cursor: grab;"><i class="fa-solid fa-grip-vertical"></i></span>
             <span class="input-group-text bg-light text-success"><i class="fa-solid fa-check"></i></span>
-            <input type="text" class="form-control" name="vantagens[]" value="${escapeHtml(valor)}" placeholder="Ex: Kit exclusivo e comandos extras" required>
+            <input type="text" class="form-control" name="vantagens[]" value="${escapeHtml(valor)}" placeholder="Ex: Acesso antecipado ao servidor">
             <button type="button" class="btn btn-outline-danger btn-remove-vantagem-vip" title="Remover benefício"><i class="fa-solid fa-trash"></i></button>
         `;
         container.appendChild(div);
@@ -1088,6 +1141,8 @@ document.addEventListener('DOMContentLoaded', function() {
         McStyleEditor.definirModo('edit-vip', corTipo);
         McStyleEditor.atualizarMiniGradiente('edit-vip');
         McStyleEditor.atualizarPreview('edit-vip');
+        atualizarBeneficioKitFixo('edit-vip');
+        atualizarPreviewKitVip('edit-vip', { url: d.imagemKit || '' });
 
         // Vantagens
         const containerV = document.getElementById('container-vantagens-edit-vip');
@@ -1100,7 +1155,11 @@ document.addEventListener('DOMContentLoaded', function() {
             } catch (e) {
                 listaV = [];
             }
-            listaV = listaV.filter(v => !/^\s*tag\s+\[.*?\]\s+na\s+tablist\s*$/i.test(String(v || '').trim()));
+            listaV = listaV.filter(v => {
+                const txt = String(v || '').trim();
+                return !/^\s*tag\s+\[.*?\]\s+na\s+tablist\s*$/i.test(txt)
+                    && !/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/i.test(txt);
+            });
             if (listaV.length === 0) {
                 listaV = [''];
             }
@@ -1133,6 +1192,7 @@ document.addEventListener('DOMContentLoaded', function() {
         tr.dataset.cor2 = v.cor2 || '#ffffff';
         tr.dataset.corTipo = v.cor_tipo || 'colorwheel';
         tr.dataset.corString = v.cor_string || '';
+        tr.dataset.imagemKit = v.imagem_kit || '';
         tr.dataset.vantagens = v.vantagens || '[]';
 
         const sId = parseInt(v.servidor_id) || 0;
@@ -1187,29 +1247,38 @@ document.addEventListener('DOMContentLoaded', function() {
             </td>
             <td>${statusBadge}</td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-vip" title="Editar VIP" aria-label="Editar pacote VIP ${escapeHtml(v.nome)}">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" 
-                            data-action="async-toggle" 
-                            data-url="/admin/api/vips/toggle.php" 
-                            data-id="${v.id}"
-                            title="${isAtivo ? 'Desativar da loja' : 'Ativar na loja'}"
-                            aria-label="${isAtivo ? 'Desativar pacote VIP ' + escapeHtml(v.nome) : 'Ativar pacote VIP ' + escapeHtml(v.nome)}">
-                        <i class="fa-solid ${isAtivo ? 'fa-eye' : 'fa-eye-slash'}"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/vips/deletar.php" 
-                            data-id="${v.id}"
-                            data-name="${escapeHtml(v.nome)}"
-                            data-confirm="Tem certeza que deseja excluir o pacote ${escapeHtml(v.nome)} do servidor ${escapeHtml(srvNome)}?"
-                            title="Deletar VIP"
-                            aria-label="Excluir pacote VIP ${escapeHtml(v.nome)}">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-vip',
+                        title: 'Editar VIP',
+                        attrs: {
+                            'aria-label': `Editar pacote VIP ${v.nome || ''}`,
+                        },
+                    },
+                    {
+                        type: 'toggle',
+                        active: isAtivo,
+                        url: '/admin/api/vips/toggle.php',
+                        id: v.id,
+                        title_active: 'Desativar da loja',
+                        title_inactive: 'Ativar na loja',
+                        attrs: {
+                            'aria-label': `${isAtivo ? 'Desativar pacote VIP ' : 'Ativar pacote VIP '}${v.nome || ''}`,
+                        },
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/vips/deletar.php',
+                        id: v.id,
+                        name: v.nome || '',
+                        confirm: `Tem certeza que deseja excluir o pacote ${v.nome || ''} do servidor ${srvNome}?`,
+                        title: 'Deletar VIP',
+                        attrs: {
+                            'aria-label': `Excluir pacote VIP ${v.nome || ''}`,
+                        },
+                    },
+                ])}
             </td>
         `;
         return tr;
@@ -1235,6 +1304,10 @@ document.addEventListener('DOMContentLoaded', function() {
                 formCriar.reset();
                 McStyleEditor.resetarCores('criar-vip');
                 McStyleEditor.definirModo('criar-vip', 'colorwheel');
+                atualizarBeneficioKitFixo('criar-vip');
+                atualizarPreviewKitVip('criar-vip', { url: '' });
+                const removerCriarFlag = document.getElementById('criar-vip-remover-imagem-kit');
+                if (removerCriarFlag) removerCriarFlag.value = '0';
                 const cCriar = document.getElementById('container-vantagens-criar-vip');
                 if (cCriar) {
                     cCriar.innerHTML = '';

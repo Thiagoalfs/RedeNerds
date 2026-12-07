@@ -2,7 +2,6 @@
 $paginaAtiva = 'logs';
 $tituloPagina = 'Logs de Auditoria';
 require_once __DIR__ . "/../includes/admin_header.php";
-require_once __DIR__ . "/../includes/paginacao.php";
 
 $q = trim((string)($_GET['q'] ?? ''));
 $filtroModulo = trim((string)($_GET['modulo'] ?? ''));
@@ -89,12 +88,12 @@ if (isset($pdo) && $pdo instanceof PDO) {
 }
 ?>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-        <h2 class="h4 mb-1 fw-bold">Logs de Auditoria</h2>
-        <p class="text-muted small mb-0">Histórico permanente de logins e alterações no painel administrativo (somente leitura).</p>
-    </div>
-</div>
+<?php
+adminPageHeader(
+    'Logs de Auditoria',
+    'Histórico permanente de logins e alterações no painel administrativo (somente leitura).'
+);
+?>
 
 <?php if ($erroTabela): ?>
 <div class="alert alert-warning mb-4">
@@ -102,71 +101,63 @@ if (isset($pdo) && $pdo instanceof PDO) {
 </div>
 <?php endif; ?>
 
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" class="row g-2 align-items-end">
-            <div class="col-12 col-lg-3">
-                <label class="form-label small text-muted mb-1">Buscar (conta, ação ou IP)</label>
-                <input type="text" name="q" class="form-control form-control-sm" value="<?php echo htmlspecialchars($q); ?>" placeholder="Ex.: safiroko, cupom, 177.x.x.x">
-            </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Módulo</label>
-                <select name="modulo" class="form-select form-select-sm">
-                    <option value="">Todos</option>
-                    <?php foreach ($modulos as $k => $nomeMod): ?>
-                        <option value="<?php echo htmlspecialchars($k); ?>" <?php echo $filtroModulo === $k ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($nomeMod); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Ação</label>
-                <select name="acao" class="form-select form-select-sm">
-                    <option value="">Todas</option>
-                    <?php foreach ($acoes as $k => $meta): ?>
-                        <option value="<?php echo htmlspecialchars($k); ?>" <?php echo $filtroAcao === $k ? 'selected' : ''; ?>>
-                            <?php echo htmlspecialchars($meta['label']); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">De</label>
-                <input type="date" name="data_inicio" class="form-control form-control-sm" value="<?php echo htmlspecialchars($dataInicio); ?>">
-            </div>
-            <div class="col-6 col-lg-2">
-                <label class="form-label small text-muted mb-1">Até</label>
-                <input type="date" name="data_fim" class="form-control form-control-sm" value="<?php echo htmlspecialchars($dataFim); ?>">
-            </div>
-            <div class="col-12 col-lg-1 d-flex gap-1">
-                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">Filtrar</button>
-                <?php if ($q !== '' || $filtroModulo !== '' || $filtroAcao !== '' || $dataInicio !== '' || $dataFim !== ''): ?>
-                    <a href="/admin/logs/" class="btn btn-outline-secondary btn-sm" title="Limpar filtros"><i class="fa-solid fa-xmark"></i></a>
-                <?php endif; ?>
-            </div>
-        </form>
-    </div>
-</div>
+<?php
+$opcoesModulos = ['' => 'Todos'];
+foreach ($modulos as $k => $nomeMod) {
+    $opcoesModulos[(string)$k] = (string)$nomeMod;
+}
+$opcoesAcoes = ['' => 'Todas'];
+foreach ($acoes as $k => $meta) {
+    $opcoesAcoes[(string)$k] = (string)$meta['label'];
+}
+adminFilterBar([
+    'action' => '/admin/logs/',
+    'search' => [
+        'name' => 'q',
+        'value' => $q,
+        'placeholder' => 'Buscar conta, ação ou IP...',
+        'aria_label' => 'Buscar (conta, ação ou IP)',
+    ],
+    'selects' => [
+        [
+            'name' => 'modulo',
+            'label' => 'Módulo',
+            'value' => $filtroModulo,
+            'options' => $opcoesModulos,
+            'aria_label' => 'Módulo',
+        ],
+        [
+            'name' => 'acao',
+            'label' => 'Ação',
+            'value' => $filtroAcao,
+            'options' => $opcoesAcoes,
+            'aria_label' => 'Ação',
+        ],
+    ],
+    'dates' => [
+        ['name' => 'data_inicio', 'label' => 'De', 'value' => $dataInicio],
+        ['name' => 'data_fim', 'label' => 'Até', 'value' => $dataFim],
+    ],
+    'has_filters' => ($q !== '' || $filtroModulo !== '' || $filtroAcao !== '' || $dataInicio !== '' || $dataFim !== ''),
+    'clear_url' => '/admin/logs/',
+]);
+?>
 
-<div class="admin-card">
-    <div class="table-responsive">
-        <table class="table table-admin table-hover align-middle mb-0">
-            <thead>
-                <tr>
-                    <th style="width: 155px;">Data / Hora</th>
-                    <th style="width: 170px;">Conta</th>
-                    <th style="width: 115px;">Ação</th>
-                    <th style="width: 120px;">Módulo</th>
-                    <th>O que fez</th>
-                    <th style="width: 145px;">IP</th>
-                </tr>
-            </thead>
-            <tbody>
+<?php
+adminTableCardStart([
+    'table_class' => 'table table-admin table-hover align-middle mb-0',
+    'columns' => [
+        ['label' => 'Data / Hora', 'style' => 'width: 155px;'],
+        ['label' => 'Conta', 'style' => 'width: 170px;'],
+        ['label' => 'Ação', 'style' => 'width: 115px;'],
+        ['label' => 'Módulo', 'style' => 'width: 120px;'],
+        'O que fez',
+        ['label' => 'IP', 'style' => 'width: 145px;'],
+    ],
+]);
+?>
                 <?php if (empty($logs)): ?>
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-4">Nenhum registro encontrado.</td>
-                    </tr>
+                    <?php adminEmptyRow(6, 'Nenhum registro encontrado.'); ?>
                 <?php else: ?>
                     <?php foreach ($logs as $log): ?>
                         <?php
@@ -205,19 +196,18 @@ if (isset($pdo) && $pdo instanceof PDO) {
                         </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="mt-3">
-    <?php renderPaginacaoAdmin($pagina, $totalPaginas, [
+<?php
+adminTableCardEnd([
+    'page' => $pagina,
+    'total_pages' => $totalPaginas,
+    'params' => [
         'q' => $q,
         'modulo' => $filtroModulo,
         'acao' => $filtroAcao,
         'data_inicio' => $dataInicio,
         'data_fim' => $dataFim,
-    ]); ?>
-</div>
+    ],
+]);
+?>
 
 <?php require_once __DIR__ . "/../includes/admin_footer.php"; ?>

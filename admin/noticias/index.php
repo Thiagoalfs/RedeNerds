@@ -81,80 +81,72 @@ try {
 }
 ?>
 
-<div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
-    <div>
-        <h4 class="fw-bold mb-1">Novidades</h4>
-        <p class="text-muted small mb-0"><span data-item-counter><?php echo pluralizar($totalNoticias, 'novidade', 'novidades'); ?></span> <?php echo $totalNoticias === 1 ? 'cadastrada' : 'cadastradas'; ?></p>
-    </div>
-    <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalCriarNoticia">
-        <i class="fa-solid fa-plus me-1"></i> Nova novidade
-    </button>
-</div>
+<?php
+$subtitleNoticias = '<span data-item-counter>' . adminEsc(pluralizar($totalNoticias, 'novidade', 'novidades')) . '</span> ' . ($totalNoticias === 1 ? 'cadastrada' : 'cadastradas');
+adminPageHeader('Novidades', $subtitleNoticias, [
+    [
+        'label' => 'Nova novidade',
+        'icon' => 'fa-solid fa-plus',
+        'variant' => 'primary',
+        'attrs' => [
+            'data-bs-toggle' => 'modal',
+            'data-bs-target' => '#modalCriarNoticia',
+        ],
+    ],
+]);
 
-<?php if (isset($_GET['msg'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['msg'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+adminFlashAlerts();
 
-<?php if (isset($_GET['erro'])): ?>
-    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-        <?php echo htmlspecialchars($_GET['erro'], ENT_QUOTES, 'UTF-8'); ?>
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-<?php endif; ?>
+// BUSCA
+adminFilterBar([
+    'action' => 'index.php',
+    'search' => [
+        'name' => 'busca',
+        'id' => 'input-busca-noticias',
+        'value' => $busca,
+        'placeholder' => 'Buscar por título, autor ou servidor...',
+        'col' => 'col-12 col-md-10',
+    ],
+    'has_filters' => ($busca !== ''),
+    'clear_url' => 'index.php',
+    'submit_label' => 'Buscar',
+]);
 
-<!-- BUSCA -->
-<div class="admin-card mb-3">
-    <div class="p-3">
-        <form method="GET" action="index.php" class="row g-2 align-items-center">
-            <div class="col-12 col-md-10">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" name="busca" id="input-busca-noticias" class="form-control form-control-sm" placeholder="Buscar por título, autor ou servidor..." value="<?php echo htmlspecialchars($busca, ENT_QUOTES, 'UTF-8'); ?>">
-                </div>
-            </div>
-            <div class="col-12 col-md-2 d-flex gap-2">
-                <button type="submit" class="btn btn-primary btn-sm w-100">Buscar</button>
-                <?php if (!empty($busca)): ?>
-                    <a href="index.php" class="btn btn-outline-secondary btn-sm" title="Limpar Busca"><i class="fa-solid fa-xmark"></i></a>
-                <?php endif; ?>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- TABELA DE NOVIDADES -->
-<div class="admin-card">
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-admin align-middle mb-0" id="tabela-noticias">
-                <thead>
-                    <tr>
-                        <th style="width: 140px;">Servidor</th>
-                        <th style="width: 70px;">Capa</th>
-                        <th>Título</th>
-                        <th style="width: 140px;">Categoria</th>
-                        <th style="width: 130px;">Autor</th>
-                        <th style="width: 140px;">Data</th>
-                        <th class="text-end" style="width: 130px;">Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="lista-noticias">
+// TABELA DE NOVIDADES
+adminTableCardStart([
+    'table_id' => 'tabela-noticias',
+    'tbody_id' => 'lista-noticias',
+    'columns' => [
+        ['label' => 'Servidor', 'style' => 'width: 140px;'],
+        ['label' => 'Capa', 'style' => 'width: 70px;'],
+        'Título',
+        ['label' => 'Categoria', 'style' => 'width: 140px;'],
+        ['label' => 'Autor', 'style' => 'width: 130px;'],
+        ['label' => 'Data', 'style' => 'width: 140px;'],
+        ['label' => 'Ações', 'class' => 'text-end', 'style' => 'width: 130px;'],
+    ],
+]);
+?>
                     <?php if (empty($noticias)): ?>
-                        <tr class="empty-row" id="linha-sem-noticias">
-                            <td colspan="7" class="text-center py-4">
-                                <div class="admin-empty-state py-3">
-                                    <div class="empty-icon"><i class="fa-regular fa-newspaper"></i></div>
-                                    <h6 class="empty-title">Nenhuma novidade encontrada</h6>
-                                    <p class="empty-desc">Nenhuma novidade cadastrada ainda ou correspondente à busca.</p>
-                                    <button type="button" class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalCriarNoticia">
-                                        <i class="fa-solid fa-plus me-1"></i> Publicar Novidade
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                        <?php
+                        adminEmptyRow(
+                            7,
+                            'Nenhuma novidade encontrada',
+                            'Nenhuma novidade cadastrada ainda ou correspondente à busca.',
+                            'fa-regular fa-newspaper',
+                            'linha-sem-noticias',
+                            adminButton([
+                                'label' => 'Publicar Novidade',
+                                'icon' => 'fa-solid fa-plus',
+                                'variant' => 'primary',
+                                'class' => 'mt-2',
+                                'attrs' => [
+                                    'data-bs-toggle' => 'modal',
+                                    'data-bs-target' => '#modalCriarNoticia',
+                                ],
+                            ])
+                        );
+                        ?>
                     <?php else: ?>
                         <?php foreach ($noticias as $n): 
                             $srvKey = $n['category'] ?? '';
@@ -194,37 +186,36 @@ try {
                                 <td><small class="js-noticia-autor"><?php echo htmlspecialchars($n['autor'] ?? 'Admin', ENT_QUOTES, 'UTF-8'); ?></small></td>
                                 <td class="text-muted small js-noticia-data"><?php echo date('d/m/Y H:i', strtotime($n['criado_em'])); ?></td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-noticia" title="Editar Novidade">
-                                            <i class="fa-solid fa-pen-to-square"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger" 
-                                                data-action="async-delete" 
-                                                data-url="/admin/api/noticias/deletar.php" 
-                                                data-id="<?php echo (int)$n['id']; ?>" 
-                                                data-name="<?php echo htmlspecialchars($n['titulo'], ENT_QUOTES, 'UTF-8'); ?>" 
-                                                data-confirm="Deletar a novidade <?php echo htmlspecialchars($n['titulo'], ENT_QUOTES, 'UTF-8'); ?>? Essa ação não pode ser desfeita." 
-                                                title="Deletar">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
+                                    <?php echo adminActionButtons([
+                                        [
+                                            'type' => 'edit',
+                                            'class' => 'btn-abrir-editar-noticia',
+                                            'title' => 'Editar Novidade',
+                                        ],
+                                        [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/noticias/deletar.php',
+                                            'id' => (int)$n['id'],
+                                            'name' => (string)$n['titulo'],
+                                            'confirm' => 'Deletar a novidade ' . (string)$n['titulo'] . '? Essa ação não pode ser desfeita.',
+                                        ],
+                                    ]); ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
-
-<!-- PAGINAÇÃO -->
-<?php require_once __DIR__ . "/../includes/paginacao.php"; renderPaginacaoAdmin($pagina, $totalPaginas, ['busca' => $busca]); ?>
+<?php
+adminTableCardEnd([
+    'page' => $pagina,
+    'total_pages' => $totalPaginas,
+    'params' => ['busca' => $busca],
+]);
+?>
 
 <!-- MODAL: CRIAR NOVIDADE -->
-<div class="modal fade" id="modalCriarNoticia" tabindex="-1" aria-labelledby="modalCriarNoticiaLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalCriarNoticia" tabindex="-1" aria-labelledby="modalCriarNoticiaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formCriarNoticia" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
 
@@ -233,7 +224,7 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label for="criar-noticia-titulo" class="form-label fw-bold">Título da Novidade <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="criar-noticia-titulo" name="titulo" placeholder="Ex: Inauguração do Novo Servidor" required>
@@ -306,8 +297,8 @@ try {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-criar-noticia">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-criar-noticia">
                         <i class="fa-solid fa-check me-1"></i> Publicar Novidade
                     </button>
                 </div>
@@ -317,9 +308,9 @@ try {
 </div>
 
 <!-- MODAL: EDITAR NOVIDADE -->
-<div class="modal fade" id="modalEditarNoticia" tabindex="-1" aria-labelledby="modalEditarNoticiaLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarNoticia" tabindex="-1" aria-labelledby="modalEditarNoticiaLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarNoticia" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-noticia-id" value="">
@@ -332,7 +323,7 @@ try {
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label for="edit-noticia-titulo" class="form-label fw-bold">Título da Novidade <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" id="edit-noticia-titulo" name="titulo" required>
@@ -405,7 +396,7 @@ try {
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-noticia">
                         <i class="fa-solid fa-check me-1"></i> Salvar Alterações
                     </button>
@@ -599,20 +590,21 @@ document.addEventListener('DOMContentLoaded', function() {
             <td><small class="js-noticia-autor">${escapeHtml(n.autor || 'Admin')}</small></td>
             <td class="text-muted small js-noticia-data">${escapeHtml(dataFormatada)}</td>
             <td class="text-end text-nowrap">
-                <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                    <button type="button" class="btn btn-sm btn-primary btn-abrir-editar-noticia" title="Editar Novidade">
-                        <i class="fa-solid fa-pen-to-square"></i>
-                    </button>
-                    <button type="button" class="btn btn-sm btn-danger" 
-                            data-action="async-delete" 
-                            data-url="/admin/api/noticias/deletar.php" 
-                            data-id="${n.id}" 
-                            data-name="${escapeHtml(n.titulo)}" 
-                            data-confirm="Deletar a novidade ${escapeHtml(n.titulo)}? Essa ação não pode ser desfeita." 
-                            title="Deletar">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </div>
+                ${adminRenderActionDropdown([
+                    {
+                        type: 'edit',
+                        class: 'btn-abrir-editar-noticia',
+                        title: 'Editar Novidade',
+                    },
+                    {
+                        type: 'delete',
+                        url: '/admin/api/noticias/deletar.php',
+                        id: n.id,
+                        name: n.titulo || '',
+                        confirm: `Deletar a novidade ${n.titulo || ''}? Essa ação não pode ser desfeita.`,
+                        title: 'Deletar',
+                    },
+                ])}
             </td>
         `;
         return tr;

@@ -47,16 +47,16 @@ $btnUploadId = 'btnUploadImgWiki_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $toolb
     </div>
 
     <div class="btn-group btn-group-sm">
-        <button type="button" class="btn btn-outline-success editor-btn" onclick="inserirCallout('TIP', 'Escreva uma dica valiosa aqui...', this)" title="Caixa de Dica">
+        <button type="button" class="btn btn-outline-secondary editor-btn" onclick="inserirCallout('TIP', 'Escreva uma dica valiosa aqui...', this)" title="Caixa de Dica">
             <i class="fa-solid fa-lightbulb"></i> Dica
         </button>
-        <button type="button" class="btn btn-outline-warning editor-btn" onclick="inserirCallout('WARNING', 'Escreva o aviso de atenção aqui...', this)" title="Caixa de Aviso">
+        <button type="button" class="btn btn-outline-secondary editor-btn" onclick="inserirCallout('WARNING', 'Escreva o aviso de atenção aqui...', this)" title="Caixa de Aviso">
             <i class="fa-solid fa-triangle-exclamation"></i> Aviso
         </button>
         <button type="button" class="btn btn-outline-danger editor-btn" onclick="inserirCallout('DANGER', 'Cuidado com itens banidos ou regras...', this)" title="Caixa de Perigo">
             <i class="fa-solid fa-shield-halved"></i> Perigo
         </button>
-        <button type="button" class="btn btn-outline-primary editor-btn" onclick="inserirCallout('COMMAND', '/comando argumento1 argumento2', this)" title="Comando In-game">
+        <button type="button" class="btn btn-outline-secondary editor-btn" onclick="inserirCallout('COMMAND', '/comando argumento1 argumento2', this)" title="Comando In-game">
             <i class="fa-solid fa-terminal"></i> Comando
         </button>
     </div>

@@ -164,7 +164,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                 As tabelas do módulo de Modpacks ainda não foram criadas no banco de dados.
                 Execute a migration <code>migrations/2026_12_04_modpacks.sql</code> para ativar o módulo.
             </p>
-            <a href="/admin/modpacks/" class="btn btn-outline-primary btn-sm mt-2">
+            <a href="/admin/modpacks/" class="btn btn-outline-secondary btn-sm mt-2">
                 <i class="fa-solid fa-rotate-right me-1"></i> Verificar Novamente
             </a>
         </div>
@@ -213,7 +213,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
             </a>
             <div class="d-flex align-items-center flex-wrap gap-2">
                 <button type="button"
-                        class="btn btn-sm <?php echo $mpAtivo ? 'btn-outline-secondary' : 'btn-outline-success'; ?> js-btn-toggle-modpack"
+                        class="btn btn-sm btn-outline-secondary js-btn-toggle-modpack"
                         data-id="<?php echo $mpId; ?>"
                         data-estado-atual="<?php echo $mpAtivo ? '1' : '0'; ?>">
                     <i class="fa-solid <?php echo $mpAtivo ? 'fa-eye-slash' : 'fa-eye'; ?> me-1"></i>
@@ -300,7 +300,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                                 <button type="button" class="btn btn-primary btn-sm js-btn-editar-modpack">
                                     <i class="fa-solid fa-pen-to-square me-1"></i> Editar Modpack
                                 </button>
-                                <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaVersao">
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovaVersao">
                                     <i class="fa-solid fa-plus me-1"></i> Nova Versão
                                 </button>
                             </div>
@@ -411,7 +411,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                                             <div class="empty-icon"><i class="fa-solid fa-box-open"></i></div>
                                             <h6 class="empty-title">Nenhuma versão enviada ainda</h6>
                                             <p class="empty-desc">Envie a primeira versão deste modpack para disponibilizar o link público de download.</p>
-                                            <button type="button" class="btn btn-success btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalNovaVersao">
+                                            <button type="button" class="btn btn-primary btn-sm mt-2" data-bs-toggle="modal" data-bs-target="#modalNovaVersao">
                                                 <i class="fa-solid fa-plus me-1"></i> Enviar Primeira Versão
                                             </button>
                                         </div>
@@ -495,39 +495,53 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                                     </td>
 
                                     <td class="text-end text-nowrap">
-                                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                            <a href="<?php echo htmlspecialchars($vDownloadUrl, ENT_QUOTES, 'UTF-8'); ?>"
-                                               class="btn btn-sm btn-outline-success"
-                                               target="_blank"
-                                               rel="noopener noreferrer"
-                                               title="Baixar versão v<?php echo htmlspecialchars($vNumero, ENT_QUOTES, 'UTF-8'); ?>"
-                                               aria-label="Baixar versão <?php echo htmlspecialchars($vNumero, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-solid fa-download"></i>
-                                            </a>
-
-                                            <?php if (!$vIsLatest): ?>
-                                                <button type="button"
-                                                        class="btn btn-sm btn-outline-primary js-btn-definir-atual"
-                                                        title="Definir como versão atual (padrão)"
-                                                        aria-label="Definir versão <?php echo htmlspecialchars($vNumero, ENT_QUOTES, 'UTF-8'); ?> como atual">
-                                                    <i class="fa-solid fa-star"></i>
-                                                </button>
-                                            <?php endif; ?>
-
-                                            <button type="button"
-                                                    class="btn btn-sm btn-primary js-btn-editar-versao"
-                                                    title="Editar versão"
-                                                    aria-label="Editar versão <?php echo htmlspecialchars($vNumero, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-solid fa-pen-to-square"></i>
-                                            </button>
-
-                                            <button type="button"
-                                                    class="btn btn-sm btn-danger js-btn-excluir-versao"
-                                                    title="Excluir versão"
-                                                    aria-label="Excluir versão <?php echo htmlspecialchars($vNumero, ENT_QUOTES, 'UTF-8'); ?>">
-                                                <i class="fa-solid fa-trash"></i>
-                                            </button>
-                                        </div>
+                                        <?php
+                                        $acoesVersao = [
+                                            [
+                                                'href' => $vDownloadUrl,
+                                                'variant' => 'outline-secondary',
+                                                'icon' => 'fa-solid fa-download',
+                                                'label' => 'Baixar',
+                                                'title' => 'Baixar versão v' . $vNumero,
+                                                'attrs' => [
+                                                    'target' => '_blank',
+                                                    'rel' => 'noopener noreferrer',
+                                                    'aria-label' => 'Baixar versão ' . $vNumero,
+                                                ],
+                                            ],
+                                        ];
+                                        if (!$vIsLatest) {
+                                            $acoesVersao[] = [
+                                                'variant' => 'outline-secondary',
+                                                'class' => 'js-btn-definir-atual',
+                                                'icon' => 'fa-solid fa-star',
+                                                'label' => 'Definir como Atual',
+                                                'title' => 'Definir como versão atual (padrão)',
+                                                'attrs' => [
+                                                    'aria-label' => 'Definir versão ' . $vNumero . ' como atual',
+                                                ],
+                                            ];
+                                        }
+                                        $acoesVersao[] = [
+                                            'type' => 'edit',
+                                            'class' => 'js-btn-editar-versao',
+                                            'title' => 'Editar versão',
+                                            'attrs' => [
+                                                'aria-label' => 'Editar versão ' . $vNumero,
+                                            ],
+                                        ];
+                                        $acoesVersao[] = [
+                                            'variant' => 'danger',
+                                            'class' => 'js-btn-excluir-versao',
+                                            'icon' => 'fa-solid fa-trash',
+                                            'label' => 'Excluir',
+                                            'title' => 'Excluir versão',
+                                            'attrs' => [
+                                                'aria-label' => 'Excluir versão ' . $vNumero,
+                                            ],
+                                        ];
+                                        echo adminActionButtons($acoesVersao);
+                                        ?>
                                     </td>
                                 </tr>
                                 <?php endforeach; ?>
@@ -557,7 +571,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
         <div class="d-flex align-items-center flex-wrap gap-2">
             <div class="btn-group btn-group-sm" role="group" aria-label="API Pública de Modpacks">
                 <button type="button"
-                        class="btn btn-outline-primary"
+                        class="btn btn-outline-secondary"
                         data-copy-url="<?php echo htmlspecialchars($apiListaUrlAbs, ENT_QUOTES, 'UTF-8'); ?>"
                         data-copy-label="URL da API Pública (Lista) copiada!"
                         title="Copiar URL absoluta de /api/modpacks">
@@ -566,52 +580,46 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                 <a href="/api/modpacks"
                    target="_blank"
                    rel="noopener noreferrer"
-                   class="btn btn-outline-primary"
+                   class="btn btn-outline-secondary"
                    title="Abrir /api/modpacks em nova aba"
                    aria-label="Abrir API Pública em nova aba">
                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                 </a>
             </div>
 
-            <button type="button" class="btn btn-success btn-sm js-btn-novo-modpack">
+            <button type="button" class="btn btn-primary btn-sm js-btn-novo-modpack">
                 <i class="fa-solid fa-plus me-1"></i> Novo Modpack
             </button>
         </div>
     </div>
 
     <!-- BARRA DE FILTRO / BUSCA -->
-    <div class="admin-card mb-3">
-        <div class="p-3">
-            <form method="GET" action="/admin/modpacks/" class="row g-2 align-items-center">
-                <div class="col-12 col-md-7">
-                    <div class="input-group input-group-sm">
-                        <span class="input-group-text bg-light"><i class="fa-solid fa-magnifying-glass"></i></span>
-                        <input type="text"
-                               name="q"
-                               class="form-control form-control-sm"
-                               placeholder="Buscar modpack por nome ou slug..."
-                               value="<?php echo htmlspecialchars($busca, ENT_QUOTES, 'UTF-8'); ?>"
-                               aria-label="Buscar modpack por nome ou slug">
-                    </div>
-                </div>
-                <div class="col-12 col-md-3">
-                    <select name="status" class="form-select form-select-sm" aria-label="Filtrar por status">
-                        <option value="todos" <?php echo $statusFiltro === 'todos' ? 'selected' : ''; ?>>Todos os status</option>
-                        <option value="ativo" <?php echo $statusFiltro === 'ativo' ? 'selected' : ''; ?>>Somente Ativos</option>
-                        <option value="inativo" <?php echo $statusFiltro === 'inativo' ? 'selected' : ''; ?>>Somente Inativos</option>
-                    </select>
-                </div>
-                <div class="col-12 col-md-2 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm w-100">Filtrar</button>
-                    <?php if ($busca !== '' || $statusFiltro !== 'todos'): ?>
-                        <a href="/admin/modpacks/" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" aria-label="Limpar filtros">
-                            <i class="fa-solid fa-xmark"></i>
-                        </a>
-                    <?php endif; ?>
-                </div>
-            </form>
-        </div>
-    </div>
+    <?php
+    adminFilterBar([
+        'action' => '/admin/modpacks/',
+        'search' => [
+            'name' => 'q',
+            'value' => $busca,
+            'placeholder' => 'Buscar modpack por nome ou slug...',
+            'aria_label' => 'Buscar modpack por nome ou slug',
+        ],
+        'selects' => [
+            [
+                'name' => 'status',
+                'label' => 'Status',
+                'value' => $statusFiltro,
+                'options' => [
+                    'todos' => 'Todos',
+                    'ativo' => 'Somente Ativos',
+                    'inativo' => 'Somente Inativos',
+                ],
+                'aria_label' => 'Filtrar por status',
+            ],
+        ],
+        'has_filters' => ($busca !== '' || $statusFiltro !== 'todos'),
+        'clear_url' => '/admin/modpacks/',
+    ]);
+    ?>
 
     <!-- GRID DE CARDS -->
     <?php if (empty($modpacksLista)): ?>
@@ -632,7 +640,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                     <?php if ($busca !== '' || $statusFiltro !== 'todos'): ?>
                         <a href="/admin/modpacks/" class="btn btn-outline-secondary btn-sm">Limpar filtros</a>
                     <?php endif; ?>
-                    <button type="button" class="btn btn-success btn-sm js-btn-novo-modpack">
+                    <button type="button" class="btn btn-primary btn-sm js-btn-novo-modpack">
                         <i class="fa-solid fa-plus me-1"></i> Novo Modpack
                     </button>
                 </div>
@@ -731,14 +739,14 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
 
                         <div class="modpack-card-actions">
                             <button type="button"
-                                    class="btn btn-sm btn-outline-success"
+                                    class="btn btn-sm btn-outline-secondary"
                                     data-copy-url="<?php echo htmlspecialchars($mUrls['download_latest_abs'], ENT_QUOTES, 'UTF-8'); ?>"
                                     data-copy-label="Link de download (mais recente) copiado!"
                                     title="Copiar link de download (sempre baixa a versão mais recente)">
                                 <i class="fa-solid fa-download me-1"></i>Download
                             </button>
                             <button type="button"
-                                    class="btn btn-sm btn-outline-primary"
+                                    class="btn btn-sm btn-outline-secondary"
                                     data-copy-url="<?php echo htmlspecialchars($mUrls['api_detail_abs'], ENT_QUOTES, 'UTF-8'); ?>"
                                     data-copy-label="URL da API do modpack copiada!"
                                     title="Copiar URL da API pública JSON">
@@ -774,9 +782,9 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
 
 <?php if (!$erroMigration && $erroBancoMsg === ''): ?>
 <!-- MODAL: CRIAR / EDITAR MODPACK -->
-<div class="modal fade" id="modalModpack" tabindex="-1" aria-labelledby="modalModpackLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalModpack" tabindex="-1" aria-labelledby="modalModpackLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formModpack" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken ?? ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="modpack-id" value="">
@@ -787,7 +795,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div id="modpack-form-erro" class="alert alert-danger d-none small mb-3" role="alert"></div>
 
                     <div class="row g-3 mb-3">
@@ -940,8 +948,8 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-cancelar-modpack" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-modpack">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-cancelar-modpack" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-modpack">
                         <i class="fa-solid fa-check me-1"></i> Criar Modpack
                     </button>
                 </div>
@@ -953,9 +961,9 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
 
 <?php if ($ehVisaoDetalhe && $modpackAtual): ?>
 <!-- MODAL: NOVA VERSÃO -->
-<div class="modal fade" id="modalNovaVersao" tabindex="-1" aria-labelledby="modalNovaVersaoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalNovaVersao" tabindex="-1" aria-labelledby="modalNovaVersaoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formNovaVersao" enctype="multipart/form-data" data-ultima-versao="<?php echo htmlspecialchars($ultimaVersaoAdicionada ?? '', ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken ?? ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="modpack_id" value="<?php echo (int)$modpackAtual['id']; ?>">
@@ -965,7 +973,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div id="versao-upload-erro" class="alert alert-danger d-none small mb-3" role="alert"></div>
 
                     <div class="mb-3">
@@ -1036,8 +1044,8 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" id="btn-cancelar-nova-versao" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm" id="btn-submit-nova-versao">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-cancelar-nova-versao" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-nova-versao">
                         <i class="fa-solid fa-cloud-arrow-up me-1"></i> Enviar Versão
                     </button>
                 </div>
@@ -1047,9 +1055,9 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
 </div>
 
 <!-- MODAL: EDITAR VERSÃO -->
-<div class="modal fade" id="modalEditarVersao" tabindex="-1" aria-labelledby="modalEditarVersaoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarVersao" tabindex="-1" aria-labelledby="modalEditarVersaoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content shadow">
+        <div class="modal-content">
             <form id="formEditarVersao">
                 <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken ?? ($_SESSION['csrf_token'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
                 <input type="hidden" name="id" id="edit-versao-id" value="">
@@ -1059,7 +1067,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
                 </div>
 
-                <div class="modal-body p-3 p-md-4">
+                <div class="modal-body">
                     <div id="edit-versao-erro" class="alert alert-danger d-none small mb-3" role="alert"></div>
 
                     <div class="row g-3 mb-3">
@@ -1109,7 +1117,7 @@ $postMaxSize = (string)(ini_get('post_max_size') ?: 'desconhecido');
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm" id="btn-submit-editar-versao">
                         <i class="fa-solid fa-floppy-disk me-1"></i> Salvar Alterações
                     </button>

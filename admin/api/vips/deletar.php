@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
+require_once __DIR__ . "/../../vips/kit_upload.php";
 
 exigirCSRF();
 
@@ -14,13 +15,14 @@ if ($id <= 0) {
 
 if (isset($pdo) && $pdo instanceof PDO) {
     try {
-        $stmt = $pdo->prepare("SELECT nome FROM vips WHERE id = :id LIMIT 1");
+        $stmt = $pdo->prepare("SELECT nome, imagem_kit FROM vips WHERE id = :id LIMIT 1");
         $stmt->execute([':id' => $id]);
         $vip = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if ($vip) {
             $del = $pdo->prepare("DELETE FROM vips WHERE id = :id");
             $del->execute([':id' => $id]);
+            apagarImagemKitVipAntigaSeForUpload($vip['imagem_kit'] ?? null, '');
             registrarLogAdmin($pdo, 'deletar', 'vips', "Deletou VIP '{$vip['nome']}' (#{$id})", $id);
             adminInvalidarCache('vips');
 

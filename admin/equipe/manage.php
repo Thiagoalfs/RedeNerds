@@ -41,7 +41,7 @@ $coresPredefinidas = [
     </div>
     <div class="d-flex gap-2">
         <a href="index.php" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-1"></i> Voltar para Equipe</a>
-        <button type="button" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovoCargo">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalNovoCargo">
             <i class="fa-solid fa-plus me-1"></i> Novo Cargo
         </button>
     </div>
@@ -150,18 +150,27 @@ $coresPredefinidas = [
                                     <?php endif; ?>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <div class="d-inline-flex align-items-center justify-content-end gap-1">
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="abrirModalEditarCargo(<?php echo (int)$c['id']; ?>, '<?php echo htmlspecialchars(addslashes($c['nome']), ENT_QUOTES, 'UTF-8'); ?>', '<?php echo htmlspecialchars(addslashes($cargoCor), ENT_QUOTES, 'UTF-8'); ?>', <?php echo (int)$c['ordem']; ?>, '<?php echo htmlspecialchars(gerarHashRegistro($c, ['total_membros'], 'equipe_cargos'), ENT_QUOTES, 'UTF-8'); ?>')">
-                                            <i class="fa-solid fa-pen-to-square"></i> Editar
-                                        </button>
-                                        <form method="POST" action="/admin/api/equipe/cargo_deletar.php" class="d-inline" data-confirm="Tem certeza que deseja excluir o cargo <?php echo htmlspecialchars($c['nome'], ENT_QUOTES, 'UTF-8'); ?>?">
-                                            <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                                            <input type="hidden" name="id" value="<?php echo (int)$c['id']; ?>">
-                                            <button type="submit" class="btn btn-sm btn-danger" title="<?php echo ($c['total_membros'] > 0) ? 'Mova ou exclua os membros deste cargo antes de deletar' : 'Excluir Cargo'; ?>" <?php echo ($c['total_membros'] > 0) ? 'disabled' : ''; ?>>
-                                                <i class="fa-solid fa-trash"></i>
-                                            </button>
-                                        </form>
-                                    </div>
+                                    <?php
+                                    $cargoTemMembros = ((int)$c['total_membros'] > 0);
+                                    echo adminActionButtons([
+                                        [
+                                            'type' => 'edit',
+                                            'title' => 'Editar Cargo',
+                                            'attrs' => [
+                                                'onclick' => "abrirModalEditarCargo(" . (int)$c['id'] . ", '" . addslashes((string)$c['nome']) . "', '" . addslashes((string)$cargoCor) . "', " . (int)$c['ordem'] . ", '" . gerarHashRegistro($c, ['total_membros'], 'equipe_cargos') . "')",
+                                            ],
+                                        ],
+                                        [
+                                            'type' => 'delete',
+                                            'url' => '/admin/api/equipe/cargo_deletar.php',
+                                            'id' => (int)$c['id'],
+                                            'name' => (string)$c['nome'],
+                                            'confirm' => 'Tem certeza que deseja excluir o cargo ' . (string)$c['nome'] . '?',
+                                            'title' => $cargoTemMembros ? 'Mova ou exclua os membros deste cargo antes de deletar' : 'Excluir Cargo',
+                                            'attrs' => $cargoTemMembros ? ['disabled' => true] : [],
+                                        ],
+                                    ]);
+                                    ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -173,7 +182,7 @@ $coresPredefinidas = [
 </div>
 
 <!-- MODAL: NOVO CARGO -->
-<div class="modal fade" id="modalNovoCargo" tabindex="-1" aria-labelledby="modalNovoCargoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalNovoCargo" tabindex="-1" aria-labelledby="modalNovoCargoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="/admin/api/equipe/cargo_criar.php">
@@ -221,8 +230,8 @@ $coresPredefinidas = [
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-success btn-sm"><i class="fa-solid fa-check me-1"></i> Criar Cargo</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check me-1"></i> Criar Cargo</button>
                 </div>
             </form>
         </div>
@@ -230,7 +239,7 @@ $coresPredefinidas = [
 </div>
 
 <!-- MODAL: EDITAR CARGO -->
-<div class="modal fade" id="modalEditarCargo" tabindex="-1" aria-labelledby="modalEditarCargoLabel" aria-hidden="true">
+<div class="modal fade admin-modal-minimal" id="modalEditarCargo" tabindex="-1" aria-labelledby="modalEditarCargoLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form method="POST" action="/admin/api/equipe/cargo_editar.php">
@@ -279,7 +288,7 @@ $coresPredefinidas = [
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-check me-1"></i> Salvar Alterações</button>
                 </div>
             </form>
@@ -538,6 +547,15 @@ document.addEventListener('DOMContentLoaded', function() {
 </form>
 
 <script>
+document.addEventListener('admin:row-deleted', function(e) {
+    const id = e.detail && e.detail.id ? String(e.detail.id) : '';
+    if (id) {
+        const input = document.querySelector('#form-ordem-cargos input[name="ordem_ids[]"][value="' + id + '"]');
+        if (input) input.remove();
+    }
+    atualizarHierarquiaCargos();
+});
+
 // Ao descartar as alterações pela barra, volta a tabela de cargos para a ordem original
 document.addEventListener('DOMContentLoaded', function() {
     const formOrdem = document.getElementById('form-ordem-cargos');
