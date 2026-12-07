@@ -982,12 +982,30 @@
       }).join('');
     }
 
-    container.innerHTML = `
-      <div class="loja-vips-grid ${isChavesCat ? 'loja-keys-grid' : ''}">
-        ${cardsHtml}
-      </div>
-      <div class="loja-vips-dots" id="loja-vips-dots"></div>
-    `;
+    if (isChavesCat) {
+      container.innerHTML = `
+        <div class="keys-carousel-wrapper">
+          <button type="button" class="keys-carousel-btn prev" id="keys-carousel-prev" aria-label="Pacote anterior">
+            <i class="fa-solid fa-chevron-left"></i>
+          </button>
+          <div class="loja-vips-grid loja-keys-grid">
+            ${cardsHtml}
+          </div>
+          <button type="button" class="keys-carousel-btn next" id="keys-carousel-next" aria-label="Próximo pacote">
+            <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+        <div class="loja-vips-dots" id="loja-vips-dots"></div>
+      `;
+      initKeysDesktopCarousel(container);
+    } else {
+      container.innerHTML = `
+        <div class="loja-vips-grid">
+          ${cardsHtml}
+        </div>
+        <div class="loja-vips-dots" id="loja-vips-dots"></div>
+      `;
+    }
 
     initVipsMobileCarousel();
 
@@ -2597,6 +2615,42 @@
     return result;
   }
 
+
+  // 7.1.5 CARROSSEL DESKTOP DE PACOTES (4 POR LINHA)
+  function initKeysDesktopCarousel(container) {
+    const wrapper = container.querySelector('.keys-carousel-wrapper');
+    const grid = container.querySelector('.loja-keys-grid');
+    const prevBtn = container.querySelector('#keys-carousel-prev');
+    const nextBtn = container.querySelector('#keys-carousel-next');
+    if (!wrapper || !grid || !prevBtn || !nextBtn) return;
+
+    const updateState = () => {
+      const hasOverflow = grid.scrollWidth > grid.clientWidth + 4;
+      wrapper.classList.toggle('has-overflow', hasOverflow);
+      prevBtn.disabled = grid.scrollLeft <= 2;
+      nextBtn.disabled = (grid.scrollLeft + grid.clientWidth) >= (grid.scrollWidth - 2);
+    };
+
+    const getStep = () => {
+      const card = grid.querySelector('.key-card');
+      return card ? (card.offsetWidth + 16) : 260;
+    };
+
+    prevBtn.addEventListener('click', () => {
+      grid.scrollBy({ left: -getStep(), behavior: 'smooth' });
+    });
+
+    nextBtn.addEventListener('click', () => {
+      grid.scrollBy({ left: getStep(), behavior: 'smooth' });
+    });
+
+    grid.addEventListener('scroll', () => {
+      requestAnimationFrame(updateState);
+    }, { passive: true });
+
+    window.addEventListener('resize', updateState);
+    requestAnimationFrame(updateState);
+  }
 
   // 7.2 CARROSSEL MOBILE DE VIPS
   function initVipsMobileCarousel() {
