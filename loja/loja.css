@@ -1096,13 +1096,13 @@ button.category-tab.active i,
 
   .loja-keys-grid .key-card-image-box {
     aspect-ratio: auto;
-    height: 108px;
-    margin-bottom: 0.55rem;
+    height: 136px;
+    margin-bottom: 0.65rem;
   }
 
   .loja-keys-grid .key-card-img {
     object-fit: contain;
-    padding: 6px;
+    padding: 4px;
   }
 
   .loja-keys-grid .key-title {
