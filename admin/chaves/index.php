@@ -1805,10 +1805,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <style>
 .quick-cat-box {
-    background: var(--admin-bg, #f8fafc);
-    border: 1px solid var(--admin-border, #e2e8f0);
-    border-radius: 8px;
-    padding: 0.45rem 0.55rem;
+    background: transparent;
+    border: none;
+    padding: 0;
     color: var(--text-main, #0f172a);
 }
 
@@ -1825,8 +1824,8 @@ document.addEventListener('DOMContentLoaded', function() {
 }
 
 [data-theme="dark"] .quick-cat-box {
-    background: #0b1120;
-    border-color: rgba(255, 255, 255, 0.12);
+    background: transparent;
+    border: none;
     color: var(--text-main, #f8fafc);
 }
 
