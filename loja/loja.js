@@ -845,7 +845,7 @@
             </ul>
 
             <button type="button" class="btn-purchase-card btn-purchase-key" data-item-id="${chave.id}" data-tipo="chave" data-server-id="${srv.id}">
-              <span>Adquirir ${escapeHTML(chave.nome)}</span>
+              <span>Adquirir</span>
               <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>

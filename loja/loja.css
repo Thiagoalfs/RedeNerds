@@ -981,29 +981,57 @@ button.category-tab.active i,
     flex: 0 1 calc((100% - 3.6rem) / 5);
     min-width: 180px;
     max-width: 204px;
-    padding: 0.95rem 0.85rem;
+    padding: 0.85rem 0.85rem;
   }
 
   .loja-keys-grid .key-card-image-box {
-    margin-bottom: 0.65rem;
+    aspect-ratio: auto;
+    height: 108px;
+    margin-bottom: 0.55rem;
+  }
+
+  .loja-keys-grid .key-card-img {
+    object-fit: contain;
+    padding: 6px;
   }
 
   .loja-keys-grid .key-title {
-    font-size: 1rem;
+    font-size: 0.96rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .loja-keys-grid .vip-price-wrap {
+    margin-bottom: 0.55rem;
+    padding-bottom: 0.55rem;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
+  .loja-keys-grid .vip-price-currency {
+    font-size: 0.82rem;
   }
 
   .loja-keys-grid .vip-price-amount {
-    font-size: 1.35rem;
+    font-size: 1.22rem;
+  }
+
+  .loja-keys-grid .vip-price-period {
+    font-size: 0.68rem;
+    white-space: nowrap;
   }
 
   .loja-keys-grid .vip-benefits {
-    font-size: 0.78rem;
+    font-family: var(--font-main);
+    font-size: 0.76rem;
+    line-height: 1.35;
     gap: 0.35rem;
+    margin-bottom: 0.75rem;
   }
 
   .loja-keys-grid .btn-purchase-card {
-    padding: 0.65rem 0.6rem;
-    font-size: 0.8rem;
+    padding: 0.58rem 0.65rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
   }
 }
 
