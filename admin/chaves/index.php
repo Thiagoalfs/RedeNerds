@@ -550,8 +550,8 @@ adminTableCardEnd();
                         </div>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-md-5">
                             <label for="criar-categoria-id" class="form-label fw-bold">Categoria</label>
                             <select class="form-select js-categoria-select" id="criar-categoria-id" name="categoria_id" data-quick-target="criar-quick-cat-box">
                                 <option value="">Sem categoria (Outros)</option>
@@ -562,17 +562,15 @@ adminTableCardEnd();
                                 <?php endforeach; ?>
                                 <option value="__new__">+ Adicionar nova categoria...</option>
                             </select>
-                            <div id="criar-quick-cat-box" class="quick-cat-box d-none mt-2 p-2 border rounded bg-body-tertiary">
-                                <div class="row g-2 align-items-center">
-                                    <div class="col-sm-6">
-                                        <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
-                                    </div>
-                                    <div class="col-12 d-flex justify-content-end gap-2">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel">Cancelar</button>
-                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save">
+                        </div>
+                        <div class="col-md-7">
+                            <div id="criar-quick-cat-box" class="quick-cat-box d-none">
+                                <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
+                                    <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
+                                    <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
+                                    <div class="d-flex gap-1 flex-shrink-0">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel" title="Cancelar">Cancelar</button>
+                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save" title="Salvar categoria">
                                             <i class="fa-solid fa-check me-1"></i> Salvar
                                         </button>
                                     </div>
@@ -792,8 +790,8 @@ adminTableCardEnd();
                         </div>
                     </div>
 
-                    <div class="row g-3 mb-3">
-                        <div class="col-md-6">
+                    <div class="row g-3 mb-3 align-items-end">
+                        <div class="col-md-5">
                             <label for="edit-categoria-id" class="form-label fw-bold">Categoria</label>
                             <select class="form-select js-categoria-select" id="edit-categoria-id" name="categoria_id" data-quick-target="edit-quick-cat-box">
                                 <option value="">Sem categoria (Outros)</option>
@@ -804,17 +802,15 @@ adminTableCardEnd();
                                 <?php endforeach; ?>
                                 <option value="__new__">+ Adicionar nova categoria...</option>
                             </select>
-                            <div id="edit-quick-cat-box" class="quick-cat-box d-none mt-2 p-2 border rounded bg-body-tertiary">
-                                <div class="row g-2 align-items-center">
-                                    <div class="col-sm-6">
-                                        <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
-                                    </div>
-                                    <div class="col-12 d-flex justify-content-end gap-2">
-                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel">Cancelar</button>
-                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save">
+                        </div>
+                        <div class="col-md-7">
+                            <div id="edit-quick-cat-box" class="quick-cat-box d-none">
+                                <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
+                                    <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
+                                    <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
+                                    <div class="d-flex gap-1 flex-shrink-0">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel" title="Cancelar">Cancelar</button>
+                                        <button type="button" class="btn btn-primary btn-sm js-quick-cat-save" title="Salvar categoria">
                                             <i class="fa-solid fa-check me-1"></i> Salvar
                                         </button>
                                     </div>
@@ -1669,5 +1665,49 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 </script>
+
+<style>
+.quick-cat-box {
+    background: var(--admin-bg, #f8fafc);
+    border: 1px solid var(--admin-border, #e2e8f0);
+    border-radius: 8px;
+    padding: 0.45rem 0.55rem;
+    color: var(--text-main, #0f172a);
+}
+
+.quick-cat-box .form-control {
+    background: var(--admin-surface, #ffffff);
+    border-color: var(--admin-border, #cbd5e1);
+    color: var(--text-main, #0f172a);
+    min-width: 0;
+}
+
+.quick-cat-box .form-control::placeholder {
+    color: var(--text-muted, #64748b);
+    opacity: 0.85;
+}
+
+[data-theme="dark"] .quick-cat-box {
+    background: #0b1120;
+    border-color: rgba(255, 255, 255, 0.12);
+    color: var(--text-main, #f8fafc);
+}
+
+[data-theme="dark"] .quick-cat-box .form-control {
+    background: #111827;
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+}
+
+[data-theme="dark"] .quick-cat-box .btn-outline-secondary {
+    color: #cbd5e1;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .quick-cat-box .btn-outline-secondary:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+</style>
 
 <?php require_once __DIR__ . "/../includes/admin_footer.php"; ?>
