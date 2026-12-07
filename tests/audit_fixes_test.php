@@ -150,10 +150,14 @@ assert(camposConcorrenciaTabela('equipe_cargos') === $registro['equipe_manage'][
 assert(normalizarCargoAdmin('Co-Fundador') === 'fundador', "Falha: Co-Fundador deve normalizar para fundador");
 foreach (['webhooks', 'upload'] as $modGestao) {
     assert(usuarioPodeAcessar($modGestao, 'fundador') === true);
+    assert(usuarioPodeAcessar($modGestao, 'desenvolvedor') === true);
     assert(usuarioPodeAcessar($modGestao, 'diretor') === true);
     assert(usuarioPodeAcessar($modGestao, 'coordenador') === true);
-    assert(usuarioPodeAcessar($modGestao, 'desenvolvedor') === false);
 }
+assert(podeCriarUsuarioParaCargo('desenvolvedor', 'fundador') === true);
+assert(podeEditarUsuario('desenvolvedor', 1, 'fundador', 2) === true);
+assert(podeDeletarUsuario('desenvolvedor', 1, 'fundador', 2) === true);
+assert(podeCriarUsuarioParaCargo('diretor', 'desenvolvedor') === false);
 
 assert(uploadNormalizarPasta('/images/') === 'images');
 assert(uploadNormalizarPasta('eventos/2026') === 'eventos/2026');

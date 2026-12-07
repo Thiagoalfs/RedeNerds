@@ -26,9 +26,9 @@ assert($modModpacks['tabela'] === 'modpacks', 'Tabela do módulo modpacks deve s
 assert($modModpacks['href'] === '/admin/modpacks/', 'Href do módulo modpacks deve ser /admin/modpacks/.');
 
 assert(usuarioPodeAcessar('modpacks', 'fundador') === true, 'Fundador deve acessar modpacks.');
+assert(usuarioPodeAcessar('modpacks', 'desenvolvedor') === true, 'Desenvolvedor deve acessar modpacks.');
 assert(usuarioPodeAcessar('modpacks', 'diretor') === true, 'Diretor deve acessar modpacks.');
 assert(usuarioPodeAcessar('modpacks', 'coordenador') === true, 'Coordenador deve acessar modpacks.');
-assert(usuarioPodeAcessar('modpacks', 'desenvolvedor') === false, 'Desenvolvedor não deve acessar modpacks.');
 assert(usuarioPodeAcessar('modpacks', null) === false, 'Cargo null não deve acessar modpacks.');
 
 $camposConc = camposConcorrenciaTabela('modpacks');

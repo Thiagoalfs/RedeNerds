@@ -5,7 +5,7 @@ require_once __DIR__ . "/../../includes/email_integration.php";
 exigirCSRF();
 
 $atorNivel = $_SESSION['cargo_nivel'] ?? null;
-if (!in_array($atorNivel, ['fundador', 'diretor'], true)) {
+if (!in_array($atorNivel, ['fundador', 'desenvolvedor', 'diretor'], true)) {
     adminResponderErro("Seu cargo não tem permissão para gerenciar e-mails órfãos.", 403);
 }
 

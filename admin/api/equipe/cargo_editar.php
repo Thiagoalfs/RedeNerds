@@ -1,8 +1,8 @@
 <?php
 require_once __DIR__ . "/../../sessao.php";
 
-if (!in_array($_SESSION['cargo_nivel'] ?? null, ['fundador', 'diretor'], true)) {
-    adminResponderErro("Apenas Diretoria e Fundadores podem gerenciar cargos.", 403);
+if (!in_array($_SESSION['cargo_nivel'] ?? null, ['fundador', 'desenvolvedor', 'diretor'], true)) {
+    adminResponderErro("Apenas Fundadores, Desenvolvedores e Diretoria podem gerenciar cargos.", 403);
 }
 
 $redirect = '/admin/equipe/manage.php';

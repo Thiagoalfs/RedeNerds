@@ -276,7 +276,12 @@ assert(str_contains($topbarDir, '<h1 class="topbar-title" id="admin-topbar-title
 ob_start();
 renderAdminTopbar('E-Mail', 'desenvolvedor');
 $topbarDev = ob_get_clean();
-assert(str_contains($topbarDev, 'data-home-href="/admin/email/"'), 'Desenvolvedor aponta para /admin/email/');
+assert(str_contains($topbarDev, 'data-home-href="/admin/dashboard.php"'), 'Desenvolvedor aponta para /admin/dashboard.php');
+
+ob_start();
+renderAdminTopbar('E-Mail', 'coordenador');
+$topbarCoord = ob_get_clean();
+assert(str_contains($topbarCoord, 'data-home-href="/admin/email/"'), 'Coordenador aponta para /admin/email/');
 
 ob_start();
 renderAdminSidebar('wiki_categorias', 'Admin<XSS>', 'Fundador "Top"', 'fundador');
@@ -293,8 +298,14 @@ assert(str_contains($sidebarHtml, 'admin_sidebar_scroll'), 'Script de scroll pre
 ob_start();
 renderAdminSidebar('email', 'DevUser', 'Desenvolvedor', 'desenvolvedor');
 $sidebarDev = ob_get_clean();
-assert(!str_contains($sidebarDev, '/admin/dashboard.php'), 'Desenvolvedor não vê Dashboard na sidebar');
+assert(str_contains($sidebarDev, '/admin/dashboard.php'), 'Desenvolvedor vê Dashboard na sidebar');
 assert(str_contains($sidebarDev, '/admin/email/'), 'Desenvolvedor vê E-Mail na sidebar');
+
+ob_start();
+renderAdminSidebar('email', 'CoordUser', 'Coordenador', 'coordenador');
+$sidebarCoord = ob_get_clean();
+assert(!str_contains($sidebarCoord, '/admin/dashboard.php'), 'Coordenador não vê Dashboard na sidebar');
+assert(str_contains($sidebarCoord, '/admin/email/'), 'Coordenador vê E-Mail na sidebar');
 
 // 9. Retrocompatibilidade de admin/includes/admin_sidebar.php
 $_SESSION = [

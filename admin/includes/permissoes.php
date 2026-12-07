@@ -28,9 +28,9 @@ if (!function_exists('adminModulosRegistro')) {
         if ($registro !== null) {
             return $registro;
         }
-        $todosGestao = ['fundador', 'diretor', 'coordenador'];
-        $diretoria = ['fundador', 'diretor'];
-        $todosCargos = ['fundador', 'diretor', 'coordenador', 'desenvolvedor'];
+        $todosGestao = ['fundador', 'desenvolvedor', 'diretor', 'coordenador'];
+        $diretoria = ['fundador', 'desenvolvedor', 'diretor'];
+        $todosCargos = ['fundador', 'desenvolvedor', 'diretor', 'coordenador'];
 
         $registro = [
             'dashboard' => [
@@ -179,7 +179,7 @@ if (!function_exists('usuarioPodeAcessar')) {
 
 if (!function_exists('paginaInicialAdmin')) {
     function paginaInicialAdmin(?string $cargoNivel): string {
-        return in_array($cargoNivel, ['fundador', 'diretor'], true)
+        return in_array($cargoNivel, ['fundador', 'desenvolvedor', 'diretor'], true)
             ? '/admin/dashboard.php'
             : '/admin/email/';
     }
@@ -190,12 +190,12 @@ if (!function_exists('podeCriarUsuarioParaCargo')) {
         if ($alvoNivel === null) {
             return false;
         }
-        if ($atorNivel === 'fundador') {
+        if (in_array($atorNivel, ['fundador', 'desenvolvedor'], true)) {
             return true;
         }
         // Diretoria cria apenas cargos abaixo dela para evitar escalação de privilégio.
         if ($atorNivel === 'diretor') {
-            return in_array($alvoNivel, ['coordenador', 'desenvolvedor'], true);
+            return $alvoNivel === 'coordenador';
         }
         return false;
     }
@@ -206,11 +206,11 @@ if (!function_exists('podeDeletarUsuario')) {
         if ($atorId <= 0 || $alvoId <= 0 || $atorId === $alvoId) {
             return false;
         }
-        if ($atorNivel === 'fundador') {
+        if (in_array($atorNivel, ['fundador', 'desenvolvedor'], true)) {
             return true;
         }
         if ($atorNivel === 'diretor') {
-            return !in_array($alvoNivel, ['fundador', 'diretor'], true);
+            return !in_array($alvoNivel, ['fundador', 'desenvolvedor', 'diretor'], true);
         }
         return false;
     }
@@ -221,11 +221,11 @@ if (!function_exists('podeEditarUsuario')) {
         if ($atorId <= 0 || $alvoId <= 0) {
             return false;
         }
-        if ($atorNivel === 'fundador') {
+        if (in_array($atorNivel, ['fundador', 'desenvolvedor'], true)) {
             return true;
         }
         if ($atorNivel === 'diretor') {
-            return !in_array($alvoNivel, ['fundador', 'diretor'], true);
+            return !in_array($alvoNivel, ['fundador', 'desenvolvedor', 'diretor'], true);
         }
         return false;
     }
@@ -233,11 +233,11 @@ if (!function_exists('podeEditarUsuario')) {
 
 if (!function_exists('coordenadorPodeGerenciarCargo')) {
     function coordenadorPodeGerenciarCargo(?string $atorNivel, ?string $cargoAlvo): bool {
-        if (in_array($atorNivel, ['fundador', 'diretor'], true)) {
+        if (in_array($atorNivel, ['fundador', 'desenvolvedor', 'diretor'], true)) {
             return true;
         }
         if ($atorNivel === 'coordenador') {
-            return !in_array(normalizarCargoAdmin($cargoAlvo), ['fundador', 'diretor'], true);
+            return !in_array(normalizarCargoAdmin($cargoAlvo), ['fundador', 'desenvolvedor', 'diretor'], true);
         }
         return false;
     }

@@ -9,9 +9,9 @@ assert(normalizarCargoAdmin('Fundador') === 'fundador');
 assert(normalizarCargoAdmin('Co-Fundador') === 'fundador');
 assert(normalizarCargoAdmin('Diretor') === 'diretor');
 assert(usuarioPodeAcessar('logs', 'fundador') === true, 'Fundador/Co-Fundador deve acessar logs');
+assert(usuarioPodeAcessar('logs', 'desenvolvedor') === true, 'Desenvolvedor deve acessar logs');
 assert(usuarioPodeAcessar('logs', 'diretor') === true, 'Diretor deve acessar logs');
 assert(usuarioPodeAcessar('logs', 'coordenador') === false, 'Coordenador não pode acessar logs');
-assert(usuarioPodeAcessar('logs', 'desenvolvedor') === false, 'Desenvolvedor não pode acessar logs');
 assert(usuarioPodeAcessar('logs', null) === false, 'Cargo nulo não pode acessar logs');
 
 // 2. Gravação em banco e filtragem de campos sensíveis
