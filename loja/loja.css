@@ -1095,14 +1095,17 @@ button.category-tab.active i,
   }
 
   .loja-keys-grid .key-card-image-box {
-    aspect-ratio: auto;
+    width: 136px;
     height: 136px;
-    margin-bottom: 0.65rem;
+    aspect-ratio: 1 / 1;
+    margin: 0 auto 0.65rem auto;
   }
 
   .loja-keys-grid .key-card-img {
-    object-fit: contain;
-    padding: 4px;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    padding: 0;
   }
 
   .loja-keys-grid .key-title {
