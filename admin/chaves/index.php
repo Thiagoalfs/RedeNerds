@@ -288,7 +288,7 @@ function renderLinhaChave(array $c, array $servidoresMap, array $categoriasMap =
                         </span>
                         <?php if ($catObj): ?>
                             <span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;">
-                                <i class="<?php echo adminEsc($catObj['icone'] ?: 'fa-solid fa-box-open'); ?> me-1"></i><?php echo adminEsc($catObj['nome']); ?>
+                                <?php echo adminEsc($catObj['nome']); ?>
                             </span>
                         <?php endif; ?>
                     </div>
@@ -567,7 +567,6 @@ adminTableCardEnd();
                             <div id="criar-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
-                                    <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
                                     <div class="d-flex gap-1 flex-shrink-0">
                                         <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel" title="Cancelar">Cancelar</button>
                                         <button type="button" class="btn btn-primary btn-sm js-quick-cat-save" title="Salvar categoria">
@@ -807,7 +806,6 @@ adminTableCardEnd();
                             <div id="edit-quick-cat-box" class="quick-cat-box d-none">
                                 <div class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
                                     <input type="text" class="form-control form-control-sm js-quick-cat-nome" placeholder="Nome da categoria..." maxlength="80">
-                                    <input type="text" class="form-control form-control-sm font-monospace js-quick-cat-icone" value="fa-solid fa-box-open" placeholder="Ícone (fa-solid fa-box-open)" maxlength="80">
                                     <div class="d-flex gap-1 flex-shrink-0">
                                         <button type="button" class="btn btn-outline-secondary btn-sm js-quick-cat-cancel" title="Cancelar">Cancelar</button>
                                         <button type="button" class="btn btn-primary btn-sm js-quick-cat-save" title="Salvar categoria">
@@ -1003,15 +1001,11 @@ adminTableCardEnd();
                     <h6 class="fw-bold mb-3">Nova Categoria</h6>
                     <form method="POST" action="/admin/api/chaves/categoria_criar.php" class="row g-2 align-items-end">
                         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
-                        <div class="col-md-5">
+                        <div class="col-md-8">
                             <label for="nova-cat-nome" class="form-label small fw-bold mb-1">Nome <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control form-control-sm" id="nova-cat-nome" name="nome" placeholder="Ex: Chaves Míticas" maxlength="80" required>
+                            <input type="text" class="form-control form-control-sm" id="nova-cat-nome" name="nome" placeholder="Ex: LootBoxes" maxlength="80" required>
                         </div>
-                        <div class="col-md-4">
-                            <label for="nova-cat-icone" class="form-label small fw-bold mb-1">Ícone (FontAwesome)</label>
-                            <input type="text" class="form-control form-control-sm font-monospace" id="nova-cat-icone" name="icone" value="fa-solid fa-box-open" placeholder="fa-solid fa-box-open" maxlength="80">
-                        </div>
-                        <div class="col-md-1">
+                        <div class="col-md-2">
                             <label for="nova-cat-ordem" class="form-label small fw-bold mb-1">Ordem</label>
                             <input type="number" class="form-control form-control-sm" id="nova-cat-ordem" name="ordem" value="0">
                         </div>
@@ -1033,14 +1027,10 @@ adminTableCardEnd();
                     <?php else: ?>
                         <?php foreach ($categoriasPacotes as $cat): ?>
                             <div class="border rounded p-2 d-flex align-items-center gap-2" data-cat-manage-id="<?php echo (int)$cat['id']; ?>">
-                                <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary border flex-shrink-0" style="width: 32px; height: 32px;">
-                                    <i class="<?php echo adminEsc($cat['icone'] ?: 'fa-solid fa-box-open'); ?>"></i>
-                                </span>
                                 <form method="POST" action="/admin/api/chaves/categoria_editar.php" class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 flex-grow-1 mb-0">
                                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8'); ?>">
                                     <input type="hidden" name="id" value="<?php echo (int)$cat['id']; ?>">
                                     <input type="text" name="nome" class="form-control form-control-sm" value="<?php echo adminEsc($cat['nome']); ?>" required aria-label="Nome da categoria" placeholder="Nome">
-                                    <input type="text" name="icone" class="form-control form-control-sm font-monospace" value="<?php echo adminEsc($cat['icone'] ?? 'fa-solid fa-box-open'); ?>" aria-label="Ícone da categoria" placeholder="fa-solid fa-box-open">
                                     <input type="number" name="ordem" class="form-control form-control-sm flex-shrink-0" style="width: 78px;" value="<?php echo (int)($cat['ordem'] ?? 0); ?>" aria-label="Ordem" title="Ordem de exibição">
                                     <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0" title="Salvar alterações">
                                         <i class="fa-solid fa-check"></i>
@@ -1292,7 +1282,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
         const catObj = catId && categoriasMap[catId] ? categoriasMap[catId] : null;
         const categoriaBadge = catObj
-            ? `<span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;"><i class="${escapeHtml(catObj.icone || 'fa-solid fa-box-open')} me-1"></i>${escapeHtml(catObj.nome || '')}</span>`
+            ? `<span class="badge bg-light text-secondary border js-chave-categoria-badge" style="font-size: 0.68rem;">${escapeHtml(catObj.nome || '')}</span>`
             : '';
 
         tr.innerHTML = `
@@ -1393,19 +1383,14 @@ document.addEventListener('DOMContentLoaded', function() {
         if (listaGerenciar && !listaGerenciar.querySelector(`[data-cat-manage-id="${CSS.escape(catIdStr)}"]`)) {
             const emptyMsg = document.getElementById('sem-categorias-gerenciar');
             if (emptyMsg) emptyMsg.remove();
-            const icone = categoria.icone || 'fa-solid fa-box-open';
             const row = document.createElement('div');
             row.className = 'border rounded p-2 d-flex align-items-center gap-2';
             row.dataset.catManageId = catIdStr;
             row.innerHTML = `
-                <span class="d-inline-flex align-items-center justify-content-center rounded bg-light text-primary border flex-shrink-0" style="width: 32px; height: 32px;">
-                    <i class="${escapeHtml(icone)}"></i>
-                </span>
                 <form method="POST" action="/admin/api/chaves/categoria_editar.php" class="d-flex flex-wrap flex-md-nowrap align-items-center gap-2 flex-grow-1 mb-0">
                     <input type="hidden" name="csrf_token" value="${escapeHtml(csrfToken)}">
                     <input type="hidden" name="id" value="${escapeHtml(catIdStr)}">
                     <input type="text" name="nome" class="form-control form-control-sm" value="${escapeHtml(categoria.nome || '')}" required aria-label="Nome da categoria" placeholder="Nome">
-                    <input type="text" name="icone" class="form-control form-control-sm font-monospace" value="${escapeHtml(icone)}" aria-label="Ícone da categoria" placeholder="fa-solid fa-box-open">
                     <input type="number" name="ordem" class="form-control form-control-sm flex-shrink-0" style="width: 78px;" value="${Number(categoria.ordem || 0)}" aria-label="Ordem" title="Ordem de exibição">
                     <button type="submit" class="btn btn-outline-primary btn-sm flex-shrink-0" title="Salvar alterações">
                         <i class="fa-solid fa-check"></i>

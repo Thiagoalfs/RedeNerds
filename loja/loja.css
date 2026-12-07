@@ -1149,59 +1149,8 @@ button.category-tab.active i,
 }
 
 /* ======================================================== */
-/* 5.2 PRATELEIRAS E FILTROS DE CATEGORIA (PACOTES)         */
+/* 5.2 PRATELEIRAS DE CATEGORIA (PACOTES)                   */
 /* ======================================================== */
-.keys-category-pills {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin: 0 auto 1.75rem auto;
-  width: 100%;
-}
-
-button.keys-cat-pill,
-.keys-cat-pill {
-  background: var(--color-surface);
-  color: var(--color-text-muted);
-  border: var(--border-width-sm) solid var(--color-border);
-  border-radius: var(--radius-md);
-  padding: 0.5rem 1rem;
-  font-family: 'Outfit', var(--font-main);
-  font-size: 0.86rem;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  user-select: none;
-  white-space: nowrap;
-}
-
-button.keys-cat-pill i,
-.keys-cat-pill i {
-  font-size: 0.85rem;
-  color: inherit;
-  transition: color 0.15s ease;
-}
-
-button.keys-cat-pill:hover,
-.keys-cat-pill:hover {
-  background: var(--color-surface-subtle);
-  color: #FFFFFF;
-  border-color: var(--color-border-strong);
-}
-
-button.keys-cat-pill.active,
-.keys-cat-pill.active {
-  background: var(--color-surface-subtle);
-  border-color: var(--color-primary);
-  color: #FFFFFF;
-}
 
 button.keys-cat-pill.active i,
 .keys-cat-pill.active i {

@@ -1032,21 +1032,6 @@
         `;
         initKeysDesktopCarousel(container.querySelector('.keys-carousel-wrapper'));
       } else {
-        const pillsHtml = `
-          <div class="keys-category-pills" role="tablist" aria-label="Filtrar pacotes por categoria">
-            <button type="button" class="keys-cat-pill active" data-cat-key="all" role="tab" aria-selected="true">
-              <i class="fa-solid fa-layer-group"></i>
-              <span>Todos</span>
-            </button>
-            ${groups.map(g => `
-              <button type="button" class="keys-cat-pill" data-cat-key="${escapeHTML(g.key)}" role="tab" aria-selected="false">
-                <i class="${escapeHTML(g.icone)}"></i>
-                <span>${escapeHTML(g.nome)}</span>
-              </button>
-            `).join('')}
-          </div>
-        `;
-
         const shelvesHtml = groups.map(g => {
           const shelfCardsHtml = g.items.map((chave, idx) => renderKeyCardHtml(chave, idx)).join('');
           const countLabel = `${g.items.length} ${g.items.length === 1 ? 'pacote' : 'pacotes'}`;
@@ -1054,7 +1039,6 @@
             <section class="keys-category-shelf" data-cat-key="${escapeHTML(g.key)}">
               <div class="keys-shelf-header">
                 <h3 class="keys-shelf-title">
-                  <i class="${escapeHTML(g.icone)}"></i>
                   <span>${escapeHTML(g.nome)}</span>
                 </h3>
                 <span class="keys-shelf-count">${escapeHTML(countLabel)}</span>
@@ -1075,39 +1059,10 @@
           `;
         }).join('');
 
-        container.innerHTML = pillsHtml + shelvesHtml;
+        container.innerHTML = shelvesHtml;
 
-        const carouselUpdaters = new Map();
         container.querySelectorAll('.keys-carousel-wrapper').forEach(wrapper => {
-          const updater = initKeysDesktopCarousel(wrapper);
-          if (typeof updater === 'function') {
-            carouselUpdaters.set(wrapper, updater);
-          }
-        });
-
-        const pills = container.querySelectorAll('.keys-cat-pill');
-        const shelves = container.querySelectorAll('.keys-category-shelf');
-        pills.forEach(pill => {
-          pill.addEventListener('click', () => {
-            const selectedKey = pill.dataset.catKey || 'all';
-            pills.forEach(p => {
-              const isActive = (p === pill);
-              p.classList.toggle('active', isActive);
-              p.setAttribute('aria-selected', isActive ? 'true' : 'false');
-            });
-            shelves.forEach(shelf => {
-              const show = (selectedKey === 'all' || shelf.dataset.catKey === selectedKey);
-              shelf.hidden = !show;
-              if (show) {
-                const wrapper = shelf.querySelector('.keys-carousel-wrapper');
-                const updater = wrapper ? carouselUpdaters.get(wrapper) : null;
-                if (typeof updater === 'function') {
-                  updater();
-                  requestAnimationFrame(updater);
-                }
-              }
-            });
-          });
+          initKeysDesktopCarousel(wrapper);
         });
       }
     } else {
