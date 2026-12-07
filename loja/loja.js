@@ -1028,17 +1028,53 @@
   // 7.1 RENDERIZAÇÃO DO PREVIEW 3D DO JOGADOR NO CHECKOUT (DESKTOP)
   function renderCheckoutPlayerPreview(itemData, tipoProduto = 'vip') {
     const leftCol = document.getElementById('checkout-left-col');
+    const previewCard = document.getElementById('checkout-preview-card');
     const tagEl = document.getElementById('checkout-tag-text');
     const nickEl = document.getElementById('checkout-nick-text');
     const skinImg = document.getElementById('checkout-skin-3d-img');
+    const desktopPlayerRow = document.getElementById('checkout-desktop-player-row');
+    const desktopHeadImg = document.getElementById('checkout-desktop-head-img');
+    const desktopNickText = document.getElementById('checkout-desktop-nick-text');
 
     if (!leftCol) return;
 
     const playerNick = obterNickDestinatarioAtual();
+    const isPackage = (tipoProduto === 'chave');
 
-    // 1. Atualiza Skin 3D do Minecraft
+    if (previewCard) {
+      previewCard.classList.toggle('is-package', isPackage);
+    }
+
+    // 1. Atualiza imagem principal: foto do pacote (Pacotes) ou Skin 3D (VIPs)
     if (skinImg) {
-      skinImg.src = `https://mc-heads.net/body/${encodeURIComponent(playerNick)}/right`;
+      if (isPackage) {
+        const pkgImg = (itemData.imagem || '').trim() || '/assets/images/logo.webp';
+        skinImg.onerror = () => {
+          skinImg.onerror = null;
+          skinImg.src = '/assets/images/logo.webp';
+        };
+        skinImg.src = pkgImg;
+        skinImg.alt = itemData.nome || 'Pacote';
+      } else {
+        skinImg.onerror = () => {
+          skinImg.onerror = null;
+          skinImg.src = 'https://mc-heads.net/body/MHF_Steve/right';
+        };
+        skinImg.src = `https://mc-heads.net/body/${encodeURIComponent(playerNick)}/right`;
+        skinImg.alt = 'Skin 3D';
+      }
+    }
+
+    if (desktopPlayerRow) {
+      desktopPlayerRow.hidden = !isPackage;
+    }
+    if (isPackage) {
+      if (desktopHeadImg) {
+        desktopHeadImg.src = `https://mc-heads.net/avatar/${encodeURIComponent(playerNick)}`;
+      }
+      if (desktopNickText) {
+        desktopNickText.textContent = playerNick;
+      }
     }
 
     // 2. Extrai Cores e Informações da Tag
@@ -1084,7 +1120,8 @@
       tagEl.innerHTML = tagHtml;
     }
     if (nickEl) {
-      nickEl.innerHTML = `<span style="${nickStyle}">${escapeHTML(playerNick)}</span>`;
+      nickEl.hidden = isPackage;
+      nickEl.innerHTML = isPackage ? '' : `<span style="${nickStyle}">${escapeHTML(playerNick)}</span>`;
     }
   }
 

@@ -25,7 +25,7 @@
     <link rel="stylesheet" href="/shared/shared.css?v=23">
     <link rel="stylesheet" href="/shared/navbar.css?v=14">
     <link rel="stylesheet" href="/shared/footer.css?v=6">
-    <link rel="stylesheet" href="loja.css?v=62">
+    <link rel="stylesheet" href="loja.css?v=63">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <!-- MERCADO PAGO SDK & SECURITY DEVICE ID -->
     <script src="https://www.mercadopago.com/v2/security.js" view="checkout"></script>
@@ -214,6 +214,11 @@
 
                         <!-- BOX 2: CARD DE RESUMO DESKTOP (EM LINHAS, SEM AVATAR 2D) -->
                         <div id="pix-order-summary-box" class="order-summary-box checkout-summary-card checkout-summary-desktop">
+                            <div id="checkout-desktop-player-row" class="checkout-desktop-player-row" hidden>
+                                <img id="checkout-desktop-head-img" class="checkout-desktop-head-img" src="https://mc-heads.net/avatar/MHF_Steve" alt="Skin" onerror="this.onerror=null; this.src='https://mc-heads.net/avatar/MHF_Steve';">
+                                <span id="checkout-desktop-nick-text" class="checkout-desktop-nick-text">Jogador</span>
+                            </div>
+
                             <!-- Linha 1: Servidor • Produto VIP -->
                             <div class="summary-item-row">
                                 <div id="summary-server-vip" class="summary-server-vip-text">Servidor • VIP</div>
@@ -617,6 +622,6 @@
     <div id="footer"></div>
     <script src="/shared/navbar.js?v=21"></script>
     <script src="/shared/utils.js?v=1"></script>
-    <script src="loja.js?v=56"></script>
+    <script src="loja.js?v=57"></script>
 </body>
 </html>

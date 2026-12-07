@@ -1981,6 +1981,47 @@ dialog.loja-dialog[hidden],
   display: none !important;
 }
 
+.checkout-preview-card.is-package .checkout-skin-pedestal {
+  display: none;
+}
+
+.checkout-preview-card.is-package .checkout-skin-3d {
+  height: 190px;
+  max-width: 195px;
+  border-radius: 10px;
+}
+
+.checkout-desktop-player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.checkout-desktop-player-row[hidden] {
+  display: none !important;
+}
+
+.checkout-desktop-head-img {
+  width: 26px;
+  height: 26px;
+  border-radius: 4px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  flex-shrink: 0;
+}
+
+.checkout-desktop-nick-text {
+  font-family: 'Outfit', var(--font-main);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #FFFFFF;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Box 2: Card de Informação Estruturado em Linhas (Opção B) */
 .checkout-summary-card {
   width: 100%;
