@@ -1034,14 +1034,12 @@
       } else {
         const shelvesHtml = groups.map(g => {
           const shelfCardsHtml = g.items.map((chave, idx) => renderKeyCardHtml(chave, idx)).join('');
-          const countLabel = `${g.items.length} ${g.items.length === 1 ? 'pacote' : 'pacotes'}`;
           return `
             <section class="keys-category-shelf" data-cat-key="${escapeHTML(g.key)}">
               <div class="keys-shelf-header">
                 <h3 class="keys-shelf-title">
                   <span>${escapeHTML(g.nome)}</span>
                 </h3>
-                <span class="keys-shelf-count">${escapeHTML(countLabel)}</span>
               </div>
               <div class="keys-carousel-wrapper">
                 <button type="button" class="keys-carousel-btn prev" aria-label="Pacote anterior">
