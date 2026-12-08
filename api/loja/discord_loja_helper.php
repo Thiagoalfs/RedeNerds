@@ -19,6 +19,9 @@ if (!function_exists('montarPayloadCompraDiscord')) {
  */
 function montarPayloadCompraDiscord(PDO $pdo, array $pedido): array {
     $nick = trim((string)($pedido['nick'] ?? 'Jogador'));
+    $destinatario = trim((string)($pedido['destinatario'] ?? ''));
+    $ehPresente = ($destinatario !== '' && strcasecmp($destinatario, $nick) !== 0);
+    $recebedor = $ehPresente ? $destinatario : $nick;
     $servidor = trim((string)($pedido['servidor'] ?? ''));
     $vipNome = trim((string)($pedido['vip_nome'] ?? ($pedido['item_nome'] ?? 'VIP')));
     $valor = (float)($pedido['valor'] ?? 0);
@@ -75,7 +78,9 @@ function montarPayloadCompraDiscord(PDO $pdo, array $pedido): array {
     $itemFieldValue = ($isChave && $quantidade > 1) ? "**{$quantidade}x {$vipNome}**" : "**{$vipNome}**";
 
     $fields = [
-        ["name" => "👤 Jogador", "value" => "**`{$nick}`**", "inline" => true],
+        ["name" => "👤 Comprador", "value" => "**`{$nick}`**", "inline" => true],
+        ["name" => "🎁 Presente", "value" => $ehPresente ? "Sim" : "Não", "inline" => true],
+        ["name" => "🎯 Destinatário", "value" => "**`{$recebedor}`**", "inline" => true],
         ["name" => "🌍 Servidor", "value" => "**{$servidor}**", "inline" => true],
         ["name" => $itemFieldLabel, "value" => $itemFieldValue, "inline" => true],
         ["name" => "💰 Valor Pago", "value" => $valorDisplay, "inline" => true],

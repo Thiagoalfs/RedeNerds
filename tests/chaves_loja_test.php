@@ -129,6 +129,16 @@ $payloadVip = montarPayloadCompraDiscord($pdoLoja, [
     'nick' => 'Alex', 'servidor' => 'Rankup', 'vip_nome' => 'VIP Ouro', 'tipo_produto' => 'vip', 'quantidade' => 1, 'valor' => 50.00, 'txid' => 'NERD-VIP-1'
 ]);
 assert(strpos($payloadVip['embeds'][0]['title'] ?? '', 'Compra Aprovada') !== false, 'Título Discord de VIP deve indicar Compra Aprovada');
+$fieldsVip = array_column($payloadVip['embeds'][0]['fields'] ?? [], 'value', 'name');
+assert(($fieldsVip['🎁 Presente'] ?? '') === 'Não', 'Compra normal deve marcar Presente = Não');
+assert(($fieldsVip['🎯 Destinatário'] ?? '') === '**`Alex`**', 'Compra normal deve apontar Destinatário para o próprio comprador');
+
+$payloadPresente = montarPayloadCompraDiscord($pdoLoja, [
+    'nick' => 'Alex', 'destinatario' => 'Presenteado', 'servidor' => 'Rankup', 'vip_nome' => 'VIP Ouro', 'tipo_produto' => 'vip', 'quantidade' => 1, 'valor' => 50.00, 'txid' => 'NERD-VIP-2'
+]);
+$fieldsPresente = array_column($payloadPresente['embeds'][0]['fields'] ?? [], 'value', 'name');
+assert(($fieldsPresente['🎁 Presente'] ?? '') === 'Sim', 'Compra com destinatario deve marcar Presente = Sim');
+assert(($fieldsPresente['🎯 Destinatário'] ?? '') === '**`Presenteado`**', 'Compra como presente deve exibir quem vai receber');
 assert(enviarNotificacaoCompraDiscord($pdoLoja, $pedidoChave) === false, 'Sem DISCORD_WEBHOOKS configurado deve retornar false sem falhar');
 echo "OK!\n";
 

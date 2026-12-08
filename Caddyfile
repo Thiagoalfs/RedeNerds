@@ -13,6 +13,14 @@
         reverse_proxy snappymail:8888
     }
 
+    # Strangler-Fig: Painel Admin Laravel (admin-laravel)
+    handle /admin* {
+        reverse_proxy admin-laravel:80
+    }
+    handle /build/* {
+        reverse_proxy admin-laravel:80
+    }
+
     handle {
         reverse_proxy web:80
     }

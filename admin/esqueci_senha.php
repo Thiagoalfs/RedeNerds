@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -81,57 +81,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="icon" type="image/x-icon" href="/assets/images/logo.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/admin/admin.css?v=<?php echo file_exists(__DIR__ . '/admin.css') ? filemtime(__DIR__ . '/admin.css') : '6'; ?>">
-    <script>
-    (function() {
-        document.documentElement.setAttribute('data-theme', localStorage.getItem('admin_theme') || 'dark');
-    })();
-    function alternarTemaAdmin() {
-        const cur = document.documentElement.getAttribute('data-theme') || 'dark';
-        const next = cur === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        localStorage.setItem('admin_theme', next);
-    }
-    </script>
 </head>
-<body class="admin-reset-body">
-    <header class="reset-topbar">
-        <a href="/admin/index.php" class="reset-back-link">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Voltar ao Login</span>
-        </a>
-        <button type="button" class="btn-theme-toggle" onclick="alternarTemaAdmin()" title="Alternar tema">
-            <i class="fa-solid fa-moon theme-icon-dark"></i>
-            <i class="fa-solid fa-sun theme-icon-light"></i>
-        </button>
-    </header>
-
-    <main class="card reset-card">
-        <div class="card-body p-4 p-sm-5">
-            <div class="text-center mb-4">
-                <div class="reset-logo-wrap">
-                    <img src="/assets/images/logo.webp" alt="Rede Nerd" width="48" height="48">
+<body class="admin-login-body">
+    <main class="card admin-login-card mx-auto">
+        <div class="card-body p-4">
+            <div class="login-header">
+                <div class="login-brand-row">
+                    <div class="login-logo-wrap">
+                        <img src="/assets/images/logo.webp" alt="Rede Nerd" width="36" height="36">
+                    </div>
+                    <div>
+                        <h1 class="login-title">Esqueci Minha Senha</h1>
+                        <p class="login-subtitle">Painel administrativo</p>
+                    </div>
                 </div>
-                <h1 class="reset-title">Esqueci Minha Senha</h1>
-                <p class="reset-subtitle">Painel Administrativo Rede Nerd</p>
             </div>
 
             <?php if ($enviado): ?>
-                <div class="alert alert-success small d-flex align-items-start gap-2">
-                    <i class="fa-solid fa-circle-check mt-1"></i>
+                <div class="login-alert-success d-flex align-items-start gap-2" role="status">
+                    <i class="fa-solid fa-circle-check mt-1 flex-shrink-0"></i>
                     <span>Se a conta existir e tiver acesso ao painel, enviamos um link de redefinição para o e-mail de recuperação (ou e-mail da empresa) cadastrado.</span>
                 </div>
-                <a href="/admin/index.php" class="btn btn-reset-submit w-100 d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                <a href="/admin/index.php" class="btn btn-login-submit w-100 d-flex align-items-center justify-content-center gap-2 text-decoration-none">
                     <i class="fa-solid fa-arrow-right-to-bracket"></i>
                     <span>Voltar para o Login</span>
                 </a>
             <?php else: ?>
                 <?php if ($erro !== ''): ?>
-                    <div class="alert alert-danger small d-flex align-items-center gap-2 mb-3">
-                        <i class="fa-solid fa-circle-exclamation"></i>
+                    <div class="login-alert d-flex align-items-center gap-2" role="alert">
+                        <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i>
                         <span><?php echo htmlspecialchars($erro, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 <?php endif; ?>
@@ -139,13 +121,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <form method="POST" action="esqueci_senha.php" onsubmit="const b=this.querySelector('[type=submit]');if(b){b.disabled=true;b.innerHTML='<i class=\'fa-solid fa-spinner fa-spin\'></i><span>Enviando...</span>';}">
                     <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>">
                     <div class="mb-4">
-                        <label for="identificador" class="reset-label">Usuário ou E-Mail da Empresa</label>
-                        <div class="input-group reset-input-group">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label for="identificador" class="login-label mb-0">Usuário ou E-Mail da Empresa</label>
+                            <a href="/admin/index.php" class="login-forgot-link">Voltar ao login</a>
+                        </div>
+                        <div class="input-group login-input-group">
                             <span class="input-group-text"><i class="fa-solid fa-user"></i></span>
                             <input type="text" class="form-control" id="identificador" name="identificador" required autofocus placeholder="Seu nick ou e-mail da empresa">
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-reset-submit w-100 d-flex align-items-center justify-content-center gap-2">
+                    <button type="submit" class="btn btn-login-submit w-100 d-flex align-items-center justify-content-center gap-2">
                         <i class="fa-solid fa-paper-plane"></i>
                         <span>Enviar Link de Redefinição</span>
                     </button>

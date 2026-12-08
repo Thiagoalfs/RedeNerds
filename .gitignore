@@ -5,3 +5,12 @@ GEMINI.md
 .env.local
 .env.*.local
 docker-init/*.sql
+
+# Laravel Admin (buildado via Dockerfile multi-stage)
+admin-laravel/vendor/
+admin-laravel/node_modules/
+admin-laravel/.env
+admin-laravel/public/build/
+admin-laravel/database/database.sqlite
+admin-laravel/storage/logs/*.log
+storage/modpacks/

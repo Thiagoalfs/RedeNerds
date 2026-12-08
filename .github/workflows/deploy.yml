@@ -22,4 +22,5 @@ jobs:
             cd /var/www/nerdcube
             git pull origin main
             docker compose up -d --build
+            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile || true
             docker image prune -f

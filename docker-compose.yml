@@ -45,6 +45,46 @@ services:
       - nerdcube_net
 
   # ========================================================
+  # PAINEL ADMIN (Strangler-Fig): Laravel 12 + PHP 8.4
+  # ========================================================
+  admin-laravel:
+    build:
+      context: ./admin-laravel
+      dockerfile: Dockerfile
+    container_name: nerdcube_admin_laravel
+    restart: unless-stopped
+    depends_on:
+      - db
+    env_file:
+      - .env
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: https://${DOMAIN:-redenerds.com.br}
+      SITE_URL: https://${DOMAIN:-redenerds.com.br}
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_DATABASE: ${DB_NAME}
+      DB_USERNAME: ${DB_USER}
+      DB_PASSWORD: ${DB_PASS}
+      MAIL_MAILER: smtp
+      MAIL_HOST: ${SMTP_HOST}
+      MAIL_PORT: ${SMTP_PORT:-465}
+      MAIL_USERNAME: ${SMTP_USER}
+      MAIL_PASSWORD: ${SMTP_PASS}
+      MAIL_FROM_ADDRESS: ${SMTP_FROM}
+      MAIL_FROM_NAME: "Rede Nerd"
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      REDENERDS_ASSETS_PATH: /var/www/assets
+      REDENERDS_MODPACKS_PATH: /var/www/assets/modpacks/arquivos
+    volumes:
+      - ./assets:/var/www/assets
+    networks:
+      - nerdcube_net
+
+  # ========================================================
   # PROXY REVERSO + SSL AUTOMÁTICO (Portas 80 e 443)
   # ========================================================
   caddy:
@@ -53,6 +93,7 @@ services:
     restart: unless-stopped
     depends_on:
       - web
+      - admin-laravel
     ports:
       - "80:80"
       - "443:443"

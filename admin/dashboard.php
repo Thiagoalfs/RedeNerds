@@ -178,7 +178,6 @@ $percCartao = $totalMetodosQtd > 0 ? (100 - $percPix) : 0;
     <div class="d-flex gap-2 flex-wrap">
         <a href="/admin/noticias/?action=novo" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus me-1"></i> Nova Novidade</a>
         <a href="/admin/cupons/?action=novo" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-tags me-1"></i> Novo Cupom</a>
-        <a href="/admin/servidores/?action=novo" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-server me-1"></i> Novo Servidor</a>
     </div>
 </div>
 

@@ -145,7 +145,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -155,7 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <!-- GOOGLE FONTS -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     
     <!-- FONTAWESOME & BOOTSTRAP -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
@@ -163,352 +163,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     <!-- FOLHA DE ESTILOS CENTRALIZADA DO PAINEL -->
     <link rel="stylesheet" href="/admin/admin.css?v=<?php echo file_exists(__DIR__ . '/admin.css') ? filemtime(__DIR__ . '/admin.css') : '6'; ?>">
-
-    <!-- SCRIPT DE TEMA (ANTI-FLICKER - PADRÃO DARK) -->
-    <script>
-    (function() {
-        const savedTheme = localStorage.getItem('admin_theme') || 'dark';
-        document.documentElement.setAttribute('data-theme', savedTheme);
-    })();
-
-    function alternarTemaAdmin() {
-        const currentTheme = document.documentElement.getAttribute('data-theme') || localStorage.getItem('admin_theme') || 'dark';
-        const nextTheme = (currentTheme === 'dark') ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', nextTheme);
-        localStorage.setItem('admin_theme', nextTheme);
-    }
-    </script>
-
-    <style>
-        /* === TELA DE LOGIN UNIFICADA COM O DESIGN SYSTEM DO ADMIN === */
-        body.admin-login-body {
-            background-color: var(--admin-bg);
-            background-image: radial-gradient(circle at 50% 15%, rgba(37, 99, 235, 0.12) 0%, transparent 60%);
-            min-height: 100dvh;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-start;
-            padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(1.25rem, env(safe-area-inset-bottom)) 1rem;
-            position: relative;
-            color: var(--text-main);
-            font-family: var(--font-main);
-            overflow-y: auto;
-        }
-
-        /* Topbar com navegação externa e alternador de tema */
-        .admin-login-topbar {
-            position: absolute;
-            top: max(1.25rem, env(safe-area-inset-top));
-            left: 1.25rem;
-            right: 1.25rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            max-width: 1200px;
-            margin: 0 auto;
-            pointer-events: none;
-            z-index: 10;
-        }
-
-        .admin-login-topbar a,
-        .admin-login-topbar button {
-            pointer-events: auto;
-        }
-
-        .login-back-link {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 0.85rem;
-            font-weight: 500;
-            padding: 0.5rem 0.85rem;
-            min-height: 42px;
-            border-radius: var(--radius-sm, 6px);
-            background: var(--admin-surface);
-            border: 1px solid var(--border-color);
-            transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-        }
-
-        .login-back-link:hover {
-            color: var(--color-primary);
-            border-color: var(--color-primary);
-        }
-
-        /* Card Master de Autenticação */
-        .admin-login-card {
-            max-width: 440px;
-            width: 100%;
-            margin: auto 0;
-            background-color: var(--admin-surface);
-            border: 1px solid var(--border-color);
-            border-radius: var(--radius-lg, 14px);
-            box-shadow: var(--shadow-lg);
-            position: relative;
-            overflow: hidden;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        [data-theme="dark"] .admin-login-card {
-            border-color: var(--sidebar-border);
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
-        }
-
-        .admin-login-card::before {
-            content: "";
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
-        }
-
-        .login-header {
-            text-align: center;
-            margin-bottom: 2rem;
-        }
-
-        .login-logo-wrap {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 60px;
-            height: 60px;
-            border-radius: 12px;
-            background: rgba(37, 99, 235, 0.1);
-            border: 1px solid rgba(37, 99, 235, 0.25);
-            margin-bottom: 1rem;
-            padding: 6px;
-        }
-
-        .login-logo-wrap img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            border-radius: 8px;
-        }
-
-        .login-title {
-            font-family: 'Outfit', var(--font-main);
-            font-size: 1.45rem;
-            font-weight: 800;
-            color: var(--text-main);
-            letter-spacing: -0.02em;
-            margin: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 0.5rem;
-        }
-
-        .login-subtitle {
-            font-size: 0.85rem;
-            color: var(--text-muted);
-            margin: 0.35rem 0 0 0;
-        }
-
-        /* Formulário e Controles */
-        .login-label {
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: var(--text-main);
-            margin-bottom: 0.4rem;
-        }
-
-        .login-input-group {
-            border-radius: var(--radius-sm, 6px);
-            overflow: hidden;
-            border: 1px solid var(--border-color);
-            background-color: var(--admin-bg);
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        [data-theme="dark"] .login-input-group {
-            border-color: var(--sidebar-border);
-        }
-
-        .login-input-group:focus-within {
-            border-color: var(--color-primary);
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
-        }
-
-        .login-input-group .input-group-text {
-            background-color: transparent;
-            border: none;
-            border-right: 1px solid var(--border-color);
-            color: var(--text-muted);
-            width: 44px;
-            min-width: 44px;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.95rem;
-            flex-shrink: 0;
-        }
-
-        [data-theme="dark"] .login-input-group .input-group-text {
-            border-right-color: var(--sidebar-border);
-        }
-
-        .login-input-group .input-group-text i {
-            width: 16px;
-            text-align: center;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .login-input-group .form-control {
-            background-color: transparent;
-            border: none;
-            color: var(--text-main);
-            padding: 0.7rem 0.85rem 0.7rem 0.75rem;
-            font-size: 0.9rem;
-            box-shadow: none;
-        }
-
-        .login-input-group .form-control::placeholder {
-            color: var(--input-placeholder);
-            font-size: 0.85rem;
-        }
-
-        .login-input-group .btn-toggle-password {
-            background-color: transparent;
-            border: none;
-            color: var(--text-muted);
-            width: 44px;
-            min-width: 44px;
-            padding: 0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            transition: color 0.15s ease;
-            flex-shrink: 0;
-        }
-
-        .login-input-group .btn-toggle-password i {
-            width: 16px;
-            text-align: center;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .login-input-group .btn-toggle-password:hover {
-            color: var(--text-main);
-        }
-
-        /* Botão de Submit */
-        .btn-login-submit {
-            background-color: var(--color-primary);
-            border-color: var(--color-primary);
-            color: #ffffff;
-            font-size: 0.92rem;
-            font-weight: 600;
-            padding: 0.75rem 1rem;
-            border-radius: var(--radius-sm, 6px);
-            transition: background-color 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-        }
-
-        .btn-login-submit:hover {
-            background-color: var(--color-primary-hover);
-            border-color: var(--color-primary-hover);
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-login-submit:active {
-            transform: scale(0.99);
-        }
-
-        .btn-login-submit:disabled,
-        .btn-login-submit.disabled {
-            background-color: var(--color-primary);
-            border-color: var(--color-primary);
-            color: #ffffff;
-            opacity: 0.85;
-            cursor: wait;
-        }
-
-        /* Alerta de Erro Harmonizado */
-        .login-alert {
-            background-color: rgba(239, 68, 68, 0.1);
-            border: 1px solid rgba(239, 68, 68, 0.25);
-            color: var(--color-danger);
-            border-radius: var(--radius-sm, 6px);
-            padding: 0.75rem 0.95rem;
-            font-size: 0.84rem;
-            margin-bottom: 1.5rem;
-        }
-
-        /* Rodapé de Segurança */
-        .login-footer-security {
-            text-align: center;
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            margin-top: 1.5rem;
-            padding-top: 1.25rem;
-            border-top: 1px solid var(--border-color);
-        }
-
-        [data-theme="dark"] .login-footer-security {
-            border-color: var(--sidebar-border);
-        }
-
-        @media (max-width: 576px) {
-            .admin-login-topbar {
-                position: static;
-                width: 100%;
-                max-width: 440px;
-                margin-bottom: 1.25rem;
-                pointer-events: auto;
-                padding: 0;
-            }
-            .admin-login-card {
-                box-shadow: var(--shadow-md);
-                border-radius: 12px;
-            }
-            .login-title {
-                font-size: 1.35rem;
-            }
-            .login-input-group .form-control {
-                font-size: 16px; /* Impede zoom forçado indesejado no iOS Safari */
-            }
-        }
-    </style>
 </head>
 <body class="admin-login-body">
-    <!-- BARRA SUPERIOR DE APOIO -->
-    <header class="admin-login-topbar">
-        <a href="/" class="login-back-link" title="Voltar para a página inicial">
-            <i class="fa-solid fa-arrow-left"></i>
-            <span>Voltar ao site</span>
-        </a>
-
-        <!-- BOTÃO ALTERNAR TEMA (DARK / LIGHT) -->
-        <button type="button" class="btn-theme-toggle" id="btn-theme-toggle" onclick="alternarTemaAdmin()" title="Alternar tema (Claro / Escuro)" aria-label="Alternar tema">
-            <i class="fa-solid fa-moon theme-icon-dark"></i>
-            <i class="fa-solid fa-sun theme-icon-light"></i>
-            <span class="theme-label d-none d-sm-inline">Tema</span>
-        </button>
-    </header>
-
     <!-- CARD PRINCIPAL DE LOGIN -->
     <main class="card admin-login-card mx-auto">
-        <div class="card-body p-4 p-sm-5">
+        <div class="card-body p-4">
             <!-- CABEÇALHO DO LOGIN -->
             <div class="login-header">
-                <div class="login-logo-wrap">
-                    <img src="/assets/images/logo.webp" alt="Rede Nerd" width="48" height="48">
+                <div class="login-brand-row">
+                    <div class="login-logo-wrap">
+                        <img src="/assets/images/logo.webp" alt="Rede Nerd" width="36" height="36">
+                    </div>
+                    <div>
+                        <h1 class="login-title">Rede Nerd</h1>
+                        <p class="login-subtitle">Painel administrativo</p>
+                    </div>
                 </div>
-                <h1 class="login-title">Rede Nerd</h1>
-                <p class="login-subtitle">Acesso restrito ao painel de gerenciamento</p>
             </div>
 
             <!-- FEEDBACK DE ERRO / TENTATIVAS -->
@@ -534,7 +204,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label for="senha" class="login-label mb-0">Senha</label>
-                        <a href="/admin/esqueci_senha.php" class="small text-decoration-none" style="color: var(--color-primary);">Esqueci minha senha</a>
+                        <a href="/admin/esqueci_senha.php" class="login-forgot-link">Esqueci minha senha</a>
                     </div>
                     <div class="input-group login-input-group">
                         <span class="input-group-text"><i class="fa-solid fa-lock"></i></span>
@@ -550,12 +220,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <span>Entrar no Painel</span>
                 </button>
             </form>
-
-            <!-- NOTA DE SEGURANÇA E CONEXÃO -->
-            <div class="login-footer-security">
-                <i class="fa-solid fa-shield-halved me-1 text-primary"></i>
-                <span>Área protegida por Rate Limit & CSRF</span>
-            </div>
         </div>
     </main>
 
