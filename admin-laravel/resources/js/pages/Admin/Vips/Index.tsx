@@ -1,4 +1,5 @@
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { BenefitsEditor, FixedBenefitItem } from '@/components/admin/BenefitsEditor';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { DataTable, DataTableColumn } from '@/components/admin/DataTable';
 import { FilterBar } from '@/components/admin/FilterBar';
@@ -74,7 +75,7 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
         cor1: string;
         cor2: string;
         cor_string: string;
-        vantagens: string;
+        vantagens: string[];
         imagem_kit_upload: File | null;
         remover_imagem_kit: boolean;
         _versao_hash: string;
@@ -91,7 +92,7 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
         cor1: '#ffffff',
         cor2: '#ffffff',
         cor_string: '',
-        vantagens: '',
+        vantagens: [''],
         imagem_kit_upload: null,
         remover_imagem_kit: false,
         _versao_hash: '',
@@ -126,7 +127,7 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
             cor1: '#ffffff',
             cor2: '#ffffff',
             cor_string: '',
-            vantagens: '',
+            vantagens: [''],
             imagem_kit_upload: null,
             remover_imagem_kit: false,
             _versao_hash: '',
@@ -151,7 +152,7 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
             cor1: v.cor1,
             cor2: v.cor2,
             cor_string: v.cor_string,
-            vantagens: (v.vantagens || []).join('\n'),
+            vantagens: v.vantagens && v.vantagens.length > 0 ? v.vantagens : [''],
             imagem_kit_upload: null,
             remover_imagem_kit: false,
             _versao_hash: v._versao_hash,
@@ -174,6 +175,59 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
     const handleMcStyleChange = (patch: Partial<McStyleValue>) => {
         form.setData((prev) => ({ ...prev, ...patch }));
     };
+
+    const fixedVipBenefits = React.useMemo<FixedBenefitItem[]>(() => {
+        const rawNome = form.data.nome || '';
+        const tagNomeLimpo = rawNome.replace(/^\s*vip\s*/i, '').replace(/\s+/g, '') || 'VIP';
+        const kitNomeLimpo = rawNome.trim().replace(/^vip\s+/i, '').trim();
+        const isGradient =
+            form.data.cor_tipo === 'colorwheel' &&
+            form.data.cor1.toLowerCase() !== form.data.cor2.toLowerCase();
+
+        const tagPreview =
+            form.data.cor_tipo === 'string' && form.data.cor_string.trim() ? (
+                <span className="font-bold">
+                    {renderMinecraftString(form.data.cor_string)}
+                </span>
+            ) : (
+                <span
+                    className="font-extrabold"
+                    style={
+                        isGradient
+                            ? {
+                                  backgroundImage: `linear-gradient(135deg, ${form.data.cor1}, ${form.data.cor2})`,
+                                  WebkitBackgroundClip: 'text',
+                                  WebkitTextFillColor: 'transparent',
+                              }
+                            : { color: form.data.cor1 || '#ffffff' }
+                    }
+                >
+                    [{tagNomeLimpo}]
+                </span>
+            );
+
+        return [
+            {
+                id: 'tag-tablist',
+                title: 'Gerado automaticamente na loja a partir do nome e estilo do VIP',
+                content: (
+                    <span className="text-[#cbd5e1]">
+                        TAG {tagPreview} na tablist
+                    </span>
+                ),
+            },
+            {
+                id: 'kit-fixo',
+                showInfoIcon: true,
+                title: 'Benefício fixo automático (exibe o ícone (i) com a imagem do kit na loja)',
+                content: (
+                    <span className="text-[#cbd5e1]">
+                        Kit Diario, Semanal e Mensal{kitNomeLimpo ? ` ${kitNomeLimpo}` : ''}
+                    </span>
+                ),
+            },
+        ];
+    }, [form.data.nome, form.data.cor_tipo, form.data.cor1, form.data.cor2, form.data.cor_string]);
 
     const columns: DataTableColumn<VipRow>[] = [
         {
@@ -437,18 +491,16 @@ export default function VipsIndex({ vips, servidores, filters }: VipsIndexProps)
                         />
                     </div>
 
-                    <div>
-                        <label className="mb-1 block text-xs font-medium text-[#94a3b8]">
-                            Benefícios (1 por linha)
-                        </label>
-                        <textarea
-                            rows={4}
-                            value={form.data.vantagens}
-                            onChange={(e) => form.setData('vantagens', e.target.value)}
-                            placeholder="Acesso a /fly&#10;5 homes extras"
-                            className="w-full rounded-[8px] border border-[#1e293b] bg-[#090d16] p-2.5 text-sm text-[#f8fafc] focus:border-[#3b82f6] focus:outline-none"
-                        />
-                    </div>
+                    <BenefitsEditor
+                        label="Benefícios do VIP"
+                        addLabel="Adicionar Benefício"
+                        placeholder="Ex: Acesso antecipado ao servidor (descrição opcional)"
+                        items={form.data.vantagens}
+                        onChange={(next) => form.setData('vantagens', next)}
+                        fixedItems={fixedVipBenefits}
+                        reorderable
+                        helperText="Dica: use (texto) no final de um benefício para exibir o ícone (i) na loja, e [TAG] para destacar com a cor do VIP."
+                    />
 
                     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#1e293b] bg-[#090d16] p-3">
                         <div className="flex items-center gap-3">

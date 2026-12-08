@@ -3,6 +3,7 @@ import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { DataTable, DataTableColumn } from '@/components/admin/DataTable';
 import { FilterBar } from '@/components/admin/FilterBar';
 import { ImageLightboxModal } from '@/components/admin/ImageLightboxModal';
+import { MarkdownToolbar } from '@/components/admin/MarkdownToolbar';
 import { ModalForm } from '@/components/admin/ModalForm';
 import { StatusBadge } from '@/components/admin/StatusBadge';
 import { ServerBadge } from '@/components/admin/ServerBadge';
@@ -73,6 +74,7 @@ export default function NoticiasIndex({
     const [lightbox, setLightbox] = React.useState<{ src: string; title: string } | null>(null);
     const [deleting, setDeleting] = React.useState<NoticiaRow | null>(null);
     const [deleteProcessing, setDeleteProcessing] = React.useState(false);
+    const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
     const defaultServer = servidores[0]?.servername ?? 'Geral';
 
@@ -123,7 +125,7 @@ export default function NoticiasIndex({
             categoria_envio: 'Anúncios',
             capa_upload: null,
             remover_capa: false,
-            enviar_webhook: false,
+            enviar_webhook: true,
             marcar_everyone: false,
             _versao_hash: '',
             _method: undefined,
@@ -168,6 +170,7 @@ export default function NoticiasIndex({
             form.data.categoria_envio as 'Anúncios' | 'Atualizações'
         ],
     );
+    const hasRole = Boolean(webhooksPorServidor[form.data.category]?.has_role);
 
     const columns: DataTableColumn<NoticiaRow>[] = [
         {
@@ -419,61 +422,90 @@ export default function NoticiasIndex({
                     </div>
 
                     <div>
-                        <label htmlFor="news-conteudo" className="mb-1 block text-xs font-medium text-[#94a3b8]">
-                            Conteúdo *
-                        </label>
+                        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                            <label htmlFor="news-conteudo" className="text-xs font-medium text-[#94a3b8]">
+                                Conteúdo (Markdown suportado) *
+                            </label>
+                            <MarkdownToolbar
+                                textareaRef={textareaRef}
+                                value={form.data.conteudo}
+                                onChange={(val) => form.setData('conteudo', val)}
+                                uploadUrl={route('admin.wiki.upload-image')}
+                            />
+                        </div>
                         <textarea
+                            ref={textareaRef}
                             id="news-conteudo"
-                            rows={6}
+                            rows={8}
                             value={form.data.conteudo}
                             onChange={(e) => form.setData('conteudo', e.target.value)}
+                            placeholder="Escreva a novidade aqui..."
                             required
-                            className="w-full rounded-[8px] border border-[#1e293b] bg-[#090d16] p-2.5 text-sm text-[#f8fafc] focus:border-[#3b82f6] focus:outline-none"
+                            className="w-full rounded-[8px] border border-[#1e293b] bg-[#090d16] p-2.5 font-mono text-sm text-[#f8fafc] focus:border-[#3b82f6] focus:outline-none"
                         />
                         {form.errors.conteudo && (
                             <p className="mt-1 text-xs text-[#ef4444]">{form.errors.conteudo}</p>
                         )}
                     </div>
 
-                    <div className="flex items-center gap-3 rounded-[8px] border border-[#1e293b] bg-[#090d16] p-3">
-                        <div className="flex h-16 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#1e293b] bg-[#111827]">
-                            {capaPreview ? (
-                                <img src={capaPreview} alt="Capa" className="h-full w-full object-cover" />
-                            ) : (
-                                <ImageIcon className="h-5 w-5 text-[#64748b]" />
-                            )}
+                    <div className="rounded-[8px] border border-[#1e293b] bg-[#090d16] p-3">
+                        <div className="mb-2 text-xs font-semibold text-[#f8fafc]">
+                            Imagem de Capa {!editing && <span className="text-[#ef4444]">*</span>}
                         </div>
-                        <div className="space-y-1.5">
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] border border-[#1e293b] bg-[#111827] px-3 py-1.5 text-xs font-medium text-[#f8fafc] hover:border-[#3b82f6]">
-                                <Upload className="h-3.5 w-3.5" />
-                                Enviar Capa
-                                <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0] ?? null;
-                                        form.setData('capa_upload', file);
-                                        if (file) {
-                                            setCapaPreview(URL.createObjectURL(file));
-                                            form.setData('remover_capa', false);
-                                        }
-                                    }}
-                                />
-                            </label>
-                            {editing?.capa && (
-                                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#94a3b8]">
-                                    <Checkbox
-                                        checked={form.data.remover_capa}
-                                        onCheckedChange={(c) => form.setData('remover_capa', c === true)}
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                            <div className="flex h-[108px] w-48 shrink-0 flex-col items-center justify-center overflow-hidden rounded-[6px] border border-dashed border-[#1e293b] bg-[#111827]">
+                                {capaPreview ? (
+                                    <img src={capaPreview} alt="Capa" className="h-full w-full object-cover" />
+                                ) : (
+                                    <>
+                                        <ImageIcon className="mb-1 h-5 w-5 text-[#64748b]" />
+                                        <span className="text-[11px] text-[#64748b]">Sem capa</span>
+                                    </>
+                                )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[6px] bg-[#3b82f6] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#2563eb]">
+                                    <Upload className="h-3.5 w-3.5" />
+                                    Escolher capa
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0] ?? null;
+                                            form.setData('capa_upload', file);
+                                            if (file) {
+                                                setCapaPreview(URL.createObjectURL(file));
+                                                form.setData('remover_capa', false);
+                                            }
+                                        }}
                                     />
-                                    Remover capa atual
                                 </label>
-                            )}
+                                <div className="truncate text-xs text-[#94a3b8]">
+                                    {form.data.capa_upload
+                                        ? form.data.capa_upload.name
+                                        : editing?.capa
+                                          ? 'Capa atual mantida (envie outra para substituir)'
+                                          : 'Nenhum arquivo selecionado'}
+                                </div>
+                                {form.errors.capa_upload && (
+                                    <p className="text-xs text-[#ef4444]">{form.errors.capa_upload}</p>
+                                )}
+                                {editing?.capa && (
+                                    <label className="flex cursor-pointer items-center gap-2 text-xs text-[#94a3b8]">
+                                        <Checkbox
+                                            checked={form.data.remover_capa}
+                                            onCheckedChange={(c) => form.setData('remover_capa', c === true)}
+                                        />
+                                        Remover capa atual
+                                    </label>
+                                )}
+                            </div>
                         </div>
                     </div>
 
                     <div className="space-y-2 rounded-[8px] border border-[#1e293b] bg-[#090d16] p-3">
+                        <div className="text-xs font-semibold text-[#f8fafc]">Notificação no Discord</div>
                         <label className="flex cursor-pointer items-center gap-2.5 text-sm text-[#f8fafc]">
                             <Checkbox
                                 checked={form.data.enviar_webhook}
@@ -481,8 +513,8 @@ export default function NoticiasIndex({
                             />
                             <span>
                                 {editing?.discord_msg_id
-                                    ? 'Atualizar mensagem no Discord via webhook'
-                                    : 'Enviar automaticamente ao Discord via webhook'}
+                                    ? 'Atualizar anúncio no Discord via webhook'
+                                    : 'Enviar anúncio automaticamente para o Discord'}
                             </span>
                         </label>
                         {!hasWebhook && form.data.enviar_webhook && (
@@ -496,7 +528,11 @@ export default function NoticiasIndex({
                                     checked={form.data.marcar_everyone}
                                     onCheckedChange={(c) => form.setData('marcar_everyone', c === true)}
                                 />
-                                <span>Mencionar cargo do servidor / @everyone</span>
+                                <span>
+                                    {hasRole
+                                        ? `Mencionar cargo do servidor (${form.data.category}) na mensagem`
+                                        : 'Mencionar cargo do servidor / @everyone'}
+                                </span>
                             </label>
                         )}
                     </div>

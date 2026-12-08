@@ -296,6 +296,9 @@ export default function ServidoresIndex({ servidores, filters }: ServidoresIndex
         },
     ];
 
+    const servidoresAtivos = React.useMemo(() => servidores.filter((s) => s.enabled), [servidores]);
+    const servidoresInativos = React.useMemo(() => servidores.filter((s) => !s.enabled), [servidores]);
+
     return (
         <AdminLayout
             title="Servidores"
@@ -325,13 +328,25 @@ export default function ServidoresIndex({ servidores, filters }: ServidoresIndex
                 }}
             />
 
-            <DataTable
-                columns={columns}
-                data={servidores}
-                rowKey={(row) => row.id}
-                emptyTitle="Nenhum servidor cadastrado."
-                emptyDescription='Clique em "Novo Servidor" para adicionar um servidor da rede.'
-            />
+            <div className="space-y-6">
+                <DataTable
+                    headerTitle={`Servidores Ativos (${servidoresAtivos.length})`}
+                    columns={columns}
+                    data={servidoresAtivos}
+                    rowKey={(row) => row.id}
+                    emptyTitle="Nenhum servidor ativo."
+                    emptyDescription='Clique em "Novo Servidor" para adicionar um servidor da rede.'
+                />
+
+                {servidoresInativos.length > 0 && (
+                    <DataTable
+                        headerTitle={`Servidores Inativos / Ocultos (${servidoresInativos.length})`}
+                        columns={columns}
+                        data={servidoresInativos}
+                        rowKey={(row) => row.id}
+                    />
+                )}
+            </div>
 
             <ModalForm
                 open={modalOpen}

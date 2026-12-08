@@ -1,4 +1,5 @@
 import { AdminLayout } from '@/components/admin/AdminLayout';
+import { BenefitsEditor } from '@/components/admin/BenefitsEditor';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { DataTable, DataTableColumn } from '@/components/admin/DataTable';
 import { FilterBar } from '@/components/admin/FilterBar';
@@ -102,7 +103,7 @@ export default function ChavesIndex({
         cor1: string;
         cor2: string;
         cor_string: string;
-        vantagens: string;
+        vantagens: string[];
         imagem_upload: File | null;
         remover_imagem: boolean;
         _versao_hash: string;
@@ -120,7 +121,7 @@ export default function ChavesIndex({
         cor1: '#FFD700',
         cor2: '#FFA500',
         cor_string: '',
-        vantagens: '',
+        vantagens: ['Abertura na Caixa Mítica do Spawn'],
         imagem_upload: null,
         remover_imagem: false,
         _versao_hash: '',
@@ -173,7 +174,7 @@ export default function ChavesIndex({
             cor1: '#FFD700',
             cor2: '#FFA500',
             cor_string: '',
-            vantagens: '',
+            vantagens: ['Abertura na Caixa Mítica do Spawn'],
             imagem_upload: null,
             remover_imagem: false,
             _versao_hash: '',
@@ -199,7 +200,7 @@ export default function ChavesIndex({
             cor1: c.cor1,
             cor2: c.cor2,
             cor_string: c.cor_string,
-            vantagens: (c.vantagens || []).join('\n'),
+            vantagens: c.vantagens && c.vantagens.length > 0 ? c.vantagens : [''],
             imagem_upload: null,
             remover_imagem: false,
             _versao_hash: c._versao_hash,
@@ -648,17 +649,15 @@ export default function ChavesIndex({
                         onChange={handleMcStyleChange}
                     />
 
-                    <div>
-                        <label className="mb-1 block text-xs font-medium text-[#94a3b8]">
-                            Descrição / Itens (1 por linha)
-                        </label>
-                        <textarea
-                            rows={3}
-                            value={form.data.vantagens}
-                            onChange={(e) => form.setData('vantagens', e.target.value)}
-                            className="w-full rounded-[8px] border border-[#1e293b] bg-[#090d16] p-2.5 text-sm text-[#f8fafc]"
-                        />
-                    </div>
+                    <BenefitsEditor
+                        label="Itens / Benefícios do Pacote"
+                        addLabel="Adicionar Item"
+                        placeholder="Ex: Espada Lendária de Fogo (descrição opcional)"
+                        items={form.data.vantagens}
+                        onChange={(next) => form.setData('vantagens', next)}
+                        iconType="gift"
+                        helperText="Dica: use (texto) no final de um item para exibir o ícone (i) na loja, e [TAG] para destacar com a cor do pacote."
+                    />
 
                     <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#1e293b] bg-[#090d16] p-3">
                         <div className="flex items-center gap-3">

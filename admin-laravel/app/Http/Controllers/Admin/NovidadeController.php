@@ -117,6 +117,12 @@ class NovidadeController extends Controller
             $data['titulo']
         );
 
+        if (! $capa) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'capa_upload' => 'Selecione uma imagem de capa para publicar a novidade.',
+            ]);
+        }
+
         $autor = $request->user()?->resolvedEquipe()?->nick ?? $request->user()?->usuario ?? 'Admin';
 
         $novidade = Novidade::query()->create([

@@ -36,6 +36,7 @@ Route::middleware('admin.module:webhooks')->prefix('webhooks')->name('webhooks.'
 Route::middleware('admin.module:upload')->prefix('upload')->name('upload.')->group(function () {
     Route::get('/', [UploadController::class, 'index'])->name('index');
     Route::post('/', [UploadController::class, 'store'])->name('store');
+    Route::delete('arquivo', [UploadController::class, 'destroyByPath'])->name('destroy-path');
     Route::delete('{upload}', [UploadController::class, 'destroy'])->name('destroy');
 });
 

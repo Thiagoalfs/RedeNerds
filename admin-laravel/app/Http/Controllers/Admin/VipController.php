@@ -70,7 +70,7 @@ class VipController extends Controller
                 'cor_tipo' => $v->cor_tipo === 'string' ? 'string' : 'colorwheel',
                 'cor_string' => $v->cor_string ?? '',
                 'imagem_kit' => $v->imagem_kit,
-                'vantagens' => is_array($v->vantagens) ? $v->vantagens : [],
+                'vantagens' => $this->filterFixedVipBenefits(is_array($v->vantagens) ? $v->vantagens : []),
                 '_versao_hash' => $v->concurrencyHash(),
             ];
         })->values();
@@ -249,10 +249,7 @@ class VipController extends Controller
         ]);
 
         $srv = $servidorId ? Servidor::query()->find($servidorId) : null;
-        $vantagens = array_values(array_filter(
-            $this->parseStringList($request->input('vantagens', [])),
-            static fn (string $v) => preg_match('/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/iu', $v) !== 1
-        ));
+        $vantagens = $this->filterFixedVipBenefits($this->parseStringList($request->input('vantagens', [])));
 
         return [
             'servidor_id' => $servidorId,
@@ -266,5 +263,21 @@ class VipController extends Controller
             'style' => $this->parseMcStyleInput($request, '#ffffff', '#ffffff'),
             'vantagens' => $vantagens,
         ];
+    }
+
+    /**
+     * Remove benefícios fixos renderizados automaticamente pela loja (TAG na tablist e Kit).
+     *
+     * @param  array<int, mixed>  $items
+     * @return array<int, string>
+     */
+    protected function filterFixedVipBenefits(array $items): array
+    {
+        return array_values(array_filter(
+            array_map(static fn ($v) => trim((string) $v), $items),
+            static fn (string $v): bool => $v !== ''
+                && preg_match('/^\s*tag\s+\[.*?\]\s+na\s+tablist\s*$/iu', $v) !== 1
+                && preg_match('/^\s*kit\s+di[aá]rio,\s*semanal\s+e\s+mensal\b/iu', $v) !== 1
+        ));
     }
 }

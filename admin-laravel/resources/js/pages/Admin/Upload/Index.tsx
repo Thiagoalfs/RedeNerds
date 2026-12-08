@@ -19,7 +19,7 @@ import { Check, CloudUpload, Copy, Image as ImageIcon, Trash2 } from 'lucide-rea
 import * as React from 'react';
 
 interface UploadRow {
-    id: number;
+    id: number | null;
     nome: string;
     pasta: string;
     caminho_publico: string;
@@ -61,7 +61,7 @@ export default function UploadIndex({ uploads, pastas, filters }: UploadIndexPro
     const [uploadOpen, setUploadOpen] = React.useState(false);
     const [previewFileUrl, setPreviewFileUrl] = React.useState<string | null>(null);
     const [lightbox, setLightbox] = React.useState<UploadRow | null>(null);
-    const [copiedId, setCopiedId] = React.useState<number | null>(null);
+    const [copiedPath, setCopiedPath] = React.useState<string | null>(null);
     const [deleting, setDeleting] = React.useState<UploadRow | null>(null);
     const [deleteProcessing, setDeleteProcessing] = React.useState(false);
 
@@ -135,20 +135,25 @@ export default function UploadIndex({ uploads, pastas, filters }: UploadIndexPro
             document.execCommand('copy');
             ta.remove();
         }
-        setCopiedId(row.id);
-        window.setTimeout(() => setCopiedId((prev) => (prev === row.id ? null : prev)), 2000);
+        setCopiedPath(row.caminho_publico);
+        window.setTimeout(() => setCopiedPath((prev) => (prev === row.caminho_publico ? null : prev)), 2000);
     };
 
     const handleDelete = () => {
         if (!deleting) return;
         setDeleteProcessing(true);
-        router.delete(route('admin.upload.destroy', deleting.id), {
+        const finishOpts = {
             preserveScroll: true,
             onFinish: () => {
                 setDeleteProcessing(false);
                 setDeleting(null);
             },
-        });
+        };
+        if (deleting.id !== null) {
+            router.delete(route('admin.upload.destroy', deleting.id), finishOpts);
+        } else {
+            router.delete(route('admin.upload.destroy-path', { caminho: deleting.caminho_publico }), finishOpts);
+        }
     };
 
     const columns: DataTableColumn<UploadRow>[] = [
@@ -221,7 +226,7 @@ export default function UploadIndex({ uploads, pastas, filters }: UploadIndexPro
                         title="Copiar URL pública"
                         className="h-8 rounded-[6px] border-[#1e293b] bg-[#111827] px-2.5 text-xs text-[#f8fafc] hover:border-[#3b82f6]"
                     >
-                        {copiedId === u.id ? (
+                        {copiedPath === u.caminho_publico ? (
                             <>
                                 <Check className="h-3.5 w-3.5 text-[#10b981]" />
                                 Copiado
@@ -296,7 +301,7 @@ export default function UploadIndex({ uploads, pastas, filters }: UploadIndexPro
             <DataTable
                 columns={columns}
                 data={uploads.data}
-                rowKey={(row) => row.id}
+                rowKey={(row) => row.caminho_publico}
                 emptyTitle="Nenhuma imagem encontrada."
                 emptyDescription='Clique em "Enviar Imagem" para hospedar um arquivo em assets/.'
                 footer={

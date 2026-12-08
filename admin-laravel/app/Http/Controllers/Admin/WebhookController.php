@@ -21,6 +21,7 @@ class WebhookController extends Controller
     {
         $servidores = Servidor::query()
             ->orderByRaw("CASE WHEN LOWER(servername) = 'geral' THEN 0 ELSE 1 END")
+            ->orderByDesc('enabled')
             ->orderBy('servername')
             ->get(['id', 'servername', 'nome', 'icon', 'themecolor', 'enabled', 'discord_role_id']);
 

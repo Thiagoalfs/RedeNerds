@@ -29,7 +29,7 @@ class ServidorController extends Controller
     {
         $busca = trim((string) $request->query('busca', ''));
 
-        $query = Servidor::query()->orderBy('servername');
+        $query = Servidor::query()->orderByDesc('enabled')->orderBy('servername');
         if ($busca !== '') {
             $query->where(function ($q) use ($busca): void {
                 $q->where('servername', 'like', '%'.$busca.'%')
