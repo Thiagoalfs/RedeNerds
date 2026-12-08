@@ -31,7 +31,7 @@ require_once __DIR__ . '/rate_limiter.php';
 exigirRateLimit('modpacks_api', 120, 60);
 
 require_once __DIR__ . '/cache_helper.php';
-require_once dirname(__DIR__) . '/admin/includes/modpacks_helper.php';
+require_once __DIR__ . '/modpacks_helper.php';
 
 $slugParam = isset($_GET['slug']) ? trim((string)$_GET['slug']) : '';
 $pageParam = isset($_GET['page']) ? max(1, (int)$_GET['page']) : 1;

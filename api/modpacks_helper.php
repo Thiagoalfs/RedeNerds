@@ -8,8 +8,8 @@ declare(strict_types=1);
 if (!function_exists('modpackProjectRoot')) {
     function modpackProjectRoot(): string
     {
-        $root = realpath(__DIR__ . '/../../');
-        return $root !== false ? rtrim($root, '/\\') : rtrim(dirname(__DIR__, 2), '/\\');
+        $root = realpath(__DIR__ . '/../');
+        return $root !== false ? rtrim($root, '/\\') : rtrim(dirname(__DIR__), '/\\');
     }
 }
 

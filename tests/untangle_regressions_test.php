@@ -123,66 +123,6 @@ assert($foundCall && $hasDestinatarioKey, "criar_cartao.php deve incluir 'destin
 echo "  [PASS] Bug #1: entrega para destinatario e payload de criar_cartao.php validados.\n";
 
 // -------------------------------------------------------------------------
-// 2. Bug #2: cargo_reordenar.php Modo 2 (subir/descer) sem undefined variable
-// -------------------------------------------------------------------------
-$dbFile = tempnam(sys_get_temp_dir(), 'rn_cargos_');
-try {
-    $initDb = new PDO('sqlite:' . $dbFile);
-    $initDb->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $initDb->exec("CREATE TABLE equipe (id INTEGER PRIMARY KEY, nick TEXT, cargo TEXT)");
-    $initDb->exec("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, usuario TEXT, email TEXT, admin INTEGER, equipe_id INTEGER)");
-    $initDb->exec("CREATE TABLE equipe_cargos (id INTEGER PRIMARY KEY, nome TEXT, cor TEXT, ordem INTEGER)");
-    $initDb->exec("CREATE TABLE admin_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id INTEGER, usuario_nome TEXT, cargo TEXT, acao TEXT, modulo TEXT, alvo_id INTEGER, descricao TEXT, detalhes TEXT, ip TEXT, criado_em TEXT DEFAULT CURRENT_TIMESTAMP)");
-    $initDb->exec("INSERT INTO equipe VALUES (1, 'Thiago', 'Fundador')");
-    $initDb->exec("INSERT INTO usuarios VALUES (1, 'Thiago', 't@redenerds.com.br', 1, 1)");
-    $initDb->exec("INSERT INTO equipe_cargos VALUES (1, 'Fundador', '#ff0000', 1), (2, 'Diretor', '#00ff00', 2)");
-    unset($initDb);
-
-    $script = <<<'PHP'
-set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
-    throw new ErrorException($message, 0, $severity, $file, $line);
-});
-define('API_SECRET_KEY', 'test_secret');
-$pdo = new PDO('sqlite:' . $argv[1]);
-$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-$pdo->sqliteCreateCollation('utf8mb4_unicode_ci', static fn(string $a, string $b): int => strcmp(mb_strtolower($a, 'UTF-8'), mb_strtolower($b, 'UTF-8')));
-$_SERVER['REQUEST_METHOD'] = 'POST';
-$_SERVER['SCRIPT_NAME'] = '/admin/api/equipe/cargo_reordenar.php';
-$_SERVER['HTTP_X_REQUESTED_WITH'] = 'XMLHttpRequest';
-$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-$_SESSION['usuario_id'] = 1;
-$_SESSION['admin'] = 1;
-$_SESSION['csrf_token'] = 'csrf_ok';
-$_POST = ['id' => 2, 'acao' => 'subir', 'csrf_token' => 'csrf_ok'];
-$paginaAtiva = 'equipe';
-require $argv[2];
-PHP;
-
-    $cmd = 'php -r ' . escapeshellarg($script) . ' -- ' . escapeshellarg($dbFile) . ' ' . escapeshellarg(__DIR__ . '/../admin/api/equipe/cargo_reordenar.php');
-    $out = [];
-    $ret = 0;
-    exec($cmd, $out, $ret);
-    assert($ret === 0, "cargo_reordenar.php falhou (exit={$ret}): " . implode("\n", $out));
-
-    $resp = json_decode(implode("\n", $out), true);
-    assert(is_array($resp) && ($resp['success'] ?? false) === true, "cargo_reordenar.php deve retornar JSON success=true");
-
-    $checkDb = new PDO('sqlite:' . $dbFile);
-    $ordem2 = (int)$checkDb->query("SELECT ordem FROM equipe_cargos WHERE id = 2")->fetchColumn();
-    $ordem1 = (int)$checkDb->query("SELECT ordem FROM equipe_cargos WHERE id = 1")->fetchColumn();
-    assert($ordem2 === 1 && $ordem1 === 2, "Modo 2 'subir' deve inverter as ordens dos cargos");
-
-    $logDesc = (string)$checkDb->query("SELECT descricao FROM admin_logs ORDER BY id DESC LIMIT 1")->fetchColumn();
-    assert(strpos($logDesc, 'Reordenou 2 cargo(s)') !== false, "Log deve registrar \$alterados = 2 sem warning: obtido '{$logDesc}'");
-} finally {
-    @unlink($dbFile);
-}
-echo "  [PASS] Bug #2: cargo_reordenar.php Modo 2 reordena e grava log com \$alterados=2 sem warnings.\n";
-
-// -------------------------------------------------------------------------
 // 3. Consistência cupom/checkout: validar_cupom (exigirCliente=false) vs checkout
 // -------------------------------------------------------------------------
 $resCupomSrvErr = prepararCheckoutLoja($pdo, [

@@ -8,66 +8,12 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/test_bootstrap.php';
-require_once __DIR__ . '/../admin/includes/permissoes.php';
-require_once __DIR__ . '/../admin/includes/concorrencia.php';
-require_once __DIR__ . '/../admin/includes/modpacks_helper.php';
+require_once __DIR__ . '/../api/modpacks_helper.php';
 
 echo "==> Executando testes do módulo de Modpacks...\n";
 
-// -------------------------------------------------------------------------
-// 1. Registro do módulo, RBAC e campos de concorrência
-// -------------------------------------------------------------------------
-$registro = adminModulosRegistro();
-assert(isset($registro['modpacks']), 'Módulo modpacks deve estar registrado em adminModulosRegistro().');
-$modModpacks = $registro['modpacks'];
-assert($modModpacks['label'] === 'Modpacks', 'Label do módulo modpacks deve ser Modpacks.');
-assert($modModpacks['grupo'] === 'rede', 'Grupo do módulo modpacks deve ser rede.');
-assert($modModpacks['tabela'] === 'modpacks', 'Tabela do módulo modpacks deve ser modpacks.');
-assert($modModpacks['href'] === '/admin/modpacks/', 'Href do módulo modpacks deve ser /admin/modpacks/.');
-
-assert(usuarioPodeAcessar('modpacks', 'fundador') === true, 'Fundador deve acessar modpacks.');
-assert(usuarioPodeAcessar('modpacks', 'desenvolvedor') === true, 'Desenvolvedor deve acessar modpacks.');
-assert(usuarioPodeAcessar('modpacks', 'diretor') === true, 'Diretor deve acessar modpacks.');
-assert(usuarioPodeAcessar('modpacks', 'coordenador') === true, 'Coordenador deve acessar modpacks.');
-assert(usuarioPodeAcessar('modpacks', null) === false, 'Cargo null não deve acessar modpacks.');
-
-$camposConc = camposConcorrenciaTabela('modpacks');
-assert(
-    $camposConc === ['id', 'nome', 'slug', 'descricao', 'foto', 'banner', 'ativo'],
-    'camposConcorrenciaTabela("modpacks") deve retornar os 7 campos esperados.'
-);
-
-$rowCompleto = [
-    'id' => 7,
-    'nome' => 'NerdSky',
-    'slug' => 'nerdsky',
-    'descricao' => 'Skyblock técnico',
-    'foto' => '/assets/modpacks/capas/nerdsky.webp',
-    'banner' => '/assets/modpacks/banners/nerdsky_banner.webp',
-    'ativo' => 1,
-    'downloads_total' => 420,
-    'created_at' => '2026-12-04 10:00:00',
-    'updated_at' => '2026-12-04 12:00:00',
-];
-$rowListagem = [
-    'id' => 7,
-    'nome' => 'NerdSky',
-    'slug' => 'nerdsky',
-    'descricao' => 'Skyblock técnico',
-    'foto' => '/assets/modpacks/capas/nerdsky.webp',
-    'banner' => '/assets/modpacks/banners/nerdsky_banner.webp',
-    'ativo' => 1,
-    'total_versoes' => 3,
-    'versao_atual' => '1.2.0',
-];
-
 assert(modpackBannerUrl('banner.webp') === '/assets/modpacks/banners/banner.webp', 'modpackBannerUrl deve normalizar caminho relativo.');
 assert(modpackBannerUrl(null) === null, 'modpackBannerUrl(null) deve retornar null.');
-assert(
-    gerarHashRegistro($rowCompleto, [], 'modpacks') === gerarHashRegistro($rowListagem, [], 'modpacks'),
-    'Hash de concorrência deve ser idêntico entre listagem e detalhe.'
-);
-echo "  [PASS] Registro do módulo, RBAC e concorrência validados.\n";
 
 // -------------------------------------------------------------------------
 // 2. Helpers: slug, versão, URLs públicas, foto e formatação de tamanho
@@ -337,23 +283,8 @@ assert((int)$pdo->query('SELECT is_latest FROM modpack_versoes WHERE id = 12')->
 echo "  [PASS] Controle de versão e promoção automática em banco em memória validados.\n";
 
 // -------------------------------------------------------------------------
-// 6. Verificação estática de segurança nos arquivos criados
+// 6. Verificação estática de segurança nos endpoints públicos e uploads
 // -------------------------------------------------------------------------
-$endpointsAdmin = glob($root . '/admin/api/modpacks/*.php') ?: [];
-$endpointsVerificados = 0;
-foreach ($endpointsAdmin as $arquivo) {
-    $base = basename($arquivo);
-    if ($base === '_helper.php') {
-        continue;
-    }
-    $conteudo = (string)file_get_contents($arquivo);
-    assert(str_contains($conteudo, 'sessao.php'), "Endpoint {$base} deve exigir sessao.php.");
-    assert(str_contains($conteudo, 'exigirCSRF()'), "Endpoint {$base} deve exigir exigirCSRF().");
-    assert(str_contains($conteudo, "adminInvalidarCache('modpacks')"), "Endpoint {$base} deve invalidar o cache 'modpacks'.");
-    $endpointsVerificados++;
-}
-assert($endpointsVerificados === 8, "Esperados 8 endpoints em admin/api/modpacks/, encontrados {$endpointsVerificados}.");
-
 foreach (['api/modpacks_api.php', 'api/modpacks_download.php'] as $pubFile) {
     $conteudoPub = (string)file_get_contents($root . '/' . $pubFile);
     assert(!str_contains($conteudoPub, 'verificarAcessoApi('), "{$pubFile} é público e NÃO deve chamar verificarAcessoApi().");

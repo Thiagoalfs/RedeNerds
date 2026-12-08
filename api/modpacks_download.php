@@ -42,7 +42,7 @@ if (!in_array($metodo, ['GET', 'HEAD'], true)) {
 require_once __DIR__ . '/rate_limiter.php';
 exigirRateLimit('modpacks_download', 60, 60);
 
-require_once dirname(__DIR__) . '/admin/includes/modpacks_helper.php';
+require_once __DIR__ . '/modpacks_helper.php';
 
 $slug = trim((string)($_GET['slug'] ?? ''));
 $versao = trim((string)($_GET['versao'] ?? ''));
