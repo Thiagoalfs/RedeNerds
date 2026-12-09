@@ -1,0 +1,12 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Minecraft">
+  <!-- Top grass face -->
+  <polygon points="32,6 56,19 32,32 8,19" fill="#68B537"/>
+  <!-- Left dirt face -->
+  <polygon points="8,19 32,32 32,58 8,45" fill="#8D5E3C"/>
+  <!-- Left grass overhang -->
+  <polygon points="8,19 32,32 32,40 26,37 26,40 20,37 20,33 14,30 14,34 8,28" fill="#529A2B"/>
+  <!-- Right dirt face -->
+  <polygon points="32,32 56,19 56,45 32,58" fill="#6E462B"/>
+  <!-- Right grass overhang -->
+  <polygon points="32,32 56,19 56,28 50,31 50,35 44,38 44,33 38,36 38,40 32,40" fill="#417C22"/>
+</svg>

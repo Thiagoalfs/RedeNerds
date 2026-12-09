@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogar Agora — Download | Rede Nerd</title>
+
+    <meta name="description" content="Baixe o Nerd Launcher para Windows ou faça o download manual dos modpacks oficiais da Rede Nerd.">
+    <meta name="keywords" content="nerd launcher, download minecraft modpack, rede nerd launcher, baixar modpack rede nerd">
+    <meta name="author" content="Rede Nerd">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:title" content="Jogar Agora — Nerd Launcher & Modpacks | Rede Nerd">
+    <meta property="og:description" content="Baixe o Nerd Launcher oficial para Windows ou escolha o modpack do seu servidor favorito.">
+    <meta property="og:image" content="https://redenerds.com.br/assets/images/nerd-launcher-preview.webp">
+    <meta property="og:url" content="https://redenerds.com.br/download/">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Jogar Agora — Nerd Launcher & Modpacks | Rede Nerd">
+    <meta name="twitter:description" content="Baixe o Nerd Launcher oficial para Windows ou escolha o modpack do seu servidor favorito.">
+    <meta name="twitter:image" content="https://redenerds.com.br/assets/images/nerd-launcher-preview.webp">
+
+    <link rel="icon" type="image/webp" href="/assets/images/logo.webp">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/shared/shared.css?v=23">
+    <link rel="stylesheet" href="/shared/navbar.css?v=14">
+    <link rel="stylesheet" href="/shared/footer.css?v=6">
+    <link rel="stylesheet" href="download.css?v=5">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+</head>
+<body class="download-body">
+    <div id="navbar-container"></div>
+
+    <div id="page-wrapper">
+        <main id="container" class="download-page">
+
+            <!-- HERO CENTRALIZADO ESTILO T3: NERD LAUNCHER -->
+            <section class="t3-hero" aria-labelledby="launcher-heading">
+                <div class="t3-hero-stage">
+                    <!-- Tiles flutuantes sutis ao redor do título (apenas desktop) -->
+                    <div class="t3-orbit-tile tile-tl" data-depth="20" aria-hidden="true">
+                        <img src="/assets/images/logo.webp" alt="">
+                    </div>
+                    <div class="t3-orbit-tile tile-tr" data-depth="26" aria-hidden="true">
+                        <img src="/assets/images/modrinth.svg" alt="">
+                    </div>
+                    <div class="t3-orbit-tile tile-ml" data-depth="34" aria-hidden="true">
+                        <img src="/assets/images/nerd-launcher-icon.webp" alt="">
+                    </div>
+                    <div class="t3-orbit-tile tile-mr" data-depth="30" aria-hidden="true">
+                        <img src="/assets/images/curseforge.svg" alt="">
+                    </div>
+                    <div class="t3-orbit-tile tile-bl" data-depth="24" aria-hidden="true">
+                        <img src="/assets/images/forge.svg" alt="">
+                    </div>
+                    <div class="t3-orbit-tile tile-br" data-depth="28" aria-hidden="true">
+                        <img src="/assets/images/minecraft-block.svg" alt="">
+                    </div>
+
+                    <h1 id="launcher-heading" class="t3-hero-title">
+                        O launcher oficial<br>da Rede Nerd.
+                    </h1>
+
+                    <p class="t3-hero-lead">
+                        Instale e atualize os modpacks automaticamente, acompanhe o status dos servidores em tempo real e entre no jogo com um clique.
+                    </p>
+
+                    <div class="t3-hero-actions">
+                        <a
+                            id="launcher-download-btn"
+                            href="https://github.com/cristhyandp21/Nerd-Launcher/releases/latest"
+                            class="btn-launcher-primary"
+                            rel="noopener noreferrer"
+                        >
+                            <i class="fa-brands fa-windows" aria-hidden="true"></i>
+                            <span id="launcher-download-label">Download</span>
+                        </a>
+                        <a
+                            id="launcher-releases-link"
+                            href="https://github.com/cristhyandp21/Nerd-Launcher/releases/latest"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="btn-launcher-secondary"
+                            aria-label="Releases no GitHub"
+                            title="Releases no GitHub"
+                        >
+                            <i class="fa-brands fa-github" aria-hidden="true"></i>
+                        </a>
+                    </div>
+
+                    <p id="launcher-meta" class="t3-hero-meta">
+                        Windows 10 e 11 (64-bit) · Instalador <code>.exe</code>
+                    </p>
+                </div>
+
+                <!-- SHOWCASE DO LAUNCHER CENTRALIZADO ABAIXO DO HERO -->
+                <figure class="t3-showcase">
+                    <button
+                        type="button"
+                        id="launcher-preview-trigger"
+                        class="t3-showcase-btn"
+                        aria-label="Ampliar captura de tela do Nerd Launcher"
+                    >
+                        <img
+                            src="/assets/images/nerd-launcher-preview.webp?v=2"
+                            alt="Interface do Nerd Launcher mostrando servidores online da Rede Nerd, acesso rápido e busca de modpacks"
+                            width="1536"
+                            height="788"
+                            class="t3-showcase-img"
+                            decoding="async"
+                        >
+                    </button>
+                </figure>
+            </section>
+
+            <!-- DIVISOR EXPLÍCITO "OU" -->
+            <div class="download-or-divider" role="separator" aria-label="Ou baixe o modpack manualmente">
+                <span class="download-or-line" aria-hidden="true"></span>
+                <span class="download-or-badge">OU</span>
+                <span class="download-or-line" aria-hidden="true"></span>
+            </div>
+
+            <!-- CATÁLOGO DE MODPACKS VIA API -->
+            <section id="modpacks-section" class="modpacks-section" aria-labelledby="modpacks-heading">
+                <header class="modpacks-header">
+                    <div class="modpacks-header-text">
+                        <h2 id="modpacks-heading" class="modpacks-title">Baixe o modpack manualmente</h2>
+                        <p class="modpacks-subtitle">
+                            Prefere usar Prism, CurseForge ou outro launcher? Escolha abaixo o pacote oficial diretamente da nossa API de modpacks.
+                        </p>
+                    </div>
+
+                    <div class="modpacks-search-wrap">
+                        <label for="modpacks-search" class="sr-only">Filtrar modpacks</label>
+                        <i class="fa-solid fa-magnifying-glass modpacks-search-icon" aria-hidden="true"></i>
+                        <input
+                            type="search"
+                            id="modpacks-search"
+                            class="modpacks-search-input"
+                            placeholder="Filtrar modpack..."
+                            autocomplete="off"
+                        >
+                    </div>
+                </header>
+
+                <div id="modpacks-list" class="modpacks-list" aria-live="polite">
+                    <div class="modpack-row modpack-row-skeleton" aria-hidden="true">
+                        <div class="skeleton-thumb"></div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-bar skeleton-bar-title"></div>
+                            <div class="skeleton-bar skeleton-bar-desc"></div>
+                            <div class="skeleton-bar skeleton-bar-meta"></div>
+                        </div>
+                        <div class="skeleton-cta"></div>
+                    </div>
+                    <div class="modpack-row modpack-row-skeleton" aria-hidden="true">
+                        <div class="skeleton-thumb"></div>
+                        <div class="skeleton-body">
+                            <div class="skeleton-bar skeleton-bar-title"></div>
+                            <div class="skeleton-bar skeleton-bar-desc"></div>
+                            <div class="skeleton-bar skeleton-bar-meta"></div>
+                        </div>
+                        <div class="skeleton-cta"></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- LIGHTBOX NATIVO PARA O PRINT DO LAUNCHER -->
+    <dialog id="launcher-lightbox" class="launcher-lightbox" aria-label="Visualização ampliada do Nerd Launcher">
+        <div class="lightbox-frame">
+            <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Fechar visualização">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+            <img
+                src="/assets/images/nerd-launcher-preview.webp?v=2"
+                alt="Interface ampliada do Nerd Launcher"
+                class="lightbox-img"
+            >
+        </div>
+    </dialog>
+
+    <div id="footer"></div>
+
+    <script src="/shared/app_cache.js?v=1"></script>
+    <script src="/shared/navbar.js?v=21"></script>
+    <script src="/shared/utils.js?v=1"></script>
+    <script src="download.js?v=5"></script>
+</body>
+</html>

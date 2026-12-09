@@ -1,0 +1,832 @@
+/* ==========================================================================
+   download/download.css — Página de Download (Inspirada em t3.codes)
+   ========================================================================== */
+
+body.download-body {
+    background-color: #030407;
+}
+
+::selection {
+    background-color: #5865F2;
+    color: #ffffff;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.download-page {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2.5rem, 5vw, 4rem);
+    padding: clamp(1.25rem, 3vw, 2.75rem) clamp(0.75rem, 2vw, 1.25rem) 3rem;
+}
+
+/* ==========================================================================
+   1. HERO CENTRALIZADO ESTILO T3
+   ========================================================================== */
+
+.t3-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(2.25rem, 4.5vw, 3.5rem);
+}
+
+.t3-hero-stage {
+    position: relative;
+    width: 100%;
+    max-width: 1120px;
+    padding: clamp(2rem, 4.5vw, 3.75rem) 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    box-sizing: border-box;
+    background-image: linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 96px 100%;
+    background-position: center top;
+}
+
+/* Fade suave nas bordas da grade vertical */
+.t3-hero-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 35%, #030407 95%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.t3-hero-stage > *:not(.t3-orbit-tile) {
+    position: relative;
+    z-index: 2;
+}
+
+/* Tiles flutuantes sutis (apenas desktop) */
+.t3-orbit-tile {
+    display: none;
+}
+
+@media (min-width: 960px) {
+    .t3-orbit-tile {
+        position: absolute;
+        z-index: 1;
+        width: 74px;
+        height: 74px;
+        border-radius: 18px;
+        background-color: #0b0e16;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
+        pointer-events: none;
+        user-select: none;
+        will-change: transform;
+        transform: translate3d(var(--px, 0px), var(--py, 0px), 0) rotate(var(--rot, 0deg));
+    }
+
+    .t3-orbit-tile img {
+        width: 44px;
+        height: 44px;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .tile-tl {
+        top: -0.5rem;
+        left: 6%;
+        --rot: -9deg;
+    }
+
+    .tile-tr {
+        top: -0.25rem;
+        right: 6%;
+        --rot: 9deg;
+    }
+
+    .tile-ml {
+        top: 40%;
+        left: -1%;
+        --rot: -12deg;
+    }
+
+    .tile-mr {
+        top: 38%;
+        right: -1%;
+        --rot: 11deg;
+    }
+
+    .tile-bl {
+        bottom: -0.25rem;
+        left: 8%;
+        --rot: 8deg;
+    }
+
+    .tile-br {
+        bottom: -0.5rem;
+        right: 8%;
+        --rot: -10deg;
+    }
+}
+
+.t3-hero-title {
+    margin: 0;
+    font-size: clamp(2.45rem, 5.5vw, 4.35rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    color: #ffffff;
+    text-wrap: balance;
+}
+
+.t3-hero-lead {
+    margin: 1.25rem 0 0;
+    max-width: 56ch;
+    font-size: clamp(0.95rem, 1.2vw, 1.08rem);
+    line-height: 1.65;
+    color: #94a3b8;
+}
+
+.t3-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-top: 1.75rem;
+}
+
+.btn-launcher-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    height: 42px;
+    padding: 0 1.25rem;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background-color: #5865F2;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1;
+    text-decoration: none;
+    border: 1px solid #727df5;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+    transition: background-color 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-launcher-primary:hover {
+    background-color: #4752C4;
+    transform: translateY(-1px);
+}
+
+.btn-launcher-primary:active {
+    transform: translateY(0);
+}
+
+.btn-launcher-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background-color: #0b0e16;
+    color: #cbd5e1;
+    font-size: 1.05rem;
+    text-decoration: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    flex-shrink: 0;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.btn-launcher-secondary:hover {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.3);
+    background-color: #131826;
+}
+
+.btn-launcher-primary:focus-visible,
+.btn-launcher-secondary:focus-visible,
+.t3-showcase-btn:focus-visible,
+.modpack-download-btn:focus-visible,
+.modpack-hash-copy:focus-visible,
+.lightbox-close:focus-visible {
+    outline: 2px solid #5865F2;
+    outline-offset: 3px;
+}
+
+.launcher-version-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.16rem 0.45rem;
+    border-radius: 5px;
+    background-color: rgba(3, 4, 7, 0.28);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.t3-hero-meta {
+    margin: 0.9rem 0 0;
+    font-size: 0.8rem;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+.t3-hero-meta code {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+
+/* Showcase plano e largo do Launcher (estilo t3.codes) */
+.t3-showcase {
+    margin: 0;
+    width: 100%;
+    max-width: 1120px;
+}
+
+.t3-showcase-btn {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #07090e;
+    cursor: zoom-in;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+    transition: border-color 0.2s ease;
+}
+
+.t3-showcase-btn:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.t3-showcase-img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1536 / 788;
+    object-fit: cover;
+}
+
+/* ==========================================================================
+   2. DIVISOR EXPLÍCITO "OU"
+   ========================================================================== */
+
+.download-or-divider {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+.download-or-line {
+    flex: 1;
+    height: 1px;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.download-or-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    height: 34px;
+    padding: 0 0.9rem;
+    border-radius: 999px;
+    background-color: #0b0e16;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+}
+
+/* ==========================================================================
+   3. SEÇÃO DE MODPACKS (API)
+   ========================================================================== */
+
+.modpacks-section {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.modpacks-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+}
+
+.modpacks-header-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    max-width: 60ch;
+}
+
+.modpacks-title {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.8vw, 2rem);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+}
+
+.modpacks-subtitle {
+    margin: 0;
+    font-size: 0.92rem;
+    line-height: 1.6;
+    color: #94a3b8;
+}
+
+.modpacks-search-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+}
+
+.modpacks-search-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.82rem;
+    color: #64748b;
+    pointer-events: none;
+}
+
+.modpacks-search-input {
+    width: 100%;
+    height: 42px;
+    padding: 0 0.85rem 0 2.3rem;
+    border-radius: 8px;
+    background-color: #090c12;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-family: var(--font-main);
+    font-size: 0.88rem;
+    box-sizing: border-box;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.modpacks-search-input::placeholder {
+    color: #64748b;
+}
+
+.modpacks-search-input:focus {
+    outline: none;
+    border-color: #5865F2;
+    background-color: #0d111a;
+}
+
+.modpacks-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.modpack-row {
+    display: grid;
+    grid-template-columns: 68px minmax(0, 1fr);
+    gap: 1rem 1.25rem;
+    align-items: center;
+    padding: 1.1rem 1.25rem;
+    background-color: #090c12;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+@media (min-width: 760px) {
+    .modpack-row {
+        grid-template-columns: 76px minmax(0, 1fr) auto;
+    }
+}
+
+.modpack-row:hover {
+    border-color: rgba(255, 255, 255, 0.16);
+    background-color: #0d111a;
+}
+
+.modpack-row.is-highlighted {
+    border-color: #5865F2;
+    background-color: #0e1222;
+}
+
+.modpack-thumb {
+    width: 68px;
+    height: 68px;
+    border-radius: 10px;
+    object-fit: cover;
+    background-color: #111622;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    flex-shrink: 0;
+}
+
+@media (min-width: 760px) {
+    .modpack-thumb {
+        width: 76px;
+        height: 76px;
+    }
+}
+
+.modpack-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.modpack-title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.modpack-name {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: #ffffff;
+    letter-spacing: -0.015em;
+}
+
+.modpack-version {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.48rem;
+    border-radius: 6px;
+    background-color: #131826;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #93c5fd;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.modpack-desc {
+    margin: 0;
+    font-size: 0.87rem;
+    line-height: 1.55;
+    color: #94a3b8;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.modpack-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 1.05rem;
+    margin-top: 0.1rem;
+    font-size: 0.78rem;
+    color: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+.modpack-meta-row span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.modpack-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.65rem;
+}
+
+@media (min-width: 760px) {
+    .modpack-actions {
+        grid-column: auto;
+        justify-content: flex-end;
+    }
+}
+
+.modpack-download-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 40px;
+    padding: 0 1.1rem;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background-color: #131826;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.modpack-download-btn:hover {
+    background-color: #5865F2;
+    border-color: #5865F2;
+    color: #ffffff;
+}
+
+.modpack-download-btn.is-disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+/* Detalhes expansíveis */
+.modpack-details {
+    grid-column: 1 / -1;
+    margin-top: 0.25rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.modpack-details summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #93c5fd;
+    list-style: none;
+    user-select: none;
+}
+
+.modpack-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.modpack-details summary i {
+    font-size: 0.7rem;
+    transition: transform 0.18s ease;
+}
+
+.modpack-details[open] summary i {
+    transform: rotate(90deg);
+}
+
+.modpack-details-body {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.modpack-changelog {
+    margin: 0;
+    padding: 0.85rem 1rem;
+    border-radius: 8px;
+    background-color: #030407;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #cbd5e1;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.modpack-hash-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    font-size: 0.76rem;
+    color: #64748b;
+}
+
+.modpack-hash-code {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: #94a3b8;
+    background-color: #030407;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    word-break: break-all;
+}
+
+.modpack-hash-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.28rem 0.6rem;
+    border-radius: 6px;
+    background-color: #131826;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-family: var(--font-main);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.modpack-hash-copy:hover {
+    border-color: #5865F2;
+    color: #93c5fd;
+}
+
+/* Estados e Skeleton */
+.modpacks-state-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.75rem;
+    padding: 2.5rem 1.5rem;
+    border-radius: 12px;
+    background-color: #090c12;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.modpacks-state-box i {
+    font-size: 1.45rem;
+    color: #64748b;
+}
+
+.modpacks-state-box p {
+    margin: 0;
+    max-width: 48ch;
+    font-size: 0.9rem;
+    color: #94a3b8;
+}
+
+.modpacks-retry-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1rem;
+    border-radius: 8px;
+    background-color: #131826;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #f8fafc;
+    font-family: var(--font-main);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.modpacks-retry-btn:hover {
+    border-color: #5865F2;
+}
+
+.modpack-row-skeleton {
+    pointer-events: none;
+}
+
+.skeleton-thumb,
+.skeleton-bar,
+.skeleton-cta {
+    background-color: #131826;
+    border-radius: 8px;
+    animation: download-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton-thumb {
+    width: 68px;
+    height: 68px;
+}
+
+@media (min-width: 760px) {
+    .skeleton-thumb {
+        width: 76px;
+        height: 76px;
+    }
+}
+
+.skeleton-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.skeleton-bar-title {
+    width: 38%;
+    height: 18px;
+}
+
+.skeleton-bar-desc {
+    width: 82%;
+    height: 14px;
+}
+
+.skeleton-bar-meta {
+    width: 48%;
+    height: 12px;
+}
+
+.skeleton-cta {
+    width: 130px;
+    height: 40px;
+}
+
+@keyframes download-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.85; }
+}
+
+/* ==========================================================================
+   4. LIGHTBOX DO PRINT DO LAUNCHER
+   ========================================================================== */
+
+.launcher-lightbox {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    max-width: min(94vw, 1280px);
+    max-height: 92vh;
+    overflow: visible;
+}
+
+.launcher-lightbox::backdrop {
+    background-color: rgba(3, 4, 7, 0.88);
+}
+
+.lightbox-frame {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background-color: #030407;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.78);
+}
+
+.lightbox-img {
+    display: block;
+    width: 100%;
+    max-height: 86vh;
+    object-fit: contain;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    background-color: rgba(3, 4, 7, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.lightbox-close:hover {
+    border-color: #5865F2;
+    color: #93c5fd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-launcher-primary,
+    .t3-showcase-btn,
+    .modpack-row,
+    .skeleton-thumb,
+    .skeleton-bar,
+    .skeleton-cta {
+        transition: none;
+        animation: none;
+    }
+}

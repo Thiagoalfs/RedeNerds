@@ -84,7 +84,9 @@ function renderizarServidorDados(dados, key) {
     // 6. Botões de Ação
     const btnModpack = document.getElementById("btn-modpack");
     if (btnModpack) {
-        btnModpack.href = server.modpackurl || "/#servidores";
+        btnModpack.href = server.nome
+            ? `/download/?servidor=${encodeURIComponent(server.nome)}`
+            : "/download/";
     }
 
     const btnHeroCopy = document.getElementById("btn-hero-copy-ip");
