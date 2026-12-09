@@ -473,4 +473,125 @@ class AdminRichModulesTest extends TestCase
         $this->actingAs($diretor)->delete("/admin/chaves/{$chave->id}")->assertRedirect();
         $this->assertDatabaseMissing('chaves', ['id' => $chave->id]);
     }
+
+    public function test_pedidos_auto_expiracao_respeita_limites_pix_e_checkout_pro(): void
+    {
+        $diretor = $this->createAdminUser('DirExp', 'Diretor');
+        $srv = Servidor::query()->create(['servername' => 'Skyblock', 'nome' => 'skyblock', 'enabled' => true]);
+        $agora = now('America/Sao_Paulo');
+
+        $pixExpirado = Pedido::query()->create([
+            'txid' => 'TX_PIX_OLD',
+            'nick' => 'Player1',
+            'servidor_id' => $srv->id,
+            'servidor' => 'Skyblock',
+            'vip_nome' => 'VIP',
+            'valor' => 29.90,
+            'status' => 'pendente',
+            'metodo_pagamento' => 'pix',
+            'criado_em' => $agora->copy()->subMinutes(16),
+        ]);
+
+        $checkoutProExpirado = Pedido::query()->create([
+            'txid' => 'TX_CP_OLD',
+            'nick' => 'Player2',
+            'servidor_id' => $srv->id,
+            'servidor' => 'Skyblock',
+            'vip_nome' => 'VIP',
+            'valor' => 29.90,
+            'status' => 'pendente',
+            'metodo_pagamento' => 'checkout_pro',
+            'criado_em' => $agora->copy()->subMinutes(125),
+        ]);
+
+        $checkoutProAtivo = Pedido::query()->create([
+            'txid' => 'TX_CP_OK',
+            'nick' => 'Player3',
+            'servidor_id' => $srv->id,
+            'servidor' => 'Skyblock',
+            'vip_nome' => 'VIP',
+            'valor' => 29.90,
+            'status' => 'pendente',
+            'metodo_pagamento' => 'checkout_pro',
+            'criado_em' => $agora->copy()->subMinutes(30),
+        ]);
+
+        $pixAtivo = Pedido::query()->create([
+            'txid' => 'TX_PIX_OK',
+            'nick' => 'Player4',
+            'servidor_id' => $srv->id,
+            'servidor' => 'Skyblock',
+            'vip_nome' => 'VIP',
+            'valor' => 29.90,
+            'status' => 'pendente',
+            'metodo_pagamento' => 'pix',
+            'criado_em' => $agora->copy()->subMinutes(5),
+        ]);
+
+        $this->withoutVite()
+            ->actingAs($diretor)
+            ->get('/admin/pedidos')
+            ->assertOk();
+
+        $this->assertSame('expirado', $pixExpirado->fresh()->status);
+        $this->assertSame('expirado', $checkoutProExpirado->fresh()->status);
+        $this->assertSame('pendente', $checkoutProAtivo->fresh()->status);
+        $this->assertSame('pendente', $pixAtivo->fresh()->status);
+
+        $pixDashboard = Pedido::query()->create([
+            'txid' => 'TX_PIX_DASH',
+            'nick' => 'Player5',
+            'servidor_id' => $srv->id,
+            'servidor' => 'Skyblock',
+            'vip_nome' => 'VIP',
+            'valor' => 19.90,
+            'status' => 'pendente',
+            'metodo_pagamento' => 'pix',
+            'criado_em' => $agora->copy()->subMinutes(20),
+        ]);
+
+        $this->withoutVite()
+            ->actingAs($diretor)
+            ->get('/admin/dashboard')
+            ->assertOk();
+
+        $this->assertSame('expirado', $pixDashboard->fresh()->status);
+    }
+
+    public function test_javascript_urls_are_rejected_in_servidores_and_chaves(): void
+    {
+        $coord = $this->createAdminUser('CoordXss', 'Coordenador');
+        $diretor = $this->createAdminUser('DirXss', 'Diretor');
+        $srv = Servidor::query()->create(['servername' => 'Rankup', 'nome' => 'rankup', 'enabled' => true]);
+
+        $this->actingAs($coord)
+            ->post('/admin/servidores', [
+                'servername' => 'Servidor XSS',
+                'ip' => 'play.redenerds.com.br',
+                'descricao' => 'Descrição válida',
+                'modpackurl' => 'javascript:alert(1)',
+                'enabled' => true,
+            ])
+            ->assertSessionHasErrors('modpackurl');
+
+        $this->actingAs($coord)
+            ->post('/admin/servidores', [
+                'servername' => 'Servidor XSS Icon',
+                'ip' => 'play.redenerds.com.br',
+                'descricao' => 'Descrição válida',
+                'icon' => 'javascript:alert(1)',
+                'enabled' => true,
+            ])
+            ->assertSessionHasErrors('icon');
+
+        $this->actingAs($diretor)
+            ->post('/admin/chaves', [
+                'servidor_id' => $srv->id,
+                'nome' => 'Chave XSS',
+                'preco' => 19.90,
+                'imagem_url' => 'javascript:alert(1)',
+                'ativo' => true,
+            ])
+            ->assertSessionHasErrors('imagem_url');
+    }
 }

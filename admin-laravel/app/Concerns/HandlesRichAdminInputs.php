@@ -52,7 +52,8 @@ trait HandlesRichAdminInputs
             if ($url === '') {
                 return $currentUrl;
             }
-            if (! filter_var($url, FILTER_VALIDATE_URL) && ! str_starts_with($url, '/assets/')) {
+            $isHttpUrl = (bool) filter_var($url, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $url) === 1;
+            if (! $isHttpUrl && ! str_starts_with($url, '/assets/')) {
                 throw ValidationException::withMessages([
                     $urlField => 'Link de imagem inválido. Use http://, https:// ou /assets/.',
                 ]);

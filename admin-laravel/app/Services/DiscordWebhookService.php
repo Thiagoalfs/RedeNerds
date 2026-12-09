@@ -112,7 +112,7 @@ class DiscordWebhookService
             return false;
         }
 
-        $url = rtrim($cfg['url'], '/').'/messages/'.$novidade->discord_msg_id;
+        $url = $this->buildMessageUrl($cfg['url'], (string) $novidade->discord_msg_id);
         $response = $this->request()->patch($url, [
             'embeds' => [$this->buildEmbed($novidade)],
         ]);
@@ -137,7 +137,7 @@ class DiscordWebhookService
             return false;
         }
 
-        $url = rtrim($cfg['url'], '/').'/messages/'.$messageId;
+        $url = $this->buildMessageUrl($cfg['url'], (string) $messageId);
         $response = $this->request()->delete($url);
 
         if (! $response->successful()) {
@@ -147,6 +147,13 @@ class DiscordWebhookService
         }
 
         return true;
+    }
+
+    protected function buildMessageUrl(string $webhookUrl, string $messageId): string
+    {
+        [$base, $query] = array_pad(explode('?', $webhookUrl, 2), 2, '');
+
+        return rtrim($base, '/').'/messages/'.$messageId.($query !== '' ? '?'.$query : '');
     }
 
     protected function request()

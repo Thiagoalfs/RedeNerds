@@ -154,6 +154,12 @@ class EquipeController extends Controller
         LegacyCacheInvalidator $cache
     ): RedirectResponse {
         $data = $this->validateCargo($request);
+        $actorNivel = $request->user()->cargoNivel();
+        if (! in_array($actorNivel, ['fundador', 'desenvolvedor'], true)
+            && in_array(Usuario::normalizarCargo($data['nome']), ['fundador', 'desenvolvedor', 'diretor'], true)) {
+            abort(403, 'Seu cargo não tem permissão para criar cargos da Diretoria, Desenvolvimento ou Fundação.');
+        }
+
         $ordem = $data['ordem'] > 0
             ? $data['ordem']
             : ((int) EquipeCargo::query()->max('ordem') + 1);
@@ -178,6 +184,14 @@ class EquipeController extends Controller
         LegacyCacheInvalidator $cache
     ): RedirectResponse {
         $data = $this->validateCargo($request, $cargo->id);
+        $actorNivel = $request->user()->cargoNivel();
+        $cargosRestritos = ['fundador', 'desenvolvedor', 'diretor'];
+        if (! in_array($actorNivel, ['fundador', 'desenvolvedor'], true)
+            && (in_array(Usuario::normalizarCargo($cargo->nome), $cargosRestritos, true)
+                || in_array(Usuario::normalizarCargo($data['nome']), $cargosRestritos, true))) {
+            abort(403, 'Seu cargo não tem permissão para editar cargos da Diretoria, Desenvolvimento ou Fundação.');
+        }
+
         $cargo = $cargo->assertConcurrencyOrAbort($request->input('_versao_hash'));
         $oldName = $cargo->nome;
 
@@ -236,10 +250,17 @@ class EquipeController extends Controller
     }
 
     public function destroyCargo(
+        Request $request,
         EquipeCargo $cargo,
         AdminLoggerService $logger,
         LegacyCacheInvalidator $cache
     ): RedirectResponse {
+        $actorNivel = $request->user()->cargoNivel();
+        if (! in_array($actorNivel, ['fundador', 'desenvolvedor'], true)
+            && in_array(Usuario::normalizarCargo($cargo->nome), ['fundador', 'desenvolvedor', 'diretor'], true)) {
+            abort(403, 'Seu cargo não tem permissão para excluir cargos da Diretoria, Desenvolvimento ou Fundação.');
+        }
+
         $membrosCount = Equipe::query()->where('cargo', $cargo->nome)->count();
         if ($membrosCount > 0) {
             return back()->with('error', "Não é possível excluir o cargo '{$cargo->nome}' pois existem {$membrosCount} membro(s) vinculados a ele.");
@@ -257,11 +278,11 @@ class EquipeController extends Controller
 
     protected function canManageMemberCargo(?string $actorNivel, ?string $targetCargo): bool
     {
-        if (in_array($actorNivel, ['fundador', 'desenvolvedor', 'diretor'], true)) {
+        if (in_array($actorNivel, ['fundador', 'desenvolvedor'], true)) {
             return true;
         }
 
-        if ($actorNivel === 'coordenador') {
+        if (in_array($actorNivel, ['diretor', 'coordenador'], true)) {
             return ! in_array(Usuario::normalizarCargo($targetCargo), ['fundador', 'desenvolvedor', 'diretor'], true);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\HandlesRichAdminInputs;
 use App\Http\Controllers\Controller;
 use App\Models\Parceiro;
 use App\Services\AdminImageUploadService;
@@ -9,13 +10,13 @@ use App\Services\AdminLoggerService;
 use App\Services\LegacyCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class ParceiroController extends Controller
 {
+    use HandlesRichAdminInputs;
+
     private const PUBLIC_PREFIX = '/assets/parceiros/';
 
     public function index(Request $request): Response
@@ -56,7 +57,18 @@ class ParceiroController extends Controller
         LegacyCacheInvalidator $cache
     ): RedirectResponse {
         $data = $this->validateParceiro($request);
-        $foto = $this->resolveFoto($request, $imageUpload, null, $data['nome']);
+        $foto = $this->resolveImageField(
+            $request,
+            $imageUpload,
+            null,
+            'foto_upload',
+            'foto_url',
+            'remover_foto',
+            'parceiros',
+            self::PUBLIC_PREFIX,
+            $data['nome'],
+            90
+        );
 
         $parceiro = Parceiro::query()->create([
             'nome' => $data['nome'],
@@ -86,7 +98,18 @@ class ParceiroController extends Controller
         $data = $this->validateParceiro($request);
         $parceiro = $parceiro->assertConcurrencyOrAbort($request->input('_versao_hash'));
 
-        $foto = $this->resolveFoto($request, $imageUpload, $parceiro->foto, $data['nome']);
+        $foto = $this->resolveImageField(
+            $request,
+            $imageUpload,
+            $parceiro->foto,
+            'foto_upload',
+            'foto_url',
+            'remover_foto',
+            'parceiros',
+            self::PUBLIC_PREFIX,
+            $data['nome'],
+            90
+        );
 
         $parceiro->forceFill([
             'nome' => $data['nome'],
@@ -169,50 +192,6 @@ class ParceiroController extends Controller
             'kick' => $this->normalizeUrl($validated['kick'] ?? null),
             'ativo' => $request->boolean('ativo', true),
         ];
-    }
-
-    protected function resolveFoto(
-        Request $request,
-        AdminImageUploadService $imageUpload,
-        ?string $currentFoto,
-        string $nome
-    ): ?string {
-        if ($request->hasFile('foto_upload')) {
-            try {
-                $stored = $imageUpload->store($request->file('foto_upload'), [
-                    'directory' => 'parceiros',
-                    'prefix' => Str::slug($nome, '_').'_',
-                    'max_bytes' => 5 * 1024 * 1024,
-                    'quality' => 90,
-                ]);
-            } catch (\InvalidArgumentException $e) {
-                throw ValidationException::withMessages(['foto_upload' => $e->getMessage()]);
-            }
-
-            $imageUpload->deleteOld($currentFoto, $stored['url'], self::PUBLIC_PREFIX);
-
-            return $stored['url'];
-        }
-
-        if ($request->boolean('remover_foto')) {
-            $imageUpload->deleteOld($currentFoto, '', self::PUBLIC_PREFIX);
-
-            return null;
-        }
-
-        $fotoUrl = trim((string) $request->input('foto_url', ''));
-        if ($fotoUrl !== '') {
-            if (! filter_var($fotoUrl, FILTER_VALIDATE_URL) && ! str_starts_with($fotoUrl, '/assets/')) {
-                throw ValidationException::withMessages([
-                    'foto_url' => 'Link da foto inválido. Use http://, https:// ou /assets/.',
-                ]);
-            }
-            $imageUpload->deleteOld($currentFoto, $fotoUrl, self::PUBLIC_PREFIX);
-
-            return $fotoUrl;
-        }
-
-        return $currentFoto;
     }
 
     protected function normalizeUrl(?string $url): ?string

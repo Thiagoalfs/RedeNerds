@@ -23,9 +23,12 @@ class DashboardController extends Controller
 
     public function index(): Response
     {
-        $inicioMes = now()->startOfMonth();
-        $inicioMesAnterior = now()->subMonthNoOverflow()->startOfMonth();
-        $inicio7Dias = now()->subDays(6)->startOfDay();
+        Pedido::expirarPendentes();
+
+        $agora = now('America/Sao_Paulo');
+        $inicioMes = $agora->copy()->startOfMonth();
+        $inicioMesAnterior = $agora->copy()->subMonthNoOverflow()->startOfMonth();
+        $inicio7Dias = $agora->copy()->subDays(6)->startOfDay();
 
         $totalFaturamento = (float) Pedido::pagos()->sum('valor');
         $faturamentoMes = (float) Pedido::pagos()->where('criado_em', '>=', $inicioMes)->sum('valor');
@@ -50,7 +53,7 @@ class DashboardController extends Controller
         // Vendas dos últimos 7 dias (computadas em PHP para compatibilidade SQLite + MySQL)
         $ultimos7DiasMap = [];
         for ($i = 6; $i >= 0; $i--) {
-            $dt = now()->subDays($i);
+            $dt = $agora->copy()->subDays($i);
             $ymd = $dt->format('Y-m-d');
             $dayEng = $dt->format('D');
             $ultimos7DiasMap[$ymd] = [
@@ -82,19 +85,20 @@ class DashboardController extends Controller
         $metodoPix = ['qtd' => 0, 'total' => 0.0];
         $metodoCartao = ['qtd' => 0, 'total' => 0.0];
 
-        Pedido::pagos()
-            ->get(['metodo_pagamento', 'valor'])
-            ->each(function (Pedido $p) use (&$metodoPix, &$metodoCartao): void {
-                $tipo = mb_strtolower((string) $p->metodo_pagamento, 'UTF-8');
-                $val = (float) $p->valor;
-                if (str_contains($tipo, 'pix')) {
-                    $metodoPix['qtd']++;
-                    $metodoPix['total'] += $val;
-                } else {
-                    $metodoCartao['qtd']++;
-                    $metodoCartao['total'] += $val;
-                }
-            });
+        $metodosRows = Pedido::pagos()
+            ->selectRaw("CASE WHEN LOWER(COALESCE(metodo_pagamento, '')) LIKE '%pix%' THEN 'pix' ELSE 'cartao' END as tipo, COUNT(*) as qtd, COALESCE(SUM(valor), 0) as total")
+            ->groupBy('tipo')
+            ->get();
+
+        foreach ($metodosRows as $row) {
+            if ($row->tipo === 'pix') {
+                $metodoPix['qtd'] = (int) $row->qtd;
+                $metodoPix['total'] = (float) $row->total;
+            } else {
+                $metodoCartao['qtd'] = (int) $row->qtd;
+                $metodoCartao['total'] = (float) $row->total;
+            }
+        }
 
         $totalMetodosQtd = $metodoPix['qtd'] + $metodoCartao['qtd'];
         $percPix = $totalMetodosQtd > 0 ? (int) round(($metodoPix['qtd'] / $totalMetodosQtd) * 100) : 0;

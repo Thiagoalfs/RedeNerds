@@ -17,6 +17,8 @@ class PedidoController extends Controller
 {
     public function index(Request $request): Response
     {
+        Pedido::expirarPendentes();
+
         $servidores = Servidor::query()
             ->orderBy('servername')
             ->get(['id', 'servername', 'nome', 'themecolor']);

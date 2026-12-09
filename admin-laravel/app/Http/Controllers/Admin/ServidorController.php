@@ -228,7 +228,7 @@ class ServidorController extends Controller
         }
 
         $modpackUrl = trim((string) ($validated['modpackurl'] ?? ''));
-        if ($modpackUrl !== '' && ! filter_var($modpackUrl, FILTER_VALIDATE_URL)) {
+        if ($modpackUrl !== '' && (! filter_var($modpackUrl, FILTER_VALIDATE_URL) || preg_match('#^https?://#i', $modpackUrl) !== 1)) {
             throw ValidationException::withMessages([
                 'modpackurl' => 'URL do modpack inválida. Informe uma URL iniciando com http:// ou https://.',
             ]);
@@ -279,6 +279,12 @@ class ServidorController extends Controller
         if ($request->has('icon')) {
             $val = trim((string) $request->input('icon', ''));
             if ($val !== '') {
+                $isHttpUrl = (bool) filter_var($val, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $val) === 1;
+                if (! $isHttpUrl && ! str_starts_with($val, '/assets/')) {
+                    throw ValidationException::withMessages([
+                        'icon' => 'Link do ícone inválido. Use http://, https:// ou /assets/.',
+                    ]);
+                }
                 $imageUpload->deleteOld($currentIcon, $val, self::ICON_PREFIX);
 
                 return $val;

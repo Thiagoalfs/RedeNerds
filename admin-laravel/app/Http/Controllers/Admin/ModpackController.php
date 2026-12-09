@@ -285,7 +285,7 @@ class ModpackController extends Controller
             $sha256 = hash_file('sha256', $tmpPath) ?: null;
             $tamanhoBytes = (int) filesize($tmpPath);
 
-            Storage::disk('modpacks')->put($diskRelPath, (string) file_get_contents($tmpPath));
+            Storage::disk('modpacks')->putFileAs($safeSlug, $file, $nomeArquivo);
         } else {
             $arquivoUrl = trim((string) ($validated['arquivo_url'] ?? ''));
             if ($arquivoUrl === '' || ! filter_var($arquivoUrl, FILTER_VALIDATE_URL) || ! preg_match('#^https?://#i', $arquivoUrl)) {

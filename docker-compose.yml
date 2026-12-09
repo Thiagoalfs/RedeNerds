@@ -60,6 +60,7 @@ services:
     environment:
       APP_ENV: production
       APP_DEBUG: "false"
+      APP_TIMEZONE: America/Sao_Paulo
       APP_URL: https://${DOMAIN:-redenerds.com.br}
       SITE_URL: https://${DOMAIN:-redenerds.com.br}
       DB_CONNECTION: mysql

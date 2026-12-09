@@ -60,6 +60,26 @@ class Pedido extends Model
 
     public function scopeDoMes(Builder $query): Builder
     {
-        return $query->where('criado_em', '>=', now()->startOfMonth());
+        return $query->where('criado_em', '>=', now('America/Sao_Paulo')->startOfMonth());
+    }
+
+    public static function expirarPendentes(int $limitePadraoSeg = 900, int $limiteCheckoutProSeg = 7200): int
+    {
+        $agora = now('America/Sao_Paulo');
+        $cortePadrao = $agora->copy()->subSeconds($limitePadraoSeg);
+        $corteCheckoutPro = $agora->copy()->subSeconds($limiteCheckoutProSeg);
+
+        return static::query()
+            ->where('status', 'pendente')
+            ->where(function (Builder $q) use ($cortePadrao, $corteCheckoutPro): void {
+                $q->where(function (Builder $sub) use ($corteCheckoutPro): void {
+                    $sub->whereRaw("LOWER(COALESCE(metodo_pagamento, 'pix')) = 'checkout_pro'")
+                        ->where('criado_em', '<=', $corteCheckoutPro);
+                })->orWhere(function (Builder $sub) use ($cortePadrao): void {
+                    $sub->whereRaw("LOWER(COALESCE(metodo_pagamento, 'pix')) <> 'checkout_pro'")
+                        ->where('criado_em', '<=', $cortePadrao);
+                });
+            })
+            ->update(['status' => 'expirado']);
     }
 }

@@ -2,6 +2,7 @@ import { AdminLayout } from '@/components/admin/AdminLayout';
 import { ConfirmDeleteDialog } from '@/components/admin/ConfirmDeleteDialog';
 import { DataTable, DataTableColumn } from '@/components/admin/DataTable';
 import { FilterBar } from '@/components/admin/FilterBar';
+import { MarkdownToolbar } from '@/components/admin/MarkdownToolbar';
 import { ModalForm } from '@/components/admin/ModalForm';
 import { StatusBadge } from '@/components/admin/StatusBadge';
 import { ServerBadge } from '@/components/admin/ServerBadge';
@@ -20,17 +21,10 @@ import { router, useForm } from '@inertiajs/react';
 import {
     ArrowDown,
     ArrowUp,
-    Bold,
-    Code,
     Eye,
     EyeOff,
     FolderTree,
     Globe,
-    Heading2,
-    ImagePlus,
-    Italic,
-    Link as LinkIcon,
-    List,
     Pencil,
     Plus,
     Power,
@@ -108,7 +102,6 @@ export default function WikiIndex({
     const [editingCat, setEditingCat] = React.useState<CategoriaRow | null>(null);
     const [deletingCat, setDeletingCat] = React.useState<CategoriaRow | null>(null);
     const [deleteProcessing, setDeleteProcessing] = React.useState(false);
-    const [uploadingInline, setUploadingInline] = React.useState(false);
 
     const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 
@@ -158,49 +151,6 @@ export default function WikiIndex({
             preserveState: true,
             preserveScroll: true,
         });
-    };
-
-    const insertMarkdown = (before: string, after = '') => {
-        const el = textareaRef.current;
-        const current = artigoForm.data.conteudo;
-        if (!el) {
-            artigoForm.setData('conteudo', current + before + after);
-            return;
-        }
-        const start = el.selectionStart ?? current.length;
-        const end = el.selectionEnd ?? current.length;
-        const selected = current.slice(start, end);
-        const nextVal = current.slice(0, start) + before + selected + after + current.slice(end);
-        artigoForm.setData('conteudo', nextVal);
-    };
-
-    const handleInlineImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setUploadingInline(true);
-        try {
-            const fd = new FormData();
-            fd.append('imagem', file);
-            const xsrf = document.cookie
-                .split('; ')
-                .find((row) => row.startsWith('XSRF-TOKEN='))
-                ?.split('=')[1];
-            const res = await fetch(route('admin.wiki.upload-image'), {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf) } : {}),
-                },
-                body: fd,
-            });
-            const json = await res.json();
-            if (json?.success && json?.url) {
-                insertMarkdown(`\n![${file.name}](${json.url})\n`);
-            }
-        } finally {
-            setUploadingInline(false);
-            e.target.value = '';
-        }
     };
 
     const openCreateArtigo = () => {
@@ -670,72 +620,12 @@ export default function WikiIndex({
                     <div>
                         <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                             <label className="text-xs font-medium text-[#94a3b8]">Conteúdo (Markdown) *</label>
-                            <div className="flex flex-wrap items-center gap-1">
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('## ')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <Heading2 className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('**', '**')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <Bold className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('*', '*')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <Italic className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('\n- ')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <List className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('`', '`')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <Code className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => insertMarkdown('[texto](', ')')}
-                                    className="h-7 rounded-[6px] border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#94a3b8] hover:text-[#f8fafc]"
-                                >
-                                    <LinkIcon className="h-3.5 w-3.5" />
-                                </Button>
-                                <label className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-[6px] border border-[#1e293b] bg-[#090d16] px-2 text-xs text-[#3b82f6] hover:border-[#3b82f6]">
-                                    <ImagePlus className="h-3.5 w-3.5" />
-                                    {uploadingInline ? 'Enviando...' : 'Imagem'}
-                                    <input
-                                        type="file"
-                                        accept="image/*"
-                                        className="hidden"
-                                        onChange={handleInlineImageUpload}
-                                    />
-                                </label>
-                            </div>
+                            <MarkdownToolbar
+                                textareaRef={textareaRef}
+                                value={artigoForm.data.conteudo}
+                                onChange={(val) => artigoForm.setData('conteudo', val)}
+                                uploadUrl={route('admin.wiki.upload-image')}
+                            />
                         </div>
                         <textarea
                             ref={textareaRef}

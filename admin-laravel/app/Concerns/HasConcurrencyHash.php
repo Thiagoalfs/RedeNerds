@@ -3,7 +3,6 @@
 namespace App\Concerns;
 
 use Illuminate\Http\Exceptions\HttpResponseException;
-use Illuminate\Support\Facades\DB;
 
 trait HasConcurrencyHash
 {
@@ -47,25 +46,36 @@ trait HasConcurrencyHash
 
     public function assertConcurrencyOrAbort(?string $expectedHash, array $ignore = []): static
     {
-        return DB::transaction(function () use ($expectedHash, $ignore): static {
-            $fresh = static::query()->lockForUpdate()->find($this->getKey());
+        $fresh = static::query()->find($this->getKey());
 
-            if (! $fresh) {
-                throw new HttpResponseException(response()->json([
-                    'success' => false,
-                    'erro' => 'Registro não encontrado ou já foi excluído por outro administrador.',
-                ], 404));
-            }
+        if (! $fresh) {
+            throw $this->concurrencyException(
+                'Registro não encontrado ou já foi excluído por outro administrador.',
+                404
+            );
+        }
 
-            if ($expectedHash !== null && $expectedHash !== '' && ! hash_equals($fresh->concurrencyHash($ignore), $expectedHash)) {
-                throw new HttpResponseException(response()->json([
-                    'success' => false,
-                    'conflito' => true,
-                    'erro' => 'Este registro foi alterado por outro administrador enquanto você editava. Recarregue a página para ver os dados atuais.',
-                ], 409));
-            }
+        if ($expectedHash !== null && $expectedHash !== '' && ! hash_equals($fresh->concurrencyHash($ignore), $expectedHash)) {
+            throw $this->concurrencyException(
+                'Este registro foi alterado por outro administrador enquanto você editava. Recarregue a página para ver os dados atuais.',
+                409,
+                ['conflito' => true]
+            );
+        }
 
-            return $fresh;
-        });
+        return $fresh;
+    }
+
+    protected function concurrencyException(string $msg, int $status, array $extra = []): HttpResponseException
+    {
+        if (request()?->header('X-Inertia')) {
+            return new HttpResponseException(redirect()->back()->with('error', $msg));
+        }
+
+        return new HttpResponseException(response()->json(array_merge([
+            'success' => false,
+        ], $extra, [
+            'erro' => $msg,
+        ]), $status));
     }
 }

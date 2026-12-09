@@ -131,11 +131,19 @@ class UsuarioController extends Controller
         $equipe = ! empty($data['equipe_id']) ? Equipe::query()->find($data['equipe_id']) : null;
         $nick = $equipe ? $equipe->nick : trim((string) $data['usuario']);
 
+        if (! $equipe && $nick !== '') {
+            $equipe = Equipe::query()
+                ->whereRaw('LOWER(nick) = ?', [mb_strtolower($nick, 'UTF-8')])
+                ->first();
+        }
+
         if ($equipe) {
             $alvoNivel = Usuario::normalizarCargo($equipe->cargo);
             if (! $this->canCreateForCargo($actorNivel, $alvoNivel)) {
                 abort(403, "Seu cargo não tem permissão para criar conta para {$equipe->cargo}.");
             }
+        } elseif (! in_array($actorNivel, ['fundador', 'desenvolvedor'], true)) {
+            abort(403, 'Seu cargo não tem permissão para criar conta sem vínculo válido na equipe.');
         }
 
         $exists = Usuario::query()
@@ -206,6 +214,35 @@ class UsuarioController extends Controller
         ]);
 
         $usuario = $usuario->assertConcurrencyOrAbort($request->input('_versao_hash'));
+
+        $actorNivel = $actor->cargoNivel();
+        $newEquipeId = array_key_exists('equipe_id', $data)
+            ? ($data['equipe_id'] !== null ? (int) $data['equipe_id'] : null)
+            : $usuario->equipe_id;
+        $newNick = ! empty($data['usuario']) ? trim($data['usuario']) : $usuario->usuario;
+
+        if ($newEquipeId !== null && $newEquipeId !== $usuario->equipe_id) {
+            $novaEquipe = Equipe::query()->find($newEquipeId);
+            $novaNivel = Usuario::normalizarCargo($novaEquipe?->cargo);
+            $mesmoCargoProprio = $actor->id === $usuario->id && $novaNivel === $alvoNivel;
+            if (! $mesmoCargoProprio && ! $this->canCreateForCargo($actorNivel, $novaNivel)) {
+                abort(403, 'Seu cargo não tem permissão para atribuir este membro/cargo.');
+            }
+        } elseif ($newEquipeId === null && ($usuario->equipe_id !== null || mb_strtolower((string) $newNick, 'UTF-8') !== mb_strtolower((string) $usuario->usuario, 'UTF-8'))) {
+            $equipePorNick = trim((string) $newNick) !== ''
+                ? Equipe::query()->whereRaw('LOWER(nick) = ?', [mb_strtolower((string) $newNick, 'UTF-8')])->first()
+                : null;
+
+            if ($equipePorNick) {
+                $novaNivel = Usuario::normalizarCargo($equipePorNick->cargo);
+                $mesmoCargoProprio = $actor->id === $usuario->id && $novaNivel === $alvoNivel;
+                if (! $mesmoCargoProprio && ! $this->canCreateForCargo($actorNivel, $novaNivel)) {
+                    abort(403, "Seu cargo não tem permissão para vincular conta para {$equipePorNick->cargo}.");
+                }
+            } elseif (! in_array($actorNivel, ['fundador', 'desenvolvedor'], true)) {
+                abort(403, 'Seu cargo não tem permissão para desvincular ou alterar o nick sem vínculo válido na equipe.');
+            }
+        }
 
         $email = ! empty($data['email']) ? mb_strtolower(trim($data['email']), 'UTF-8') : null;
         $emailRecInput = trim((string) ($data['email_recuperacao'] ?? ''));
@@ -285,9 +322,11 @@ class UsuarioController extends Controller
             return back()->with('error', 'Não foi possível enviar o e-mail de redefinição.');
         }
 
-        $logger->log('reset_senha', 'usuarios', "Enviou e-mail de redefinição de senha para '{$usuario->usuario}' ({$destino})", $usuario->id);
+        $destinoExibicao = $usuario->id !== $actor->id ? $this->maskEmail($destino) : $destino;
 
-        return back()->with('success', "E-mail de redefinição de senha enviado para {$destino}!");
+        $logger->log('reset_senha', 'usuarios', "Enviou e-mail de redefinição de senha para '{$usuario->usuario}' ({$destinoExibicao})", $usuario->id);
+
+        return back()->with('success', "E-mail de redefinição de senha enviado para {$destinoExibicao}!");
     }
 
     public function destroy(

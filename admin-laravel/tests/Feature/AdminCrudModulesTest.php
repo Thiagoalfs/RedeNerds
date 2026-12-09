@@ -462,4 +462,86 @@ class AdminCrudModulesTest extends TestCase
         $this->assertDatabaseMissing('usuarios', ['id' => $novo->id]);
         $this->assertDatabaseHas('admin_logs', ['modulo' => 'usuarios', 'acao' => 'deletar', 'alvo_id' => $novo->id]);
     }
+
+    public function test_diretor_cannot_escalate_to_fundador_in_usuarios_or_equipe(): void
+    {
+        EquipeCargo::query()->create(['nome' => 'Fundador', 'cor' => '#f59e0b', 'ordem' => 1]);
+        EquipeCargo::query()->create(['nome' => 'Coordenador', 'cor' => '#3b82f6', 'ordem' => 2]);
+
+        $diretor = $this->createAdminUser('DirEsc', 'Diretor');
+        $coordUser = $this->createAdminUser('CoordAlvo', 'Coordenador');
+        $fundadorSlot = Equipe::query()->create([
+            'nick' => 'FundadorAlvo',
+            'cargo' => 'Fundador',
+            'criado_em' => now(),
+        ]);
+
+        // Diretor cannot create user passing Fundador nick without equipe_id
+        $this->actingAs($diretor)
+            ->post('/admin/usuarios', [
+                'usuario' => 'FundadorAlvo',
+                'email' => 'fundadoralvo@redenerds.com.br',
+                'senha' => 'Forte@123',
+                'admin' => true,
+            ])
+            ->assertForbidden();
+
+        // Diretor cannot edit Coordenador swapping equipe_id to Fundador
+        $this->actingAs($diretor)
+            ->put("/admin/usuarios/{$coordUser->id}", [
+                'equipe_id' => $fundadorSlot->id,
+                'email' => $coordUser->email,
+                '_versao_hash' => $coordUser->concurrencyHash(),
+            ])
+            ->assertForbidden();
+        $this->assertNotSame($fundadorSlot->id, $coordUser->fresh()->equipe_id);
+
+        // Diretor cannot alter Fundador cargo or delete Fundador in EquipeController
+        $this->actingAs($diretor)
+            ->put("/admin/equipe/{$fundadorSlot->id}", [
+                'nick' => 'FundadorAlvo',
+                'cargo' => 'Coordenador',
+                '_versao_hash' => $fundadorSlot->concurrencyHash(),
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($diretor)
+            ->delete("/admin/equipe/{$fundadorSlot->id}")
+            ->assertForbidden();
+        $this->assertDatabaseHas('equipe', ['id' => $fundadorSlot->id, 'cargo' => 'Fundador']);
+    }
+
+    public function test_enviar_reset_masks_recovery_email_in_success_message(): void
+    {
+        Mail::fake();
+
+        $fundador = $this->createAdminUser('FundadorReset', 'Fundador');
+        $outro = $this->createAdminUser('CoordReset', 'Coordenador', [
+            'email_recuperacao' => 'sigiloso.pessoal@gmail.com',
+        ]);
+
+        $this->actingAs($fundador)
+            ->post("/admin/usuarios/{$outro->id}/enviar-reset")
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $msg = (string) session('success');
+        $this->assertStringNotContainsString('sigiloso.pessoal@gmail.com', $msg);
+        $this->assertStringContainsString('s***l@gmail.com', $msg);
+    }
+
+    public function test_coordenador_cannot_delete_zip_via_upload_destroy_by_path(): void
+    {
+        Storage::fake('public_assets');
+
+        $coord = $this->createAdminUser('CoordZipDel', 'Coordenador');
+        Storage::disk('public_assets')->put('eventos/backup.zip', 'fake-zip-content');
+
+        $this->actingAs($coord)
+            ->delete('/admin/upload/arquivo', ['caminho' => '/assets/eventos/backup.zip'])
+            ->assertRedirect()
+            ->assertSessionHas('error');
+
+        Storage::disk('public_assets')->assertExists('eventos/backup.zip');
+    }
 }

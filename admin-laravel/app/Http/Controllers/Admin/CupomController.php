@@ -39,12 +39,13 @@ class CupomController extends Controller
             $query->where('servidor_id', (int) $servidorId);
         }
 
+        $agora = now('America/Sao_Paulo');
         if ($status === 'ativo') {
-            $query->where('ativo', true)->where('expira_em', '>=', now());
+            $query->where('ativo', true)->where('expira_em', '>=', $agora);
         } elseif ($status === 'inativo') {
-            $query->where('ativo', false)->where('expira_em', '>=', now());
+            $query->where('ativo', false)->where('expira_em', '>=', $agora);
         } elseif ($status === 'expirado') {
-            $query->where('expira_em', '<', now());
+            $query->where('expira_em', '<', $agora);
         }
 
         $cupons = $query->get()->map(function (Cupom $cupom) use ($servidoresMap): array {

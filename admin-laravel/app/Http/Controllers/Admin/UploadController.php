@@ -250,6 +250,14 @@ class UploadController extends Controller
             return back()->with('error', 'Pasta de imagem não permitida para exclusão.');
         }
 
+        $ext = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+        $relLower = strtolower($relative);
+        if (! in_array($ext, self::IMAGE_EXTENSIONS, true)
+            || $relLower === 'modpacks/arquivos'
+            || str_starts_with($relLower, 'modpacks/arquivos/')) {
+            return back()->with('error', 'Apenas arquivos de imagem permitidos podem ser excluídos.');
+        }
+
         Storage::disk('public_assets')->delete($relative);
         SiteUpload::query()->where('caminho_publico', $caminho)->delete();
 
