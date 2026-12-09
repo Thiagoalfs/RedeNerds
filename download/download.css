@@ -84,15 +84,13 @@ body.download-body {
     .t3-orbit-tile {
         position: absolute;
         z-index: 1;
-        width: 74px;
-        height: 74px;
-        border-radius: 18px;
-        background-color: #0b0e16;
-        border: 1px solid rgba(255, 255, 255, 0.09);
+        width: 72px;
+        height: 72px;
+        background: transparent;
+        border: none;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 16px 34px rgba(0, 0, 0, 0.55);
         pointer-events: none;
         user-select: none;
         will-change: transform;
@@ -100,10 +98,11 @@ body.download-body {
     }
 
     .t3-orbit-tile img {
-        width: 44px;
-        height: 44px;
+        width: 64px;
+        height: 64px;
         object-fit: contain;
-        border-radius: 8px;
+        border-radius: 12px;
+        filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
     }
 
     .tile-tl {

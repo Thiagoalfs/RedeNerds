@@ -244,11 +244,7 @@ function renderizarModpacks(lista, termo) {
 
 function criarHtmlModpackRow(m) {
     const rawNome = String(m.nome || "").trim();
-    const rawDesc = String(m.descricao || "").trim();
-    const tituloPrincipal = escapeHtml(rawDesc || rawNome || "Modpack");
-    const subtitulo = rawDesc && rawNome && rawDesc.toLowerCase() !== rawNome.toLowerCase()
-        ? escapeHtml(rawNome)
-        : "";
+    const tituloPrincipal = escapeHtml(rawNome || m.slug || "Modpack");
     const foto = escapeHtml(m.foto || "/assets/images/logo.webp");
     const versaoAtual = m.versao_atual || null;
     const versaoTag = versaoAtual && versaoAtual.versao ? `v${escapeHtml(versaoAtual.versao)}` : "";
@@ -282,7 +278,6 @@ function criarHtmlModpackRow(m) {
                     <h3 class="modpack-name">${tituloPrincipal}</h3>
                     ${versaoTag ? `<span class="modpack-version">${versaoTag}</span>` : ""}
                 </div>
-                ${subtitulo ? `<p class="modpack-desc">${subtitulo}</p>` : ""}
                 <div class="modpack-meta-row">
                     ${metaItems.join("")}
                 </div>

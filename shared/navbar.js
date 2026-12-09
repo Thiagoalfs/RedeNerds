@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 1. Carrega o Navbar
     const navContainer = document.getElementById("navbar-container");
     if (navContainer) {
-        fetch("/shared/navbar.html?v=12")
+        fetch("/shared/navbar.html?v=14")
             .then(response => {
                 if (!response.ok) throw new Error(`Erro ${response.status} ao buscar ${response.url}`);
                 return response.text();
@@ -278,7 +278,7 @@ function initNavbar() {
 
     // Garante fechamento do menu mobile se redimensionar para desktop
     window.addEventListener('resize', function () {
-        if (window.innerWidth > 768 && nav.classList.contains('navbar-open')) {
+        if (window.innerWidth > 1024 && nav.classList.contains('navbar-open')) {
             setOpen(false);
         }
     });

@@ -1,5 +1,5 @@
 :root {
-    --navbar-height: 60px;
+    --navbar-height: 64px;
     --border-color-2: #B971DA;
     --border-color-1: #7DB9DF;
 }
@@ -14,287 +14,247 @@
 
 #navbar-container nav,
 nav.navbar-main {
-    background-color: transparent;
-    display: flex;
-    align-items: center;
-    flex-direction: row;
-    padding: 13px clamp(24px, 7vw, 96px);
-    border-bottom: 1px solid transparent;
-    font-weight: 600;
-    margin: 0;
+    position: relative;
     width: 100%;
     min-height: var(--navbar-height);
+    margin: 0;
+    padding: 0 clamp(16px, 4vw, 32px);
     box-sizing: border-box;
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-    box-shadow: none;
-    transition: background-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                backdrop-filter 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                -webkit-backdrop-filter 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* Quando descer a página: cor do background atual (#030407) com opacidade um pouco mais baixa e blur */
-#navbar-container nav.scrolled,
-nav.navbar-main.scrolled {
-    background-color: rgba(3, 4, 7, 0.82);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex;
+    align-items: center;
+    background-color: rgba(3, 4, 7, 0.74);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
+    transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+                box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Quando o menu mobile estiver aberto, mantém fundo escuro legível mesmo no topo */
+.navbar-inner {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    min-height: var(--navbar-height);
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+}
+
+/* Estado rolado: fundo levemente mais denso e sombra discreta */
+#navbar-container nav.scrolled,
+nav.navbar-main.scrolled {
+    background-color: rgba(3, 4, 7, 0.92);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Menu mobile aberto */
 #navbar-container nav.navbar-open,
 nav.navbar-main.navbar-open {
-    background-color: rgba(3, 4, 7, 0.96) !important;
-    border-bottom-color: rgba(255, 255, 255, 0.15) !important;
-    backdrop-filter: blur(16px) !important;
-    -webkit-backdrop-filter: blur(16px) !important;
+    background-color: rgba(3, 4, 7, 0.98);
+    border-bottom-color: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
 }
 
-/* Margens laterais sincronizadas com o layout do hero e do conteúdo */
-@media (min-width: 1300px) {
-    #navbar-container nav,
-    nav.navbar-main {
-        padding-left: calc((100% - 1300px) / 2 + 96px);
-        padding-right: calc((100% - 1300px) / 2 + 96px);
-    }
-}
-
-
+/* ==========================================================================
+   MARCA (ESQUERDA)
+   ========================================================================== */
 .navbar-brand {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
+    gap: 10px;
     text-decoration: none;
-    color: white;
+    color: #ffffff;
     flex-shrink: 0;
     cursor: pointer;
-    transition: opacity 0.2s ease;
+    border-radius: 8px;
+    transition: opacity 0.18s ease;
 }
 
 .navbar-brand:hover {
-    opacity: 0.94;
+    opacity: 0.92;
+}
+
+.navbar-brand:focus-visible {
+    outline: 2px solid #5865F2;
+    outline-offset: 4px;
 }
 
 #navbar-img {
-    height: 34px;
-    width: 34px;
-    cursor: pointer;
-    margin-left: 0;
-    transition: transform 0.2s ease;
+    height: 32px;
+    width: 32px;
     display: block;
+    border-radius: 7px;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .navbar-brand:hover #navbar-img {
-    transform: scale(1.06);
+    transform: scale(1.05);
 }
 
 .navbar-brand-name {
     font-family: 'Poppins', sans-serif;
-    font-weight: 800;
-    font-size: 15.5px;
-    letter-spacing: -0.3px;
-    color: #FFFFFF;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+    color: #ffffff;
     white-space: nowrap;
     line-height: 1;
     user-select: none;
 }
 
+/* ==========================================================================
+   LINKS CENTRALIZADOS + CTA À DIREITA
+   ========================================================================== */
 #navbar {
+    flex: 1;
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: flex-end;
-    gap: clamp(12px, 1.6vw, 24px);
-    list-style-type: none;
-    margin: 0 0 0 auto;
+    gap: 4px;
+    list-style: none;
+    margin: 0;
     padding: 0;
-    width: 100%;
+    min-width: 0;
 }
 
 #navbar li {
-    gap: 5px;
-    font-weight: 400;
-}
-
-#navbar a {
-    color: white;
-    text-decoration: none;
-    transition: color ease 0.2s;
-    font-size: 14px;
-}
-
-nav li:hover, nav li:hover a {
-    color: var(--border-color-2) !important;
-    cursor: pointer;
-}
-
-/* Link ativo (página atual) */
-li.active a,
-li.active {
-    color: var(--border-color-2) !important;
-}
-
-li.active a {
-    position: relative;
-}
-
-li.active a::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -4px;
-    height: 2px;
-    background: var(--border-color-2);
-    border-radius: 2px;
-}
-
-/* ==========================================================================
-   BOTÕES DE AÇÃO: LOJA & DOWNLOADS (Alinhados lado a lado à direita)
-   ========================================================================== */
-.nav-loja-item {
-    margin-left: 0;
-    margin-right: 0;
-}
-
-.nav-loja-btn {
-    display: inline-flex !important;
+    display: flex;
     align-items: center;
-    gap: 7px;
-    padding: 5px 14px !important;
-    background-color: rgba(185, 113, 218, 0.12);
-    border: 1.5px solid var(--border-color-2);
-    border-radius: 7px;
-    color: #ffffff !important;
-    font-weight: 600 !important;
-    font-size: 13.5px !important;
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.2s ease !important;
-    cursor: pointer;
-    text-decoration: none;
+    flex-shrink: 0;
 }
 
-.nav-loja-btn:hover {
-    background-color: var(--border-color-2);
-    border-color: var(--border-color-2);
-    color: #030407 !important;
-    transform: translateY(-1px);
-}
-
-.nav-loja-btn i {
-    font-size: 12.5px;
-    color: var(--border-color-2);
-    transition: color 0.2s ease;
-}
-
-.nav-loja-btn:hover i {
-    color: #030407;
-}
-
-li.active .nav-loja-btn {
-    background-color: var(--border-color-2);
-    color: #030407 !important;
-}
-
-li.active .nav-loja-btn i {
-    color: #030407 !important;
-}
-
-li.active .nav-loja-btn::after {
-    display: none !important;
-}
-
-/* Downloads fica colado ao lado da Loja com espaçamento perfeito */
-.nav-download-item {
-    margin-left: clamp(8px, 1.2vw, 18px);
-}
-
-.nav-download-btn {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 7px 16px !important;
-    background-color: #5865F2 !important;
-    color: #FFFFFF !important;
-    font-size: 12.5px !important;
-    font-weight: 800 !important;
-    text-transform: uppercase !important;
-    letter-spacing: 0.4px !important;
-    text-decoration: none !important;
-    border: 2px solid #000000 !important;
-    border-radius: var(--radius-sm, 4px) !important;
-    box-shadow: 3px 3px 0px #000000 !important;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
-    cursor: pointer;
-    line-height: 1.2 !important;
-}
-
-.nav-download-btn:hover {
-    background-color: #4752C4 !important;
-    color: #FFFFFF !important;
-    transform: translate(-1.5px, -1.5px) !important;
-    box-shadow: 4.5px 4.5px 0px #000000 !important;
-}
-
-.nav-download-btn:active {
-    transform: translate(1.5px, 1.5px) !important;
-    box-shadow: 1.5px 1.5px 0px #000000 !important;
-}
-
-.nav-download-btn i {
-    font-size: 13px !important;
-    color: #FFFFFF !important;
-    transition: none !important;
-}
-
-.nav-download-btn:hover i {
-    color: #FFFFFF !important;
-}
-
-li.active .nav-download-btn {
-    background-color: #5865F2 !important;
-    color: #FFFFFF !important;
-}
-
-li.active .nav-download-btn i {
-    color: #FFFFFF !important;
-}
-
-li.active .nav-download-btn::after {
-    display: none !important;
-}
-
-/* Desktop: botão hambúrguer escondido */
-#navbar-toggle {
-    display: none;
-    background: transparent;
-    border: none;
-    color: white;
-    font-size: 20px;
-    padding: 3px 6px;
+/* Centraliza todos os links e empurra apenas o CTA principal para a direita */
+#navbar .nav-inicio-item {
     margin-left: auto;
-    cursor: pointer;
-    border-radius: 6px;
-    transition: color 0.2s ease;
 }
 
-#navbar-toggle:hover {
-    color: var(--border-color-2);
+#navbar .nav-download-item {
+    margin-left: auto;
 }
 
-#navbar-toggle:focus-visible {
-    outline: 2px solid var(--border-color-2);
+/* Links padrão de navegação */
+#navbar li > a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    color: #cbd5e1;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+#navbar li > a:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.07);
+}
+
+#navbar li > a:focus-visible {
+    outline: 2px solid #5865F2;
     outline-offset: 2px;
 }
 
-/* =========================================
-   Mobile Drawer
-   ========================================= */
-@media (max-width: 860px) {
+/* Link ativo (página atual) */
+#navbar li.active > a {
+    color: #ffffff;
+    background-color: transparent;
+}
+
+#navbar li.active > a::after {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 2px;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--border-color-2);
+    opacity: 0.9;
+}
+
+/* ==========================================================================
+   CTA PRINCIPAL: JOGAR AGORA
+   ========================================================================== */
+#navbar a.nav-download-btn {
+    height: 34px;
+    padding: 0 15px;
+    box-sizing: border-box;
+    border-radius: 8px;
+    background-color: #5865F2;
+    border: 1px solid #727df5;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    box-shadow: 0 4px 14px rgba(88, 101, 242, 0.28);
+    transition: background-color 0.16s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
+}
+
+#navbar a.nav-download-btn:hover {
+    background-color: #4752C4;
+    color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(88, 101, 242, 0.38);
+}
+
+#navbar a.nav-download-btn:active {
+    transform: translateY(0);
+}
+
+#navbar li.active > a.nav-download-btn {
+    background-color: #4752C4;
+    border-color: #818cf8;
+    color: #ffffff;
+}
+
+#navbar li.active > a.nav-download-btn::after {
+    display: none;
+}
+
+/* ==========================================================================
+   BOTÃO HAMBÚRGUER (MOBILE)
+   ========================================================================== */
+#navbar-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    margin-left: auto;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    color: #e2e8f0;
+    font-size: 16px;
+    cursor: pointer;
+    transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+}
+
+#navbar-toggle:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+#navbar-toggle:focus-visible {
+    outline: 2px solid #5865F2;
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   MOBILE DRAWER (<= 1024px)
+   ========================================================================== */
+@media (max-width: 1024px) {
     #navbar-toggle {
         display: inline-flex;
     }
@@ -302,26 +262,26 @@ li.active .nav-download-btn::after {
     #navbar {
         position: absolute;
         top: 100%;
-        margin-top: 0;
         left: 0;
         right: 0;
         flex-direction: column;
         align-items: stretch;
-        gap: 0;
-        background-color: rgba(3, 4, 7, 0.96);
+        gap: 2px;
+        background-color: rgba(3, 4, 7, 0.98);
         backdrop-filter: blur(16px);
         -webkit-backdrop-filter: blur(16px);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-        padding: 6px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 10px clamp(16px, 4vw, 32px) 16px;
+        box-sizing: border-box;
         max-height: 0;
         overflow: hidden;
         opacity: 0;
         pointer-events: none;
-        transition: max-height 0.25s ease, opacity 0.2s ease;
+        transition: max-height 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
     }
 
     nav.navbar-open #navbar {
-        max-height: calc(100vh - var(--navbar-height, 46px));
+        max-height: calc(100vh - var(--navbar-height, 64px));
         opacity: 1;
         pointer-events: auto;
         overflow-y: auto;
@@ -331,33 +291,42 @@ li.active .nav-download-btn::after {
         width: 100%;
     }
 
-    #navbar li a {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 11px 20px;
-        box-sizing: border-box;
-    }
-
-    .nav-download-item {
+    #navbar .nav-inicio-item,
+    #navbar .nav-download-item {
         margin-left: 0;
-        margin-right: 0;
-        padding: 6px 20px;
-        box-sizing: border-box;
     }
 
-    .nav-loja-btn,
-    .nav-download-btn {
+    #navbar li > a {
         width: 100%;
-        justify-content: center;
+        padding: 10px 12px;
+        font-size: 14.5px;
         box-sizing: border-box;
     }
 
-    nav.navbar-open li.active a::after {
+    #navbar li.active > a::after {
         display: none;
     }
 
-    nav.navbar-open li.active a {
-        background-color: rgba(185, 113, 218, 0.08);
+    #navbar .nav-download-item {
+        margin-top: 10px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    #navbar a.nav-download-btn {
+        width: 100%;
+        height: 40px;
+        justify-content: center;
+        font-size: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #navbar-container nav,
+    nav.navbar-main,
+    #navbar,
+    #navbar li > a,
+    #navbar-img {
+        transition: none;
     }
 }
