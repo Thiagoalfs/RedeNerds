@@ -2,7 +2,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 1. Carrega o Navbar
     const navContainer = document.getElementById("navbar-container");
     if (navContainer) {
-        fetch("/shared/navbar.html?v=11")
+        fetch("/shared/navbar.html?v=12")
             .then(response => {
                 if (!response.ok) throw new Error(`Erro ${response.status} ao buscar ${response.url}`);
                 return response.text();
@@ -144,7 +144,7 @@ function configurarScrollNavegacaoHome() {
         });
     }
 
-    const serversLinks = document.querySelectorAll('#navbar a[href*="#servers-section"], #navbar a[href*="#servidores"], .nav-download-btn');
+    const serversLinks = document.querySelectorAll('#navbar a[href*="#servers-section"], #navbar a[href*="#servidores"]');
     if (serversSection) {
         serversLinks.forEach(function (link) {
             link.addEventListener('click', function (e) {
