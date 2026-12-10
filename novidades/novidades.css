@@ -70,33 +70,33 @@
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 44px;
-    height: 44px;
-    border-radius: 10px;
-    background: var(--color-surface-card);
-    border: 1px solid var(--color-border-strong);
-    color: var(--color-text-main);
-    font-size: 15px;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #0b0e16;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 14px;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     z-index: 10;
-    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
-    box-shadow: var(--shadow-hard-sm);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .news-carousel-btn.prev {
-    left: -20px;
+    left: -16px;
 }
 
 .news-carousel-btn.next {
-    right: -20px;
+    right: -16px;
 }
 
 .news-carousel-btn:hover:not(:disabled) {
-    background: var(--color-surface-hover);
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    background: #131826;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
 }
 
 .news-carousel-btn:active:not(:disabled) {
@@ -172,31 +172,34 @@
     display: flex;
     flex-direction: column;
     text-decoration: none;
-    color: var(--color-text-main);
-    background-color: var(--color-surface-card);
-    border-radius: 12px;
+    color: #ffffff;
+    background-color: #0b0e16;
+    border-radius: 14px;
     overflow: hidden;
-    border: 1px solid var(--color-border);
-    transition: transform 0.2s ease,
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
                 border-color 0.2s ease,
-                background-color 0.2s ease,
-                box-shadow 0.2s ease;
+                background-color 0.2s ease;
     cursor: pointer;
     position: relative;
     box-sizing: border-box;
-    width: min(76vw, 320px);
-    max-width: 320px;
-    min-width: 250px;
-    flex: 0 0 min(76vw, 320px);
+    width: min(82vw, 340px);
+    max-width: 360px;
+    min-width: 260px;
+    flex: 0 0 min(82vw, 340px);
     scroll-snap-align: center;
     scroll-snap-stop: always;
 }
 
 .news-div:hover {
-    background-color: var(--color-surface-hover);
-    border-color: var(--color-border-strong);
-    transform: translateY(-3px);
-    box-shadow: var(--shadow-hard);
+    background-color: #0e1320;
+    border-color: rgba(255, 255, 255, 0.22);
+    transform: translateY(-2px);
+}
+
+.news-div:focus-visible {
+    outline: 2px solid #5865F2;
+    outline-offset: 2px;
 }
 
 .news-div-banner {
@@ -204,7 +207,7 @@
     aspect-ratio: 16 / 9;
     overflow: hidden;
     position: relative;
-    background-color: #080A0F;
+    background-color: #070a10;
 }
 
 .news-div-banner img {
@@ -212,6 +215,11 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.news-div:hover .news-div-banner img {
+    transform: scale(1.03);
 }
 
 .news-div-banner-fallback {
@@ -282,13 +290,12 @@
     display: flex;
     flex-direction: column;
     text-decoration: none;
-    color: white;
-    background-color: var(--color-surface-card);
+    color: #ffffff;
+    background-color: #0b0e16;
     border-radius: 14px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: var(--shadow-hard);
-    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease, border-color 0.2s ease;
     cursor: pointer;
     position: relative;
     box-sizing: border-box;
@@ -296,7 +303,9 @@
 }
 
 .all-news-card:hover {
-    transform: translateY(-4px);
+    background-color: #0e1320;
+    border-color: rgba(255, 255, 255, 0.22);
+    transform: translateY(-2px);
 }
 
 .all-news-image {
@@ -555,29 +564,31 @@
 .ver-mais-btn {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    background: transparent;
-    border: none;
-    padding: 6px 12px;
-    color: var(--color-accent);
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background-color: #0b0e16;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
     font-weight: 600;
-    font-size: 15px;
+    font-size: 0.85rem;
     font-family: inherit;
     text-decoration: none;
     cursor: pointer;
-    transition: gap 0.25s ease, color 0.2s ease;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .ver-mais-btn i {
-    font-size: 13px;
-    transition: transform 0.25s ease;
+    font-size: 0.78rem;
+    transition: transform 0.16s ease;
 }
 
 .ver-mais-btn:hover {
-    gap: 12px;
     color: #ffffff;
-    background: transparent;
-    transform: none;
+    background-color: #131826;
+    border-color: rgba(255, 255, 255, 0.26);
 }
 
 .ver-mais-btn:hover i {
@@ -922,10 +933,10 @@
 
     .news-carousel-wrapper {
         width: 100%;
-        max-width: 1240px;
+        max-width: 1120px;
         margin-left: auto;
         margin-right: auto;
-        padding: 0 24px;
+        padding: 0;
     }
 
     .news-carousel-wrapper:not(.has-overflow) + .news-carousel-dots,
@@ -934,52 +945,43 @@
     }
 
     .news-carousel-btn.prev {
-        left: -12px;
+        left: -18px;
     }
 
     .news-carousel-btn.next {
-        right: -12px;
+        right: -18px;
     }
 
     #news-container {
         width: 100%;
         max-width: 100%;
-        gap: 24px;
-        padding: 16px 6px 26px 6px;
+        gap: 20px;
+        padding: 8px 2px 16px;
         scroll-padding: 0;
     }
 
-    /* Quando não há overflow no desktop: centraliza perfeitamente */
     .news-carousel-wrapper:not(.has-overflow) #news-container {
         justify-content: center;
         scroll-snap-type: none;
     }
 
-    /* Quando há overflow no desktop: começa a partir do primeiro card */
     .news-carousel-wrapper.has-overflow #news-container {
         justify-content: flex-start;
         scroll-snap-type: x mandatory;
     }
 
     .news-div {
-        width: 350px;
-        flex: 0 0 350px;
+        width: calc((100% - 40px) / 3);
+        max-width: 360px;
+        flex: 0 0 calc((100% - 40px) / 3);
         scroll-snap-align: start;
     }
 }
 
-@media (min-width: 1280px) {
-    .news-carousel-btn.prev {
-        left: -22px;
-    }
-
-    .news-carousel-btn.next {
-        right: -22px;
-    }
-
+@media (min-width: 768px) and (max-width: 980px) {
     .news-div {
-        width: 360px;
-        flex: 0 0 360px;
+        width: calc((100% - 20px) / 2);
+        flex: 0 0 calc((100% - 20px) / 2);
     }
 }
 

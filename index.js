@@ -61,37 +61,66 @@ function criarCardServidor(servidor) {
     card.className = 'server-card';
     card.style.setProperty('--card-color', cor);
 
-    // Banner
-    const banner = document.createElement('div');
-    banner.className = 'server-card-banner';
+    // Área visual 16:10 com fundo temático + logo do servidor em destaque
+    const media = document.createElement('div');
+    media.className = 'server-card-media';
+    if (servidor.bg_image) {
+        const bg = document.createElement('div');
+        bg.className = 'server-card-media-bg';
+        bg.style.backgroundImage = `url('${servidor.bg_image}')`;
+        media.appendChild(bg);
+        media.classList.add('has-bg');
+    }
 
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'server-card-icon';
     if (servidor.icon_type === 'img' && servidor.icon) {
         const img = document.createElement('img');
         img.src = servidor.icon;
-        img.alt = servidor.servername;
-        img.onerror = () => { img.style.display = 'none'; };
-        banner.appendChild(img);
+        img.alt = servidor.servername || '';
+        img.loading = 'lazy';
+        img.onerror = () => {
+            iconWrap.innerHTML = '<i class="fa-solid fa-server" aria-hidden="true"></i>';
+        };
+        iconWrap.appendChild(img);
     } else {
         const icone = document.createElement('i');
         icone.className = servidor.icon || 'fa-solid fa-server';
-        banner.appendChild(icone);
+        icone.setAttribute('aria-hidden', 'true');
+        iconWrap.appendChild(icone);
     }
+    media.appendChild(iconWrap);
 
-    // Conteúdo
+    // Conteúdo inferior limpo
     const content = document.createElement('div');
     content.className = 'server-card-content';
 
+    const titleGroup = document.createElement('div');
+    titleGroup.className = 'server-card-title-group';
+
     const titulo = document.createElement('h3');
-    titulo.textContent = servidor.servername;
+    titulo.textContent = servidor.servername || servidor.nome || 'Servidor';
+    titleGroup.appendChild(titulo);
+
+    if (servidor.ip) {
+        const ipEl = document.createElement('code');
+        ipEl.className = 'server-card-ip';
+        ipEl.textContent = servidor.ip;
+        titleGroup.appendChild(ipEl);
+    }
+
+    content.appendChild(titleGroup);
+
+    const footer = document.createElement('div');
+    footer.className = 'server-card-footer';
 
     const link = document.createElement('span');
     link.className = 'server-card-link';
-    link.innerHTML = 'VER DETALHES <i class="fa-solid fa-arrow-right"></i>';
+    link.innerHTML = 'Ver servidor <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>';
+    footer.appendChild(link);
+    content.appendChild(footer);
 
-    content.appendChild(titulo);
-    content.appendChild(link);
-
-    card.appendChild(banner);
+    card.appendChild(media);
     card.appendChild(content);
 
     return card;

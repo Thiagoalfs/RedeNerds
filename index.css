@@ -239,45 +239,41 @@
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: rgba(15, 20, 29, 0.88);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    color: #FFFFFF;
-    font-size: 16px;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #0b0e16;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    font-size: 14px;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     z-index: 10;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .servers-carousel-btn.prev {
-    left: -20px;
+    left: -16px;
 }
 
 .servers-carousel-btn.next {
-    right: -20px;
+    right: -16px;
 }
 
 .servers-carousel-btn:hover:not(:disabled) {
-    background: #1e293b;
-    border-color: #B971DA;
-    color: #B971DA;
-    transform: translateY(-50%) scale(1.1);
-    box-shadow: 0 0 20px rgba(185, 113, 218, 0.45);
+    background: #131826;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
 }
 
 .servers-carousel-btn:active:not(:disabled) {
-    transform: translateY(-50%) scale(0.95);
+    transform: translateY(-50%) scale(0.96);
 }
 
 .servers-carousel-btn:disabled {
-    opacity: 0.15;
+    opacity: 0.18;
     cursor: not-allowed;
     pointer-events: none;
     box-shadow: none;
@@ -331,184 +327,185 @@
     display: flex;
     flex-direction: column;
     text-decoration: none;
-    color: #FFFFFF;
-    background-color: #0f141d;
-    border-radius: 12px;
+    color: #ffffff;
+    background-color: #0b0e16;
+    border-radius: 14px;
     overflow: hidden;
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: none;
-    transition: scale 0.4s cubic-bezier(0.25, 1, 0.5, 1),
-                opacity 0.4s cubic-bezier(0.25, 1, 0.5, 1),
-                transform 0.25s ease,
-                border-color 0.25s ease;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                border-color 0.2s ease,
+                background-color 0.2s ease;
     cursor: pointer;
     position: relative;
-    width: min(76vw, 320px);
-    max-width: 320px;
-    min-width: 250px;
+    width: min(82vw, 340px);
+    max-width: 360px;
+    min-width: 260px;
     height: auto;
     box-sizing: border-box;
-    flex-shrink: 0;
-    flex-grow: 0;
-    flex-basis: min(76vw, 320px);
+    flex: 0 0 min(82vw, 340px);
     scroll-snap-align: center;
     scroll-snap-stop: always;
 }
 
 .server-card:hover {
-    transform: translateY(-5px);
-    border-color: var(--card-color, #7DB9DF);
-    box-shadow: none;
+    transform: translateY(-2px);
+    background-color: #0e1320;
+    border-color: rgba(255, 255, 255, 0.22);
 }
 
-@keyframes serverCardSlideTransition {
-    0% {
-        opacity: 0.65;
-        scale: 0.94;
-    }
-    50% {
-        opacity: 1;
-        scale: 1;
-    }
-    100% {
-        opacity: 0.65;
-        scale: 0.94;
-    }
+.server-card:focus-visible {
+    outline: 2px solid #5865F2;
+    outline-offset: 2px;
 }
 
-@supports ((animation-timeline: view()) and (animation-range: entry)) {
-    @media (prefers-reduced-motion: no-preference) {
-        .servers-carousel-wrapper.has-overflow .server-card {
-            animation: serverCardSlideTransition auto cubic-bezier(0.25, 1, 0.5, 1) both;
-            animation-timeline: view(inline);
-        }
-    }
-}
-
-/* Fallback estático de cores */
-.server-card-1 {
-    --card-color: #B971DA;
-    --card-hover-shadow: rgba(185, 113, 218, 0.35);
-}
-.server-card-1 .server-card-link { color: #B971DA; }
-.server-card-1 .banner-1 { background: var(--color-primary); }
-
-.server-card-2 {
-    --card-color: #7DB9DF;
-    --card-hover-shadow: rgba(125, 185, 223, 0.35);
-}
-.server-card-2 .server-card-link { color: #7DB9DF; }
-.server-card-2 .banner-2 { background: var(--color-accent); }
-
-.server-card-3 {
-    --card-color: #E85D5D;
-    --card-hover-shadow: rgba(232, 93, 93, 0.35);
-}
-.server-card-3 .server-card-link { color: #E85D5D; }
-.server-card-3 .banner-3 { background: var(--color-danger-alt); }
-
-/* Banner com imagem ocupando ratio 1:1 e largura total do card */
-.server-card-banner {
+/* Área visual 16:10 com fundo temático + logo grande centralizada */
+.server-card-media {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1;
-    height: auto;
-    flex-shrink: 0;
-    overflow: hidden;
-    background-color: #0f141d;
+    aspect-ratio: 16 / 10;
+    background-color: #080b12;
+    background-image: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--card-color, #7DB9DF) 24%, transparent), transparent 72%);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
-    box-sizing: border-box;
+    flex-shrink: 0;
+    overflow: hidden;
 }
 
-.server-card-banner img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    position: relative;
-    z-index: 1;
+.server-card-media-bg {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center center;
+    filter: brightness(0.45) saturate(1.1);
+    transform: scale(1.02);
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), filter 0.3s ease;
+    z-index: 0;
 }
 
-.server-card-banner i {
-    font-size: 52px;
-    color: var(--card-color, rgba(255, 255, 255, 0.9));
-    position: relative;
-    z-index: 1;
+.server-card:hover .server-card-media-bg {
+    transform: scale(1.06);
+    filter: brightness(0.55) saturate(1.12);
 }
 
-.server-card-banner::after {
+.server-card-media::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, transparent 40%, rgba(15, 20, 29, 0.6) 80%, #0f141d 100%);
+    background: linear-gradient(180deg, rgba(11, 14, 22, 0.05) 35%, rgba(11, 14, 22, 0.72) 82%, #0b0e16 100%);
     pointer-events: none;
+    z-index: 1;
+}
+
+.server-card-icon {
+    position: relative;
     z-index: 2;
+    width: 112px;
+    height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.server-card:hover .server-card-icon {
+    transform: scale(1.05);
+}
+
+.server-card-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    border-radius: 18px;
+    display: block;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.55));
+}
+
+.server-card-icon i {
+    font-size: 46px;
+    color: var(--card-color, #7DB9DF);
+    filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5));
 }
 
 /* Conteúdo do Card */
 .server-card-content {
-    padding: 20px;
+    padding: 14px 20px 20px;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     gap: 14px;
     flex: 1;
     box-sizing: border-box;
     position: relative;
-    z-index: 1;
+    z-index: 2;
+}
+
+.server-card-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
 
 .server-card-content h3 {
     font-family: 'Poppins', sans-serif;
-    font-size: 22px;
-    font-weight: 800;
-    color: #FFFFFF;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #ffffff;
     margin: 0;
     line-height: 1.25;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.server-card-content p {
-    margin: 0;
-    color: #94A3B8;
-    font-size: 14px;
-    line-height: 1.6;
-    display: none;
+.server-card-ip {
+    font-family: var(--font-mono, monospace);
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: #94a3b8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-/* Texto interativo de ação */
+.server-card-footer {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
 .server-card-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    margin-top: 0;
-    padding-top: 0;
+    gap: 7px;
     font-family: 'Poppins', sans-serif;
-    font-weight: 800;
-    font-size: 13.5px;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--card-color, #7DB9DF);
-    transition: gap 0.25s ease;
+    font-weight: 600;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    transition: color 0.16s ease, gap 0.16s ease;
 }
 
 .server-card-link i {
-    font-size: 12px;
-    transition: transform 0.25s ease;
+    font-size: 0.74rem;
+    color: var(--card-color, #7DB9DF);
+    transition: transform 0.16s ease;
 }
 
 .server-card:hover .server-card-link {
-    gap: 12px;
+    color: #ffffff;
+    gap: 10px;
 }
 
 .server-card:hover .server-card-link i {
-    transform: translateX(3px);
+    transform: translateX(2px);
 }
 
-/* ----- Desktop & Tablet (>= 768px): Carrossel fluído com cards e botões ----- */
+/* ----- Desktop & Tablet (>= 768px): Alinhado em 1120px ----- */
 @media (min-width: 768px) {
     .servers-carousel-btn {
         display: flex;
@@ -516,10 +513,10 @@
 
     .servers-carousel-wrapper {
         width: 100%;
-        max-width: 1240px;
+        max-width: 1120px;
         margin-left: auto;
         margin-right: auto;
-        padding: 0 24px;
+        padding: 0;
     }
 
     .servers-carousel-wrapper:not(.has-overflow) + .servers-carousel-dots,
@@ -528,59 +525,43 @@
     }
 
     .servers-carousel-btn.prev {
-        left: -12px;
+        left: -18px;
     }
 
     .servers-carousel-btn.next {
-        right: -12px;
+        right: -18px;
     }
 
     .servers-grid {
         width: 100%;
         max-width: 100%;
-        gap: 24px;
-        padding: 16px 6px 26px 6px;
+        gap: 20px;
+        padding: 8px 2px 16px;
         scroll-padding: 0;
     }
 
-    /* Quando não há overflow no desktop: centraliza perfeitamente */
     .servers-carousel-wrapper:not(.has-overflow) .servers-grid {
         justify-content: center;
         scroll-snap-type: none;
     }
 
-    /* Quando há overflow no desktop: começa a partir do primeiro card */
     .servers-carousel-wrapper.has-overflow .servers-grid {
         justify-content: flex-start;
         scroll-snap-type: x mandatory;
     }
 
     .server-card {
-        width: 350px;
-        flex: 0 0 350px;
-        height: auto;
-        min-height: auto;
+        width: calc((100% - 40px) / 3);
+        max-width: 360px;
+        flex: 0 0 calc((100% - 40px) / 3);
         scroll-snap-align: start;
-    }
-
-    .server-card-content {
-        padding: 20px 24px;
-        height: auto;
     }
 }
 
-@media (min-width: 1280px) {
-    .servers-carousel-btn.prev {
-        left: -22px;
-    }
-
-    .servers-carousel-btn.next {
-        right: -22px;
-    }
-
+@media (min-width: 768px) and (max-width: 980px) {
     .server-card {
-        width: 360px;
-        flex: 0 0 360px;
+        width: calc((100% - 20px) / 2);
+        flex: 0 0 calc((100% - 20px) / 2);
     }
 }
 
