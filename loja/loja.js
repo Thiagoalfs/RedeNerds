@@ -528,10 +528,10 @@
           titleEl.id = 'navbar-mobile-server-title';
           titleEl.className = 'navbar-mobile-server-title';
           const toggleBtn = document.getElementById('navbar-toggle');
-          if (toggleBtn) {
-            nav.insertBefore(titleEl, toggleBtn);
+          if (toggleBtn && toggleBtn.parentNode) {
+            toggleBtn.parentNode.insertBefore(titleEl, toggleBtn);
           } else {
-            nav.appendChild(titleEl);
+            (nav.querySelector('.navbar-inner') || nav).appendChild(titleEl);
           }
         }
       }
