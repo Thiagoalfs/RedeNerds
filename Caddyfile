@@ -1,4 +1,13 @@
 {$DOMAIN:redenerds.com.br}, www.{$DOMAIN:redenerds.com.br} {
+    handle_path /api/curseforge/* {
+        reverse_proxy nerd-curseforge-api:9000 {
+            transport fastcgi {
+                root /app
+                env SCRIPT_FILENAME /app/router.php
+            }
+        }
+    }
+
     # Strangler-Fig: Painel Admin Laravel (admin-laravel)
     handle /admin* {
         reverse_proxy admin-laravel:80
