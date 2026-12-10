@@ -515,54 +515,6 @@
     initServersMobileCarousel();
   }
 
-  function atualizarNomeServidorNavbar(nome) {
-    const navContainer = document.getElementById('navbar-container');
-    if (!navContainer) return;
-
-    function apply() {
-      let titleEl = document.getElementById('navbar-mobile-server-title');
-      if (!titleEl) {
-        const nav = navContainer.querySelector('nav');
-        if (nav) {
-          titleEl = document.createElement('div');
-          titleEl.id = 'navbar-mobile-server-title';
-          titleEl.className = 'navbar-mobile-server-title';
-          const toggleBtn = document.getElementById('navbar-toggle');
-          if (toggleBtn && toggleBtn.parentNode) {
-            toggleBtn.parentNode.insertBefore(titleEl, toggleBtn);
-          } else {
-            (nav.querySelector('.navbar-inner') || nav).appendChild(titleEl);
-          }
-        }
-      }
-      if (titleEl) {
-        if (nome) {
-          titleEl.innerHTML = `
-            <span class="nav-title-eyebrow">Loja</span>
-            <span class="nav-title-main">${escapeHTML(nome)}</span>
-          `;
-          titleEl.style.display = '';
-        } else {
-          titleEl.innerHTML = `
-            <span class="nav-title-main">Loja</span>
-          `;
-          titleEl.style.display = '';
-        }
-      }
-    }
-
-    apply();
-    if (!document.getElementById('navbar-mobile-server-title')) {
-      const observer = new MutationObserver(() => {
-        apply();
-        if (document.getElementById('navbar-mobile-server-title')) {
-          observer.disconnect();
-        }
-      });
-      observer.observe(navContainer, { childList: true, subtree: true });
-    }
-  }
-
   function abrirLojaDoServidor(serverId, pushState = true) {
     const srv = STATE.servidores.find(s => s.id === serverId) || STATE.servidores[0];
     if (!srv) return;
@@ -579,7 +531,7 @@
 
     const titleEl = document.getElementById('selected-server-title');
     if (titleEl) titleEl.textContent = srv.nome;
-    atualizarNomeServidorNavbar(srv.nome);
+    window.dispatchEvent(new Event('rn:url-change'));
 
     const serversView = document.getElementById('loja-servers-view');
     const productsView = document.getElementById('loja-products-view');
@@ -600,7 +552,6 @@
 
   function voltarParaSelecaoServidores(pushState = true) {
     STATE.selectedServer = null;
-    atualizarNomeServidorNavbar('');
 
     if (pushState) {
       try {
@@ -610,6 +561,8 @@
         window.history.pushState({}, '', url);
       } catch (e) {}
     }
+
+    window.dispatchEvent(new Event('rn:url-change'));
 
     const serversView = document.getElementById('loja-servers-view');
     const productsView = document.getElementById('loja-products-view');

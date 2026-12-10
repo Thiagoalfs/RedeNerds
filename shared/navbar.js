@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 marcarLinkAtivo();
                 verificarStatusWikiNavbar();
                 initNavbarScroll();
+                initNavbarLojaTitle();
             })
             .catch(error => {
                 console.error("Erro ao carregar navbar:", error);
@@ -21,6 +22,7 @@ document.addEventListener("DOMContentLoaded", function () {
         initNavbar();
         verificarStatusWikiNavbar();
         initNavbarScroll();
+        initNavbarLojaTitle();
     }
 
     // 2. Carrega o Footer
@@ -310,4 +312,94 @@ function initNavbarScroll() {
 
     // Verificação inicial imediata (ex: recarga com scroll preservado)
     handleScroll();
+}
+
+/**
+ * Na página /loja/, exibe o título mobile ("Loja / <Servidor>") na própria navbar
+ * lendo o slug de ?servidor= diretamente da URL e traduzindo via /api/servidores_api.php.
+ */
+function initNavbarLojaTitle() {
+    if (!/^\/loja(\/|$)/i.test(window.location.pathname)) return;
+
+    const nav = document.querySelector('#navbar-container nav, nav.navbar-main, nav');
+    if (!nav) return;
+
+    let servidores = [];
+
+    function getSlugFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        return (params.get('servidor') || params.get('server') || '').trim();
+    }
+
+    function resolverNomeServidor(slug) {
+        if (!slug) return '';
+        const cleanKey = slug.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const match = servidores.find(function (s) {
+            const sSlug = String(s.nome || '').toLowerCase().trim();
+            const sCleanSlug = sSlug.replace(/[^a-z0-9]/g, '');
+            const sCleanName = String(s.servername || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            return sSlug === slug.toLowerCase() || sCleanSlug === cleanKey || sCleanName === cleanKey;
+        });
+        return match ? (match.servername || match.nome || slug) : '';
+    }
+
+    function render() {
+        let titleEl = document.getElementById('navbar-mobile-server-title');
+        if (!titleEl) {
+            titleEl = document.createElement('div');
+            titleEl.id = 'navbar-mobile-server-title';
+            titleEl.className = 'navbar-mobile-server-title';
+            const toggleBtn = document.getElementById('navbar-toggle');
+            if (toggleBtn && toggleBtn.parentNode) {
+                toggleBtn.parentNode.insertBefore(titleEl, toggleBtn);
+            } else {
+                (nav.querySelector('.navbar-inner') || nav).appendChild(titleEl);
+            }
+        }
+
+        const slug = getSlugFromUrl();
+        const nome = resolverNomeServidor(slug);
+
+        titleEl.textContent = '';
+        if (nome) {
+            const eyebrow = document.createElement('span');
+            eyebrow.className = 'nav-title-eyebrow';
+            eyebrow.textContent = 'Loja';
+            const main = document.createElement('span');
+            main.className = 'nav-title-main';
+            main.textContent = nome;
+            titleEl.appendChild(eyebrow);
+            titleEl.appendChild(main);
+        } else {
+            const main = document.createElement('span');
+            main.className = 'nav-title-main';
+            main.textContent = 'Loja';
+            titleEl.appendChild(main);
+        }
+        titleEl.style.display = '';
+    }
+
+    function aplicarLista(dados) {
+        if (dados && dados.success && Array.isArray(dados.servidores)) {
+            servidores = dados.servidores;
+            render();
+        }
+    }
+
+    render();
+
+    if (window.AppCache && typeof window.AppCache.fetchWithCache === 'function') {
+        window.AppCache.fetchWithCache('servidores', '/api/servidores_api.php', {
+            onCached: aplicarLista,
+            onFresh: aplicarLista,
+        });
+    } else {
+        fetch('/api/servidores_api.php')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(aplicarLista)
+            .catch(function () {});
+    }
+
+    window.addEventListener('popstate', render);
+    window.addEventListener('rn:url-change', render);
 }
