@@ -11,19 +11,37 @@ class SnappyMailSsoService
 {
     public function authenticate(string $email, string $password): bool
     {
+        $email = mb_strtolower(trim($email), 'UTF-8');
         if ($email === '' || $password === '') {
             return false;
         }
 
+        if (! str_contains($email, '@')) {
+            $domain = mb_strtolower(trim((string) config('redenerds.directadmin.domain', 'redenerds.com.br')), 'UTF-8');
+            if ($domain !== '') {
+                $email .= '@'.$domain;
+            }
+        }
+
         $cfg = config('redenerds.snappymail');
         $candidates = $this->candidateUrls($cfg);
+
+        $isHttps = request()?->isSecure() ?? false;
+        $forwardHeaders = array_filter([
+            'X-Forwarded-Proto' => $isHttps ? 'https' : 'http',
+            'X-Real-IP' => request()?->ip(),
+            'User-Agent' => request()?->userAgent(),
+        ], static fn ($v) => is_string($v) && $v !== '');
 
         $baseUrl = null;
         $appDataResp = null;
 
         foreach ($candidates as $candidate) {
             try {
-                $resp = Http::connectTimeout(2)->timeout(3)->get($candidate.'/?/AppData/');
+                $resp = Http::connectTimeout(2)
+                    ->timeout(3)
+                    ->withHeaders($forwardHeaders)
+                    ->get($candidate.'/?/AppData/');
                 if ($resp->successful() && $resp->body() !== '') {
                     $baseUrl = $candidate;
                     $appDataResp = $resp;
@@ -35,23 +53,27 @@ class SnappyMailSsoService
         }
 
         if (! $baseUrl || ! $appDataResp) {
+            Log::warning('RNMail auto-login: não foi possível alcançar AppData do SnappyMail para '.$email);
+
             return false;
         }
 
         $xToken = (string) ($appDataResp->json('System.token') ?? '');
-        $smtoken = $this->extractCookie($appDataResp->headers()['Set-Cookie'] ?? [], 'smtoken');
+        $smtoken = $this->extractCookie($this->getSetCookieHeaders($appDataResp), 'smtoken');
 
         if ($xToken === '' || $smtoken === '') {
+            Log::warning('RNMail auto-login: XToken ou smtoken ausente na resposta AppData para '.$email);
+
             return false;
         }
 
         try {
             $loginResp = Http::connectTimeout(3)
                 ->timeout(8)
-                ->withHeaders([
+                ->withHeaders(array_merge($forwardHeaders, [
                     'X-SM-Token' => $xToken,
                     'Cookie' => 'smtoken='.$smtoken,
-                ])
+                ]))
                 ->asForm()
                 ->post($baseUrl.'/?/Json/', [
                     'Action' => 'Login',
@@ -73,11 +95,10 @@ class SnappyMailSsoService
         }
 
         $cookies = ['smtoken' => $smtoken];
-        foreach ($this->parseSetCookies($loginResp->headers()['Set-Cookie'] ?? []) as $name => $value) {
+        foreach ($this->parseSetCookies($this->getSetCookieHeaders($loginResp)) as $name => $value) {
             $cookies[$name] = $value;
         }
 
-        $isHttps = request()?->isSecure() ?? false;
         foreach ($cookies as $name => $value) {
             if ($value === '') {
                 continue;
@@ -114,6 +135,28 @@ class SnappyMailSsoService
         return $isLocal
             ? ['http://127.0.0.1:8888', 'http://snappymail:8888']
             : ($cfg['default_urls'] ?? ['http://snappymail:8888', 'http://127.0.0.1:8888']);
+    }
+
+    /**
+     * Lê todos os headers Set-Cookie de forma case-insensitive via PSR-7.
+     *
+     * @return array<int, string>
+     */
+    protected function getSetCookieHeaders(\Illuminate\Http\Client\Response $response): array
+    {
+        $psr = $response->toPsrResponse();
+        $lines = $psr->getHeader('Set-Cookie');
+        if ($lines !== []) {
+            return $lines;
+        }
+
+        foreach ($response->headers() as $key => $values) {
+            if (strcasecmp((string) $key, 'Set-Cookie') === 0) {
+                return (array) $values;
+            }
+        }
+
+        return [];
     }
 
     /**

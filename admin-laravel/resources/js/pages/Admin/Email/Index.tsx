@@ -1,5 +1,7 @@
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Button } from '@/components/ui/button';
+import { AdminSharedProps } from '@/types';
+import { usePage } from '@inertiajs/react';
 import { RotateCw } from 'lucide-react';
 import * as React from 'react';
 
@@ -9,6 +11,10 @@ interface EmailIndexProps {
 }
 
 export default function EmailIndex({ webmailUrl, themeCssUrl }: EmailIndexProps) {
+    const { auth } = usePage<AdminSharedProps>().props;
+    const userEmail = (auth.user?.email ?? '').trim();
+    const defaultDomain = userEmail.includes('@') ? userEmail.split('@')[1] : 'redenerds.com.br';
+
     const frameRef = React.useRef<HTMLIFrameElement | null>(null);
     const themeCssPromiseRef = React.useRef<Promise<string> | null>(null);
     const [showFallback, setShowFallback] = React.useState(false);
@@ -77,16 +83,77 @@ export default function EmailIndex({ webmailUrl, themeCssUrl }: EmailIndexProps)
                 loginDesc.textContent = 'RNMail';
             }
 
+            // Garante que o formulário de login do SnappyMail nunca envie nick sem @domínio (causa InvalidInputArgument[903])
+            const loginForm = doc.querySelector('.LoginView form') as HTMLFormElement | null;
+            const emailInput = loginForm?.querySelector('input[name="Email"]') as HTMLInputElement | null;
+            if (emailInput) {
+                const normalizeEmailValue = (raw: string): string => {
+                    const trimmed = raw.trim();
+                    if (!trimmed || trimmed.includes('@')) return trimmed;
+                    return `${trimmed}@${defaultDomain}`;
+                };
+
+                const syncKnockoutValue = (input: HTMLInputElement, value: string) => {
+                    if (input.value === value) return;
+                    input.value = value;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    input.dispatchEvent(new Event('change', { bubbles: true }));
+                };
+
+                if (!emailInput.dataset.rnEmailGuard) {
+                    emailInput.dataset.rnEmailGuard = '1';
+                    if (userEmail && !emailInput.value.trim()) {
+                        syncKnockoutValue(emailInput, userEmail);
+                    }
+                    emailInput.addEventListener('blur', () => {
+                        const normalized = normalizeEmailValue(emailInput.value);
+                        if (normalized) {
+                            syncKnockoutValue(emailInput, normalized);
+                        }
+                    });
+                }
+
+                if (loginForm && !loginForm.dataset.rnSubmitGuard) {
+                    loginForm.dataset.rnSubmitGuard = '1';
+                    loginForm.addEventListener(
+                        'submit',
+                        () => {
+                            const normalized = normalizeEmailValue(emailInput.value);
+                            if (normalized) {
+                                syncKnockoutValue(emailInput, normalized);
+                            }
+                        },
+                        true,
+                    );
+                }
+            }
+
             if (isWebmailRendered(doc)) {
                 setShowFallback(false);
             }
         } catch {
             // Cross-origin or iframe not ready yet.
         }
-    }, [isWebmailRendered, loadThemeCss]);
+    }, [defaultDomain, isWebmailRendered, loadThemeCss, userEmail]);
 
     React.useEffect(() => {
         setShowFallback(false);
+
+        const checkIfAlreadyLoaded = () => {
+            try {
+                const doc = frameRef.current?.contentDocument ?? null;
+                if (doc && doc.readyState === 'complete' && doc.location?.href !== 'about:blank') {
+                    applyThemeToIframe();
+                }
+            } catch {
+                // ignore
+            }
+        };
+
+        checkIfAlreadyLoaded();
+        const pollId = window.setInterval(checkIfAlreadyLoaded, 700);
+        const stopPollId = window.setTimeout(() => window.clearInterval(pollId), 10000);
+
         const timer = window.setTimeout(() => {
             try {
                 const doc = frameRef.current?.contentDocument ?? null;
@@ -98,8 +165,12 @@ export default function EmailIndex({ webmailUrl, themeCssUrl }: EmailIndexProps)
             }
         }, 9000);
 
-        return () => window.clearTimeout(timer);
-    }, [frameKey, isWebmailRendered]);
+        return () => {
+            window.clearInterval(pollId);
+            window.clearTimeout(stopPollId);
+            window.clearTimeout(timer);
+        };
+    }, [applyThemeToIframe, frameKey, isWebmailRendered]);
 
     const handleReload = () => {
         setShowFallback(false);
