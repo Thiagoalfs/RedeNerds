@@ -1,0 +1,36 @@
+name: Docker Compose Up (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      service:
+        description: 'Serviço específico (opcional — deixe vazio para todos)'
+        required: false
+        default: ''
+        type: string
+
+jobs:
+  docker-up:
+    name: Docker Compose Up -d --build via SSH
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Executar docker compose up -d --build na VPS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOST }}
+          username: ${{ secrets.USER }}
+          key: ${{ secrets.SSH_KEY }}
+          port: ${{ secrets.PORT }}
+          envs: TARGET_SERVICE
+          script: |
+            cd /var/www/nerdcube
+            if [ -n "$TARGET_SERVICE" ]; then
+              docker compose up -d --build --remove-orphans "$TARGET_SERVICE"
+            else
+              docker compose up -d --build --remove-orphans
+            fi
+            docker compose restart caddy || true
+            docker image prune -f
+        env:
+          TARGET_SERVICE: ${{ inputs.service }}

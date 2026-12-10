@@ -10,6 +10,7 @@ use App\Models\Usuario;
 use App\Services\LegacyCacheInvalidator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Exceptions\HttpResponseException;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -149,16 +150,25 @@ class AdminAuthTest extends TestCase
         $this->assertStringContainsString('Muitas tentativas', session('errors')->first('usuario'));
     }
 
-    public function test_logout_clears_snappymail_cookies_and_logs_action(): void
+    public function test_login_stores_webmail_secret_and_logout_clears_it_and_logs_action(): void
     {
         $user = $this->createAdminUser('LogoutUser', 'Desenvolvedor');
 
-        $response = $this->actingAs($user)->post('/admin/logout');
+        $loginResponse = $this->post('/admin/login', [
+            'usuario' => 'LogoutUser',
+            'senha' => 'Senha@123',
+        ]);
+
+        $loginResponse->assertRedirect('/admin/dashboard');
+        $encryptedSecret = session('webmail_secret');
+        $this->assertIsString($encryptedSecret);
+        $this->assertSame('Senha@123', Crypt::decryptString($encryptedSecret));
+
+        $response = $this->post('/admin/logout');
 
         $this->assertGuest();
         $response->assertRedirect('/admin/login');
-        $response->assertCookieExpired('smtoken', '/webmail/');
-        $response->assertCookieExpired('smsession', '/');
+        $response->assertSessionMissing('webmail_secret');
 
         $this->assertTrue(
             AdminLog::query()

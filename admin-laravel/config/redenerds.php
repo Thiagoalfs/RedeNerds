@@ -13,11 +13,16 @@ return [
         'domain' => mb_strtolower(trim((string) env('DA_DOMAIN', 'redenerds.com.br')), 'UTF-8'),
     ],
 
-    'snappymail' => [
-        'internal_url' => rtrim(trim((string) env('SNAPPYMAIL_INTERNAL_URL', '')), '/'),
-        'default_urls' => ['http://snappymail:8888', 'http://127.0.0.1:8888'],
-        'cookies' => ['smtoken', 'smsession', 'smaccount', 'smadditional', 'smremember'],
-        'cookie_paths' => ['/', '/webmail/'],
+    'webmail' => [
+        'imap_host' => trim((string) env('IMAP_HOST', env('SMTP_HOST', ''))),
+        'imap_port' => (int) env('IMAP_PORT', 993),
+        'imap_encryption' => strtolower(trim((string) env('IMAP_ENCRYPTION', 'ssl'))),
+        'imap_validate_cert' => filter_var(env('IMAP_VALIDATE_CERT', true), FILTER_VALIDATE_BOOLEAN),
+        'smtp_host' => trim((string) env('SMTP_HOST', env('MAIL_HOST', ''))),
+        'smtp_port' => (int) env('SMTP_PORT', env('MAIL_PORT', 465)),
+        'smtp_encryption' => strtolower(trim((string) env('SMTP_ENCRYPTION', ((int) env('SMTP_PORT', 465) === 465 ? 'ssl' : 'tls')))),
+        'timeout' => (int) env('WEBMAIL_TIMEOUT', 12),
+        'max_attachment_mb' => 20,
     ],
 
     'discord' => [

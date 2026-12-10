@@ -1,18 +1,4 @@
 {$DOMAIN:redenerds.com.br}, www.{$DOMAIN:redenerds.com.br} {
-    redir /webmail /webmail/ 308
-
-    handle_path /webmail/* {
-        reverse_proxy snappymail:8888 {
-            header_up X-Real-IP {remote_host}
-            header_up X-Forwarded-Proto {scheme}
-            header_down X-Frame-Options SAMEORIGIN
-        }
-    }
-
-    handle /snappymail/* {
-        reverse_proxy snappymail:8888
-    }
-
     # Strangler-Fig: Painel Admin Laravel (admin-laravel)
     handle /admin* {
         reverse_proxy admin-laravel:80

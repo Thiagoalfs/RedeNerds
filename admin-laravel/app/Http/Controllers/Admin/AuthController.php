@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Usuario;
 use App\Services\AdminLoggerService;
 use App\Services\DirectAdminService;
-use App\Services\SnappyMailSsoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -32,8 +32,7 @@ class AuthController extends Controller
 
     public function login(
         Request $request,
-        AdminLoggerService $logger,
-        SnappyMailSsoService $snappyMail
+        AdminLoggerService $logger
     ): RedirectResponse {
         $data = $request->validate([
             'usuario' => ['required', 'string', 'max:255'],
@@ -97,19 +96,16 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        $logger->log('login', 'auth', 'Login no painel administrativo', $user->id, [], $user);
+        $request->session()->put('webmail_secret', Crypt::encryptString($senha));
 
-        if (empty($user->email) || ! $snappyMail->authenticate((string) $user->email, $senha)) {
-            $snappyMail->clearCookies();
-        }
+        $logger->log('login', 'auth', 'Login no painel administrativo', $user->id, [], $user);
 
         return redirect()->intended($user->paginaInicial());
     }
 
     public function logout(
         Request $request,
-        AdminLoggerService $logger,
-        SnappyMailSsoService $snappyMail
+        AdminLoggerService $logger
     ): RedirectResponse {
         $user = $request->user();
         if ($user instanceof Usuario) {
@@ -117,9 +113,9 @@ class AuthController extends Controller
         }
 
         Auth::logout();
+        $request->session()->forget('webmail_secret');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        $snappyMail->clearCookies();
 
         return redirect()->route('admin.login');
     }
