@@ -75,6 +75,10 @@ services:
       MAIL_PASSWORD: ${SMTP_PASS}
       MAIL_FROM_ADDRESS: ${SMTP_FROM}
       MAIL_FROM_NAME: "Rede Nerd"
+      IMAP_HOST: ${IMAP_HOST:-${SMTP_HOST}}
+      IMAP_PORT: ${IMAP_PORT:-993}
+      IMAP_ENCRYPTION: ${IMAP_ENCRYPTION:-ssl}
+      IMAP_VALIDATE_CERT: "true"
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
@@ -108,18 +112,6 @@ services:
     networks:
       - nerdcube_net
 
-  # ========================================================
-  # WEBMAIL: SnappyMail (Ponte IMAP/SMTP com a Homehost)
-  # ========================================================
-  snappymail:
-    image: djmaze/snappymail:latest
-    container_name: nerdcube_snappymail
-    restart: unless-stopped
-    volumes:
-      - snappymail_data:/var/lib/snappymail
-    networks:
-      - nerdcube_net
-
 networks:
   nerdcube_net:
     driver: bridge
@@ -130,6 +122,4 @@ volumes:
   caddy_data:
     driver: local
   caddy_config:
-    driver: local
-  snappymail_data:
     driver: local

@@ -16,14 +16,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->trustProxies(at: '*');
 
-        $middleware->encryptCookies(except: [
-            'smtoken',
-            'smsession',
-            'smaccount',
-            'smadditional',
-            'smremember',
-        ]);
-
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

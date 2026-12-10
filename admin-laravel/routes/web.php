@@ -28,13 +28,33 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->middleware('admin.module:dashboard')
             ->name('dashboard');
 
-        Route::get('email', [EmailController::class, 'index'])
+        Route::prefix('email')
+            ->name('email.')
             ->middleware('admin.module:email')
-            ->name('email.index');
-
-        Route::get('email/snappymail_theme.css', [EmailController::class, 'themeCss'])
-            ->middleware('admin.module:email')
-            ->name('email.theme');
+            ->group(function () {
+                Route::get('/', [EmailController::class, 'index'])->name('index');
+                Route::post('/conectar', [EmailController::class, 'connect'])->name('connect');
+                Route::post('/desconectar', [EmailController::class, 'disconnect'])->name('disconnect');
+                Route::get('/mensagens', [EmailController::class, 'messages'])->name('messages');
+                Route::get('/mensagens/{uid}', [EmailController::class, 'show'])
+                    ->whereNumber('uid')
+                    ->name('show');
+                Route::get('/mensagens/{uid}/anexos/{part}', [EmailController::class, 'downloadAttachment'])
+                    ->whereNumber('uid')
+                    ->where('part', '[0-9]+(\.[0-9]+)*')
+                    ->name('attachment');
+                Route::post('/enviar', [EmailController::class, 'send'])->name('send');
+                Route::post('/mensagens/{uid}/flag', [EmailController::class, 'toggleFlag'])
+                    ->whereNumber('uid')
+                    ->name('flag');
+                Route::post('/mensagens/{uid}/mover', [EmailController::class, 'move'])
+                    ->whereNumber('uid')
+                    ->name('move');
+                Route::post('/mensagens/{uid}/excluir', [EmailController::class, 'destroy'])
+                    ->whereNumber('uid')
+                    ->name('destroy');
+                Route::post('/configuracoes', [EmailController::class, 'updateSettings'])->name('settings');
+            });
 
         Route::get('logs', [LogController::class, 'index'])
             ->middleware('admin.module:logs')

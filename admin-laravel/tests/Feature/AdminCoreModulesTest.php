@@ -96,7 +96,7 @@ class AdminCoreModulesTest extends TestCase
             );
     }
 
-    public function test_email_is_accessible_to_all_admin_roles_and_serves_theme_css(): void
+    public function test_email_is_accessible_to_all_admin_roles(): void
     {
         $coord = $this->createAdminUser('CoordMail', 'Coordenador');
         $diretor = $this->createAdminUser('DiretorMail', 'Diretor');
@@ -107,18 +107,24 @@ class AdminCoreModulesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Email/Index')
-                ->where('webmailUrl', '/webmail/')
+                ->where('userEmail', 'coordmail@redenerds.com.br')
+                ->where('connected', false)
+                ->has('settings', fn (Assert $settings) => $settings
+                    ->where('mensagens_por_pagina', 25)
+                    ->where('densidade', 'normal')
+                    ->etc()
+                )
             );
 
         $this->withoutVite()
             ->actingAs($diretor)
             ->get('/admin/email')
             ->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Admin/Email/Index'));
-
-        $cssResp = $this->actingAs($coord)->get('/admin/email/snappymail_theme.css');
-        $cssResp->assertOk();
-        $this->assertStringContainsString('text/css', (string) $cssResp->headers->get('Content-Type'));
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Email/Index')
+                ->where('userEmail', 'diretormail@redenerds.com.br')
+                ->where('connected', false)
+            );
     }
 
     public function test_logs_can_be_filtered_by_modulo_acao_and_busca(): void

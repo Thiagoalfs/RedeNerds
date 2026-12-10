@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Usuario;
 use App\Services\AdminLoggerService;
 use App\Services\DirectAdminService;
-use App\Services\SnappyMailSsoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
@@ -17,8 +17,7 @@ class ContaController extends Controller
     public function updatePassword(
         Request $request,
         DirectAdminService $directAdmin,
-        AdminLoggerService $logger,
-        SnappyMailSsoService $snappyMail
+        AdminLoggerService $logger
     ): RedirectResponse {
         $data = $request->validate([
             'senha_atual' => ['required', 'string'],
@@ -58,9 +57,7 @@ class ContaController extends Controller
 
         $logger->log('editar', 'conta', 'Alterou a própria senha', $user->id, [], $user);
 
-        if (! empty($user->email) && ! $snappyMail->authenticate((string) $user->email, $data['nova_senha'])) {
-            $snappyMail->clearCookies();
-        }
+        $request->session()->put('webmail_secret', Crypt::encryptString($data['nova_senha']));
 
         return back()->with('success', 'Sua senha foi alterada com sucesso!');
     }
