@@ -190,7 +190,7 @@ if (!function_exists('parseMarkdownWiki')) {
         // 3.4 COMANDO IN-GAME / COMMAND (Minecraft Terminal com botão de cópia)
         $markdown = preg_replace_callback('/^&gt; \[!(COMANDO|COMMAND)\]\s*\n((?:&gt; .*\n?)+)/m', function ($matches) {
             $text = preg_replace('/^&gt; ?/m', '', trim($matches[2]));
-            $cmdClean = trim(strip_tags(str_replace('<br />', '', $text)));
+            $cmdClean = trim(html_entity_decode(strip_tags(str_replace('<br />', "\n", $text)), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             return "\n\n" . '<div class="wiki-callout wiki-callout-command">
                 <div class="callout-header">
                     <span><i class="fa-solid fa-terminal me-1"></i> Comando In-game</span>

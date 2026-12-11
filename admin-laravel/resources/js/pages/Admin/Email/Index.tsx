@@ -203,13 +203,21 @@ ${extraStyles ? `<style>${extraStyles}</style>` : ''}
 </html>`;
 }
 
+const STRUCTURAL_HTML_RE =
+    /<\s*(?:div|p|br|table|tbody|tr|td|th|blockquote|ul|ol|li|h[1-6]|section|article|span|a|img|strong|em|b|i|hr)\b/i;
+
 function extractPlainText(msg: MailMessageDetail): string {
     if (msg.text && msg.text.trim()) {
         return msg.text.trim();
     }
     if (msg.html) {
-        const clean = DOMPurify.sanitize(msg.html, { ALLOWED_TAGS: ['br', 'p', 'div', 'li'] });
-        const doc = new DOMParser().parseFromString(clean, 'text/html');
+        const clean = DOMPurify.sanitize(msg.html, {
+            ALLOWED_TAGS: ['br', 'p', 'div', 'li', 'tr', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+        });
+        const withBreaks = clean
+            .replace(/<\s*br\s*\/?>/gi, '\n')
+            .replace(/<\/\s*(?:p|div|li|tr|blockquote|h[1-6])\s*>/gi, '\n');
+        const doc = new DOMParser().parseFromString(withBreaks, 'text/html');
         return (doc.body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
     }
     return '';
@@ -919,6 +927,7 @@ function ConnectedWebmail({
 
     const sanitizedSrcDoc = React.useMemo(() => {
         if (!selectedMessage?.html) return null;
+        if (!STRUCTURAL_HTML_RE.test(selectedMessage.html)) return null;
         return sanitizeEmailHtml(selectedMessage.html, allowExternalImages);
     }, [selectedMessage?.html, allowExternalImages]);
 
@@ -1728,10 +1737,10 @@ function ConnectedWebmail({
                                         srcDoc={sanitizedSrcDoc}
                                         className="h-full w-full flex-1 border-0 bg-[#0f172a]"
                                     />
-                                ) : selectedMessage.text ? (
+                                ) : selectedMessage.text || selectedMessage.html ? (
                                     (() => {
                                         const { main, quoted } = splitPlainTextQuote(
-                                            selectedMessage.text,
+                                            selectedMessage.text || selectedMessage.html || '',
                                         );
                                         return (
                                             <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
