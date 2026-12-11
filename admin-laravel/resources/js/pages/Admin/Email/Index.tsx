@@ -172,10 +172,17 @@ function sanitizeEmailHtml(rawHtml: string, allowExternalImages: boolean): strin
     background: #1e293b;
   }
   blockquote {
-    margin: 12px 0;
-    padding: 4px 12px;
-    border-left: 3px solid #334155;
-    color: #94a3b8;
+    margin: 10px 0;
+    padding: 8px 14px;
+    border-left: 3px solid #3b82f6;
+    background: rgba(30, 41, 59, 0.45);
+    border-radius: 0 6px 6px 0;
+    color: #94a3b8 !important;
+  }
+  [data-quoted="true"] {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #1e293b;
   }
   pre {
     white-space: pre-wrap;
@@ -208,6 +215,31 @@ function extractPlainText(msg: MailMessageDetail): string {
     return '';
 }
 
+function splitPlainTextQuote(rawText: string): { main: string; quoted: string } {
+    const normalized = rawText.replace(/\r\n/g, '\n');
+    const lines = normalized.split('\n');
+
+    const quoteStartIdx = lines.findIndex((line, idx) => {
+        const trimmed = line.trim();
+        if (idx === 0) return false;
+        if (/^Em\s+.+escreveu:\s*$/i.test(trimmed)) return true;
+        if (/^On\s+.+wrote:\s*$/i.test(trimmed)) return true;
+        if (/^-{4,}\s*Mensagem encaminhada\s*-{4,}$/i.test(trimmed)) return true;
+        if (/^-{4,}\s*Original Message\s*-{4,}$/i.test(trimmed)) return true;
+        if (trimmed.startsWith('>') && lines[idx - 1]?.trim() === '') return true;
+        return false;
+    });
+
+    if (quoteStartIdx === -1) {
+        return { main: normalized, quoted: '' };
+    }
+
+    return {
+        main: lines.slice(0, quoteStartIdx).join('\n').trimEnd(),
+        quoted: lines.slice(quoteStartIdx).join('\n').trim(),
+    };
+}
+
 function buildReplyDraft(msg: MailMessageDetail): ComposeDraft {
     const replyTarget =
         msg.reply_to && msg.reply_to.length > 0 ? msg.reply_to[0].email : msg.from?.email ?? '';
@@ -216,10 +248,6 @@ function buildReplyDraft(msg: MailMessageDetail): ComposeDraft {
     const references = [msg.references, msg.message_id].filter(Boolean).join(' ').trim();
 
     const bodyText = extractPlainText(msg);
-    const quoted = bodyText
-        .split('\n')
-        .map((line) => `> ${line}`)
-        .join('\n');
     const headerLine = `Em ${formatMailDateFull(msg.date, msg.date_formatted)}, ${formatMailAddress(msg.from)} escreveu:`;
 
     return {
@@ -228,7 +256,9 @@ function buildReplyDraft(msg: MailMessageDetail): ComposeDraft {
         cc: '',
         cco: '',
         assunto: replySubject,
-        corpo: quoted ? `${headerLine}\n${quoted}` : headerLine,
+        corpo: '',
+        quoted_header: headerLine,
+        quoted_text: bodyText,
         in_reply_to: msg.message_id || undefined,
         references: references || undefined,
     };
@@ -256,7 +286,9 @@ function buildForwardDraft(msg: MailMessageDetail): ComposeDraft {
         cc: '',
         cco: '',
         assunto: fwdSubject,
-        corpo: bodyText ? `${headerBlock}\n\n${bodyText}` : headerBlock,
+        corpo: '',
+        quoted_header: headerBlock,
+        quoted_text: bodyText,
     };
 }
 
@@ -1697,11 +1729,30 @@ function ConnectedWebmail({
                                         className="h-full w-full flex-1 border-0 bg-[#0f172a]"
                                     />
                                 ) : selectedMessage.text ? (
-                                    <div className="flex-1 overflow-y-auto p-5 sm:p-6">
-                                        <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap break-words text-[#e2e8f0]">
-                                            {selectedMessage.text}
-                                        </pre>
-                                    </div>
+                                    (() => {
+                                        const { main, quoted } = splitPlainTextQuote(
+                                            selectedMessage.text,
+                                        );
+                                        return (
+                                            <div className="flex-1 space-y-5 overflow-y-auto p-5 sm:p-6">
+                                                <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap break-words text-[#e2e8f0]">
+                                                    {main}
+                                                </pre>
+                                                {quoted && (
+                                                    <details className="group rounded-[8px] border border-[#1e293b] bg-[#0b1120]/80">
+                                                        <summary className="cursor-pointer select-none px-3.5 py-2 text-xs font-medium text-[#94a3b8] hover:text-[#f8fafc]">
+                                                            Mostrar mensagem anterior
+                                                        </summary>
+                                                        <div className="border-t border-[#1e293b] px-4 py-3">
+                                                            <pre className="border-l-2 border-[#3b82f6] pl-3 font-sans text-xs leading-relaxed whitespace-pre-wrap break-words text-[#94a3b8]">
+                                                                {quoted}
+                                                            </pre>
+                                                        </div>
+                                                    </details>
+                                                )}
+                                            </div>
+                                        );
+                                    })()
                                 ) : (
                                     <div className="flex flex-1 items-center justify-center p-6 text-xs text-[#64748b]">
                                         Esta mensagem não possui conteúdo de texto.

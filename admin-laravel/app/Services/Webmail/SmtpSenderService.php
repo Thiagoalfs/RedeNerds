@@ -19,6 +19,7 @@ class SmtpSenderService
      *     bcc?: array<int, string>,
      *     subject: string,
      *     body: string,
+     *     html?: ?string,
      *     from_name?: ?string,
      *     in_reply_to?: ?string,
      *     references?: ?string,
@@ -98,10 +99,22 @@ class SmtpSenderService
         }
 
         $body = (string) ($payload['body'] ?? '');
-        if ($body !== '' && strip_tags($body) !== $body) {
+        $explicitHtml = isset($payload['html']) ? trim((string) $payload['html']) : '';
+
+        if ($explicitHtml !== '') {
+            $bodyWithCids = $this->embedInlineImages($message, $explicitHtml);
+            $message->html($bodyWithCids);
+            if (trim($body) !== '') {
+                $message->text($body);
+            } else {
+                $plain = preg_replace('/<\s*(br|\/p|\/div|\/li|\/tr|\/blockquote)\b[^>]*>/i', "\n", $explicitHtml) ?? $explicitHtml;
+                $plain = html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                $message->text(trim($plain));
+            }
+        } elseif ($body !== '' && $this->looksLikeHtml($body)) {
             $bodyWithCids = $this->embedInlineImages($message, $body);
             $message->html($bodyWithCids);
-            $plain = preg_replace('/<\s*(br|\/p|\/div|\/li|\/tr)\b[^>]*>/i', "\n", $body) ?? $body;
+            $plain = preg_replace('/<\s*(br|\/p|\/div|\/li|\/tr|\/blockquote)\b[^>]*>/i', "\n", $body) ?? $body;
             $plain = html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $message->text(trim($plain));
         } else {
@@ -232,6 +245,15 @@ class SmtpSenderService
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Detecta apenas tags HTML reais, evitando falso positivo com endereços
+     * no formato "Nome <email@dominio.com>" em respostas texto puro.
+     */
+    protected function looksLikeHtml(string $value): bool
+    {
+        return preg_match('/<\s*\/?\s*(?:div|p|br|table|tbody|tr|td|th|span|strong|em|b|i|u|a|img|blockquote|ul|ol|li|hr|h[1-6]|html|body)\b[^>]*>/i', $value) === 1;
     }
 
     protected function sanitizeSingleLine(string $value): string

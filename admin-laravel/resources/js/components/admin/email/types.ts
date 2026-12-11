@@ -90,6 +90,8 @@ export interface ComposeDraft {
     cco: string;
     assunto: string;
     corpo: string;
+    quoted_header?: string;
+    quoted_text?: string;
     in_reply_to?: string;
     references?: string;
 }

@@ -76,11 +76,15 @@ export function ComposeModal({
     const [assunto, setAssunto] = React.useState('');
     const [corpo, setCorpo] = React.useState('');
     const [includeHtmlSig, setIncludeHtmlSig] = React.useState(false);
+    const [includeQuoted, setIncludeQuoted] = React.useState(true);
+    const [showQuotedPreview, setShowQuotedPreview] = React.useState(false);
     const [attachments, setAttachments] = React.useState<File[]>([]);
     const [sending, setSending] = React.useState(false);
     const [error, setError] = React.useState<string | null>(null);
 
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+    const hasQuoted = Boolean(draft?.quoted_header || draft?.quoted_text);
 
     const hasHtmlSignature =
         settings.assinatura_tipo === 'html' && Boolean(settings.assinatura?.trim());
@@ -112,6 +116,8 @@ export function ComposeModal({
         setIncludeHtmlSig(
             hasHtmlSignature && (!isReplyOrForward || settings.assinatura_em_respostas),
         );
+        setIncludeQuoted(Boolean(draft?.quoted_header || draft?.quoted_text));
+        setShowQuotedPreview(false);
         setAttachments([]);
         setError(null);
     }, [open, draft, settings, hasHtmlSignature]);
@@ -160,11 +166,49 @@ export function ComposeModal({
             formData.append('cc', cc.trim());
             formData.append('cco', cco.trim());
             formData.append('assunto', assunto.trim() || '(Sem assunto)');
-            const finalBody =
-                includeHtmlSig && sanitizedHtmlSignature
-                    ? `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#111827;">${escapeHtml(corpo).replace(/\r?\n/g, '<br />')}</div><br /><div data-signature="true">${sanitizedHtmlSignature}</div>`
-                    : corpo;
-            formData.append('corpo', finalBody);
+
+            const shouldAttachQuoted = includeQuoted && hasQuoted;
+            const quotedHeader = draft?.quoted_header?.trim() ?? '';
+            const quotedText = draft?.quoted_text?.trim() ?? '';
+
+            let plainBody = corpo;
+            if (shouldAttachQuoted) {
+                const quotedLines = quotedText
+                    ? quotedText
+                          .split('\n')
+                          .map((line) => (draft?.mode === 'forward' ? line : `> ${line}`))
+                          .join('\n')
+                    : '';
+                const quotedBlock = [quotedHeader, quotedLines].filter(Boolean).join('\n');
+                plainBody = plainBody.trim()
+                    ? `${plainBody.trimEnd()}\n\n${quotedBlock}`
+                    : quotedBlock;
+            }
+            formData.append('corpo', plainBody);
+
+            if ((includeHtmlSig && sanitizedHtmlSignature) || shouldAttachQuoted) {
+                const parts: string[] = [];
+                parts.push(
+                    `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;">${escapeHtml(corpo).replace(/\r?\n/g, '<br />')}</div>`,
+                );
+                if (includeHtmlSig && sanitizedHtmlSignature) {
+                    parts.push(
+                        `<div data-signature="true" style="margin-top:16px;">${sanitizedHtmlSignature}</div>`,
+                    );
+                }
+                if (shouldAttachQuoted) {
+                    const qHeaderHtml = quotedHeader
+                        ? `<div style="font-size:12px;color:#64748b;margin-bottom:6px;">${escapeHtml(quotedHeader).replace(/\r?\n/g, '<br />')}</div>`
+                        : '';
+                    const qBodyHtml = quotedText
+                        ? `<blockquote style="margin:0;padding:8px 12px;border-left:3px solid #3b82f6;color:#64748b;">${escapeHtml(quotedText).replace(/\r?\n/g, '<br />')}</blockquote>`
+                        : '';
+                    parts.push(
+                        `<div data-quoted="true" style="margin-top:18px;padding-top:12px;border-top:1px solid #334155;">${qHeaderHtml}${qBodyHtml}</div>`,
+                    );
+                }
+                formData.append('corpo_html', parts.join(''));
+            }
             if (draft?.in_reply_to) {
                 formData.append('in_reply_to', draft.in_reply_to);
             }
@@ -364,6 +408,52 @@ export function ComposeModal({
                                 className="min-h-[220px] w-full resize-y rounded-[8px] border border-[#1e293b] bg-[#090d16] px-3 py-2.5 text-sm leading-relaxed text-[#f8fafc] placeholder:text-[#64748b] focus:border-[#3b82f6] focus:outline-none"
                             />
                         </div>
+
+                        {hasQuoted && (
+                            <div className="space-y-2 rounded-[8px] border border-[#1e293b] bg-[#090d16]/70 p-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label
+                                        htmlFor="compose-include-quoted"
+                                        className="flex cursor-pointer items-center gap-2 text-xs text-[#cbd5e1]"
+                                    >
+                                        <Checkbox
+                                            id="compose-include-quoted"
+                                            checked={includeQuoted}
+                                            onCheckedChange={(checked) =>
+                                                setIncludeQuoted(checked === true)
+                                            }
+                                            className="size-4 rounded-[4px] border-[#334155] bg-[#0f172a] data-[state=checked]:border-[#3b82f6] data-[state=checked]:bg-[#3b82f6] data-[state=checked]:text-white"
+                                        />
+                                        <span>
+                                            {draft?.mode === 'forward'
+                                                ? 'Incluir mensagem encaminhada'
+                                                : 'Incluir mensagem anterior citada'}
+                                        </span>
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowQuotedPreview((prev) => !prev)}
+                                        className="cursor-pointer text-[11px] font-medium text-[#60a5fa] hover:underline"
+                                    >
+                                        {showQuotedPreview ? 'Ocultar' : 'Ver original'}
+                                    </button>
+                                </div>
+                                {includeQuoted && showQuotedPreview && (
+                                    <div className="max-h-40 overflow-y-auto rounded-[6px] border-l-2 border-[#3b82f6] bg-[#111827]/80 px-3 py-2 text-xs text-[#94a3b8]">
+                                        {draft?.quoted_header && (
+                                            <p className="mb-1.5 whitespace-pre-wrap text-[11px] font-medium text-[#cbd5e1]">
+                                                {draft.quoted_header}
+                                            </p>
+                                        )}
+                                        {draft?.quoted_text && (
+                                            <pre className="font-sans whitespace-pre-wrap break-words text-xs leading-relaxed text-[#94a3b8]">
+                                                {draft.quoted_text}
+                                            </pre>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                         {hasHtmlSignature && (
                             <div className="space-y-2 rounded-[8px] border border-[#1e293b] bg-[#090d16]/70 p-2.5">
