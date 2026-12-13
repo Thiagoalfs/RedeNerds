@@ -51,7 +51,7 @@ class VipController extends Controller
 
         $vips = $query->get()->map(function (Vip $v) use ($servidoresMap): array {
             $srv = $v->servidor_id ? $servidoresMap->get($v->servidor_id) : null;
-            $srvNome = $srv ? $srv->servername : ($v->servidor ?: 'Global');
+            $srvNome = $srv ? $srv->servername : 'Global';
 
             return [
                 'id' => $v->id,
@@ -115,7 +115,6 @@ class VipController extends Controller
 
         $vip = Vip::query()->create([
             'servidor_id' => $data['servidor_id'],
-            'servidor' => $data['servidor_nome'],
             'nome' => $data['nome'],
             'packageId' => $packageId,
             'preco' => $data['preco'],
@@ -164,7 +163,6 @@ class VipController extends Controller
 
         $vip->forceFill([
             'servidor_id' => $data['servidor_id'],
-            'servidor' => $data['servidor_nome'],
             'nome' => $data['nome'],
             'packageId' => $packageId,
             'preco' => $data['preco'],
@@ -248,12 +246,10 @@ class VipController extends Controller
             'preco.gt' => 'O preço deve ser maior que zero.',
         ]);
 
-        $srv = $servidorId ? Servidor::query()->find($servidorId) : null;
         $vantagens = $this->filterFixedVipBenefits($this->parseStringList($request->input('vantagens', [])));
 
         return [
             'servidor_id' => $servidorId,
-            'servidor_nome' => $srv?->servername,
             'nome' => trim($validated['nome']),
             'packageId' => trim((string) ($validated['packageId'] ?? '')),
             'preco' => round((float) $validated['preco'], 2),

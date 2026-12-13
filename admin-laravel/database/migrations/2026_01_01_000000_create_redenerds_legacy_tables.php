@@ -64,7 +64,6 @@ return new class extends Migration
             Schema::create('vips', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('servidor_id')->nullable();
-                $table->string('servidor', 100)->nullable();
                 $table->string('nome', 100);
                 $table->string('packageId', 100)->nullable();
                 $table->decimal('preco', 10, 2)->default(0);

@@ -4,6 +4,7 @@ GEMINI.md
 .env
 .env.local
 .env.*.local
+.env.save
 docker-init/*.sql
 
 # Laravel Admin (buildado via Dockerfile multi-stage)
