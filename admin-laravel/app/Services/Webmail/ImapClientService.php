@@ -34,43 +34,72 @@ class ImapClientService
         $socket = $this->connectAndLogin($email, $password);
 
         try {
-            $folders = $this->fetchFoldersInternal($socket);
-
-            foreach ($folders as &$folder) {
-                $status = $this->fetchFolderStatus($socket, $folder['name']);
-                $folder['total'] = $status['total'];
-                $folder['unread'] = $status['unread'];
-            }
-            unset($folder);
-
-            // Evita duplicatas de pastas padrão (ex.: INBOX.spam e INBOX.Junk ambos como "Spam")
-            $standardRoles = ['inbox', 'sent', 'drafts', 'trash', 'spam'];
-            $deduped = [];
-            $roleIndex = [];
-
-            foreach ($folders as $folder) {
-                $role = $folder['role'];
-                if (in_array($role, $standardRoles, true)) {
-                    if (! isset($roleIndex[$role])) {
-                        $roleIndex[$role] = count($deduped);
-                        $deduped[] = $folder;
-                    } else {
-                        $existingIdx = $roleIndex[$role];
-                        $existing = $deduped[$existingIdx];
-                        if ($folder['total'] > $existing['total']
-                            || ($folder['total'] === $existing['total'] && $folder['unread'] > $existing['unread'])) {
-                            $deduped[$existingIdx] = $folder;
-                        }
-                    }
-                } else {
-                    $deduped[] = $folder;
-                }
-            }
-
-            return $deduped;
+            return $this->fetchFoldersWithStatus($socket);
         } finally {
             $this->disconnect($socket);
         }
+    }
+
+    /**
+     * @return array{
+     *     folders: array<int, array{name: string, label: string, role: string, unread: int, total: int}>,
+     *     quota: array{used_kb: int, limit_kb: int, percent: float}|null
+     * }
+     */
+    public function listFoldersAndQuota(string $email, string $password): array
+    {
+        $socket = $this->connectAndLogin($email, $password);
+
+        try {
+            return [
+                'folders' => $this->fetchFoldersWithStatus($socket),
+                'quota' => $this->fetchQuotaInternal($socket),
+            ];
+        } finally {
+            $this->disconnect($socket);
+        }
+    }
+
+    /**
+     * @param  resource  $socket
+     * @return array<int, array{name: string, label: string, role: string, unread: int, total: int}>
+     */
+    protected function fetchFoldersWithStatus($socket): array
+    {
+        $folders = $this->fetchFoldersInternal($socket);
+
+        foreach ($folders as &$folder) {
+            $status = $this->fetchFolderStatus($socket, $folder['name']);
+            $folder['total'] = $status['total'];
+            $folder['unread'] = $status['unread'];
+        }
+        unset($folder);
+
+        // Evita duplicatas de pastas padrão (ex.: INBOX.spam e INBOX.Junk ambos como "Spam")
+        $standardRoles = ['inbox', 'sent', 'drafts', 'trash', 'spam'];
+        $deduped = [];
+        $roleIndex = [];
+
+        foreach ($folders as $folder) {
+            $role = $folder['role'];
+            if (in_array($role, $standardRoles, true)) {
+                if (! isset($roleIndex[$role])) {
+                    $roleIndex[$role] = count($deduped);
+                    $deduped[] = $folder;
+                } else {
+                    $existingIdx = $roleIndex[$role];
+                    $existing = $deduped[$existingIdx];
+                    if ($folder['total'] > $existing['total']
+                        || ($folder['total'] === $existing['total'] && $folder['unread'] > $existing['unread'])) {
+                        $deduped[$existingIdx] = $folder;
+                    }
+                }
+            } else {
+                $deduped[] = $folder;
+            }
+        }
+
+        return $deduped;
     }
 
     /**
@@ -429,7 +458,7 @@ class ImapClientService
                     $this->selectFolder($socket, $sentFolder, true);
                     $search = $this->sendCommand($socket, 'UID SEARCH ALL');
                     if ($search['status'] === 'OK') {
-                        $uids = $this->parseSearchUids($search['untagged']);
+                        $uids = $this->extractSearchUids($search['untagged']);
                         if (! empty($uids)) {
                             $uid = max($uids);
                         }
@@ -457,6 +486,22 @@ class ImapClientService
         $socket = null;
         try {
             $socket = $this->connectAndLogin($email, $password);
+
+            return $this->fetchQuotaInternal($socket);
+        } catch (\Throwable) {
+            return null;
+        } finally {
+            $this->disconnect($socket);
+        }
+    }
+
+    /**
+     * @param  resource  $socket
+     * @return array{used_kb: int, limit_kb: int, percent: float}|null
+     */
+    protected function fetchQuotaInternal($socket): ?array
+    {
+        try {
             $resp = $this->sendCommand($socket, 'GETQUOTAROOT "INBOX"');
             if ($resp['status'] !== 'OK') {
                 return null;
@@ -482,8 +527,6 @@ class ImapClientService
             return null;
         } catch (\Throwable) {
             return null;
-        } finally {
-            $this->disconnect($socket);
         }
     }
 

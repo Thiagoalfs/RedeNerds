@@ -6,6 +6,11 @@
 
 declare(strict_types=1);
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('CLI only.');
+}
+
 echo "======================================================================\n";
 echo "       INICIANDO SUITE DE TESTES: SEGURANÇA E PAGAMENTOS LOJA         \n";
 echo "======================================================================\n\n";

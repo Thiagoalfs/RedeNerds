@@ -72,4 +72,33 @@ assert(count(TestSpy::$entregasVip) === 1, "Falha: Worker 2 não pode disparar e
 assert(count(TestSpy::$discordNotificacoes) === 1, "Falha: Worker 2 não pode disparar notificação duplicada");
 echo "  [PASS] Worker 2 ignorou a transição duplicada sem gerar efeitos colaterais.\n";
 
+// Simula corrida no checkout de cartão quando o webhook já marcou o pedido como 'pago'
+$upCartao = $pdo->prepare("
+    UPDATE pedidos
+    SET mp_payment_id = :mp_id,
+        valor_total = :valor_total,
+        status = 'pago',
+        status_detail = :status_detail,
+        card_first_six_digits = :card_six,
+        card_last_four_digits = :card_four,
+        pago_em = :pago_em
+    WHERE txid = :txid AND status <> 'pago'
+    LIMIT 1
+");
+$upCartao->execute([
+    ':mp_id' => 'MP-99887766',
+    ':valor_total' => 45.00,
+    ':status_detail' => 'accredited',
+    ':card_six' => '123456',
+    ':card_four' => '7890',
+    ':pago_em' => date('Y-m-d H:i:s'),
+    ':txid' => $txid,
+]);
+assert($upCartao->rowCount() === 0, "Falha: UPDATE atômico do cartão deve retornar rowCount() === 0 quando webhook já aprovou");
+if ($upCartao->rowCount() === 1) {
+    finalizarPedidoAprovado($pdo, $pdo->pedidos[$txid]);
+}
+assert(count(TestSpy::$entregasVip) === 1, "Falha: checkout de cartão não pode disparar segunda entrega após webhook");
+echo "  [PASS] Checkout de cartão com pedido já pago retorna rowCount === 0 e não reentrega.\n";
+
 echo "✔ Todos os testes de transição atômica passaram com sucesso!\n\n";

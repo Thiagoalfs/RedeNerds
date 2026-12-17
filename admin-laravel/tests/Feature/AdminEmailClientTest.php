@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class AdminEmailClientTest extends TestCase
@@ -294,5 +295,56 @@ HTML;
         $this->assertStringContainsString('multipart/related', $mime);
         $this->assertStringContainsString('Content-Disposition: inline', $mime);
         $this->assertCount(1, $email->getAttachments());
+    }
+
+    public function test_index_loads_folders_and_quota_via_single_imap_call(): void
+    {
+        $user = $this->createAdminUser('InboxAdmin', 'Coordenador');
+        $session = ['webmail_secret' => Crypt::encryptString('Segredo@123')];
+
+        $this->mock(ImapClientService::class, function ($mock) {
+            $mock->shouldReceive('listFoldersAndQuota')
+                ->once()
+                ->with('inboxadmin@redenerds.com.br', 'Segredo@123')
+                ->andReturn([
+                    'folders' => [
+                        ['name' => 'INBOX', 'label' => 'Caixa de entrada', 'role' => 'inbox', 'unread' => 2, 'total' => 10],
+                    ],
+                    'quota' => ['used_kb' => 512, 'limit_kb' => 1024, 'percent' => 50.0],
+                ]);
+        });
+
+        $this->actingAs($user)
+            ->withSession($session)
+            ->get('/admin/email')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Email/Index')
+                ->where('connected', true)
+                ->where('folders.0.name', 'INBOX')
+                ->where('quota.percent', 50)
+            );
+    }
+
+    public function test_imap_list_folders_and_quota_reuses_one_connection_and_ignores_quota_errors(): void
+    {
+        $service = \Mockery::mock(ImapClientService::class, [new MimeMessageParser()])
+            ->makePartial()
+            ->shouldAllowMockingProtectedMethods();
+
+        $fakeSocket = fopen('php://memory', 'r+');
+        $service->shouldReceive('connectAndLogin')->once()->andReturn($fakeSocket);
+        $service->shouldReceive('disconnect')->once()->with($fakeSocket);
+        $service->shouldReceive('fetchFoldersWithStatus')->once()->with($fakeSocket)->andReturn([
+            ['name' => 'INBOX', 'label' => 'Caixa de entrada', 'role' => 'inbox', 'unread' => 0, 'total' => 1],
+        ]);
+        $service->shouldReceive('sendCommand')->once()->with($fakeSocket, 'GETQUOTAROOT "INBOX"')
+            ->andThrow(new \RuntimeException('QUOTA unsupported'));
+
+        $result = $service->listFoldersAndQuota('user@redenerds.com.br', 'secret');
+        fclose($fakeSocket);
+
+        $this->assertCount(1, $result['folders']);
+        $this->assertNull($result['quota']);
     }
 }

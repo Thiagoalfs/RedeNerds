@@ -36,6 +36,7 @@ $nick = $checkout['nick'];
 $destinatario = $checkout['destinatario'];
 $tipoConta = $checkout['tipo_conta'];
 $servidor = $checkout['servidor'];
+$servidorId = $checkout['servidor_id'] ?: null;
 $tipoProduto = $checkout['tipo_produto'];
 $itemId = $checkout['item_id'];
 $itemNome = $checkout['item_nome'];
@@ -62,12 +63,12 @@ $dbChaveId = ($tipoProduto === 'chave') ? $itemId : null;
 try {
     $stmt = $pdo->prepare("
         INSERT INTO pedidos (
-            txid, mp_payment_id, nick, destinatario, pais_ip, tipo_conta, servidor, 
+            txid, mp_payment_id, nick, destinatario, pais_ip, tipo_conta, servidor, servidor_id,
             tipo_produto, quantidade, chave_id, vip_id, vip_nome, cupom_codigo, 
             valor, valor_original, desconto_aplicado, status, metodo_pagamento, 
             pix_copia_cola, pix_qr_base64, cupom_computado, criado_em
         ) VALUES (
-            :txid, NULL, :nick, :destinatario, :pais_ip, :tipo_conta, :servidor, 
+            :txid, NULL, :nick, :destinatario, :pais_ip, :tipo_conta, :servidor, :servidor_id,
             :tipo_produto, :quantidade, :chave_id, :vip_id, :vip_nome, :cupom_codigo, 
             :valor, :valor_original, :desconto_aplicado, 'pendente', 'pix', 
             NULL, NULL, 0, NOW()
@@ -80,6 +81,7 @@ try {
         ':pais_ip' => $paisIp,
         ':tipo_conta' => $tipoConta,
         ':servidor' => $servidor,
+        ':servidor_id' => $servidorId,
         ':tipo_produto' => $tipoProduto,
         ':quantidade' => $quantidade,
         ':chave_id' => $dbChaveId,

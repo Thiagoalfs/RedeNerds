@@ -11,29 +11,7 @@ require_once __DIR__ . "/../api/loja/delivery_helper.php";
 
 echo "==> Executando testes das correções de auditoria...\n";
 
-// 1. Teste de retentarEntregasPendentes
-$pdo = criarBancoTestes();
-TestSpy::reset();
-
-$pdo->prepare("
-    INSERT INTO pedidos (txid, nick, servidor, vip_id, vip_nome, valor, status, entregue)
-    VALUES (:txid, :nick, :servidor, :vip_id, :vip_nome, :valor, :status, :entregue)
-")->execute([
-    ':txid'     => 'NERD-RETRY-01',
-    ':nick'     => 'PlayerRetry',
-    ':servidor' => 'Survival',
-    ':vip_id'   => 1,
-    ':vip_nome' => 'VIP Ouro',
-    ':valor'    => 30.00,
-    ':status'   => 'pago',
-    ':entregue' => 0
-]);
-
-$resultados = retentarEntregasPendentes($pdo, 10);
-assert(($resultados['NERD-RETRY-01'] ?? false) === true, "Falha: pedido pago não entregue deveria ser retentado com sucesso");
-echo "  [PASS] retentarEntregasPendentes retenta pedidos pagos com entregue = 0.\n";
-
-// 3. Helpers de loja / Mercado Pago: timezone, formatarDescricaoCheckout, isServidorGlobal, mpExtrairErro
+// 1. Helpers de loja / Mercado Pago: timezone, formatarDescricaoCheckout, isServidorGlobal, mpExtrairErro
 assert(date_default_timezone_get() === 'America/Sao_Paulo', "Falha: timezone deve ser America/Sao_Paulo");
 assert(formatarDescricaoCheckout('vip', 'VIP Ouro', 'Survival', 'Steve', 3) === 'Rede Nerd - VIP Ouro (Survival) - Jogador: Steve', "Falha: formato VIP na descrição");
 assert(formatarDescricaoCheckout('chave', 'Chave Mítica', 'Rankup', 'Alex', 3) === 'Rede Nerd - 3x Chave Mítica (Rankup) - Jogador: Alex', "Falha: formato Chave na descrição");

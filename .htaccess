@@ -41,7 +41,7 @@ ErrorDocument 429 /errors/429/index.html
 
 # Bloqueia acesso web às pastas .git e docker-init
 <IfModule mod_rewrite.c>
-    RewriteRule ^(\.git|docker-init)(/|$) - [F,L]
+    RewriteRule ^(\.git|\.agents|docker-init|tests|migrations|sql|storage)(/|$) - [F,L]
 </IfModule>
 
 # Bloqueia arquivos sensíveis, dumps SQL e arquivos de infraestrutura

@@ -20,51 +20,6 @@ if (!function_exists('isWikiHabilitada')) {
     }
 }
 
-if (!function_exists('setWikiHabilitada')) {
-    function setWikiHabilitada(PDO $pdo, bool $habilitada): bool {
-        try {
-            $valStr = $habilitada ? '1' : '0';
-            $stmt = $pdo->prepare("
-                INSERT INTO site_config (chave, valor) 
-                VALUES ('wiki_habilitada', :val) 
-                ON DUPLICATE KEY UPDATE valor = :val
-            ");
-            return $stmt->execute([':val' => $valStr]);
-        } catch (Exception $e) {
-            return false;
-        }
-    }
-}
-
-if (!function_exists('garantirCategoriasPadraoWiki')) {
-    function garantirCategoriasPadraoWiki(PDO $pdo, int $servidorId): void {
-        if ($servidorId <= 0) return;
-
-        $categoriasPadrao = [
-            ['nome' => 'Primeiros Passos',    'slug' => 'primeiros-passos',    'icone' => 'fa-solid fa-compass',             'ordem' => 1],
-            ['nome' => 'Máquinas & Energia',  'slug' => 'maquinas-energia',  'icone' => 'fa-solid fa-gears',               'ordem' => 2],
-            ['nome' => 'Magia & Alquimia',    'slug' => 'magia-alquimia',    'icone' => 'fa-solid fa-wand-magic-sparkles', 'ordem' => 3],
-            ['nome' => 'Terrenos & Comandos', 'slug' => 'terrenos-comandos', 'icone' => 'fa-solid fa-shield-halved',       'ordem' => 4],
-        ];
-
-        $stmtCheck = $pdo->prepare("SELECT id FROM wiki_categorias WHERE servidor_id = :servidor_id AND slug = :slug LIMIT 1");
-        $stmtInsert = $pdo->prepare("INSERT INTO wiki_categorias (servidor_id, nome, slug, icone, ordem) VALUES (:servidor_id, :nome, :slug, :icone, :ordem)");
-
-        foreach ($categoriasPadrao as $cat) {
-            $stmtCheck->execute([':servidor_id' => $servidorId, ':slug' => $cat['slug']]);
-            if (!$stmtCheck->fetch()) {
-                $stmtInsert->execute([
-                    ':servidor_id' => $servidorId,
-                    ':nome'        => $cat['nome'],
-                    ':slug'        => $cat['slug'],
-                    ':icone'       => $cat['icone'],
-                    ':ordem'       => $cat['ordem']
-                ]);
-            }
-        }
-    }
-}
-
 if (!function_exists('getServidoresWikiAtivos')) {
     function getServidoresWikiAtivos(PDO $pdo): array {
         try {
@@ -234,11 +189,13 @@ if (!function_exists('parseMarkdownWiki')) {
         // 5. Imagens com suporte a Zoom / Lightbox
         // Valida esquema http(s) ou caminho local (/), escapa src e alt contra XSS.
         $markdown = preg_replace_callback('/!\[(.*?)\]\((https?:\/\/[^\s\)]+|\/[^\s\)]+)\)/', function($matches) {
-            $alt = htmlspecialchars($matches[1], ENT_QUOTES, 'UTF-8');
-            $src = htmlspecialchars($matches[2], ENT_QUOTES, 'UTF-8');
+            $alt = $matches[1];
+            $src = $matches[2];
+            $jsSrc = htmlspecialchars(addslashes(html_entity_decode($src, ENT_QUOTES, 'UTF-8')), ENT_QUOTES, 'UTF-8');
+            $jsAlt = htmlspecialchars(addslashes(html_entity_decode($alt, ENT_QUOTES, 'UTF-8')), ENT_QUOTES, 'UTF-8');
             $caption = !empty($alt) ? '<figcaption class="wiki-figcaption">' . $alt . '</figcaption>' : '';
             return "\n\n" . '<figure class="wiki-figure">
-                <img src="' . $src . '" alt="' . $alt . '" class="wiki-zoomable-img" loading="lazy" onclick="abrirLightboxWiki(\'' . addslashes($src) . '\', \'' . addslashes($alt) . '\')" title="Clique para ampliar">
+                <img src="' . $src . '" alt="' . $alt . '" class="wiki-zoomable-img" loading="lazy" onclick="abrirLightboxWiki(\'' . $jsSrc . '\', \'' . $jsAlt . '\')" title="Clique para ampliar">
                 ' . $caption . '
             </figure>' . "\n\n";
         }, $markdown);
@@ -250,13 +207,13 @@ if (!function_exists('parseMarkdownWiki')) {
         // 7. Links externos e internos
         // Valida esquema http(s) e escapa texto e href contra XSS.
         $markdown = preg_replace_callback('/\[(.+?)\]\((https?:\/\/[^\s\)]+)\)/', function($matches) {
-            $text = htmlspecialchars($matches[1], ENT_QUOTES, 'UTF-8');
-            $href = htmlspecialchars($matches[2], ENT_QUOTES, 'UTF-8');
+            $text = $matches[1];
+            $href = $matches[2];
             return '<a href="' . $href . '" target="_blank" rel="noopener noreferrer" class="wiki-link">' . $text . ' <i class="fa-solid fa-arrow-up-right-from-square text-xs" style="font-size: 0.75rem;"></i></a>';
         }, $markdown);
         $markdown = preg_replace_callback('/\[(.+?)\]\((\/[^\s\)]+)\)/', function($matches) {
-            $text = htmlspecialchars($matches[1], ENT_QUOTES, 'UTF-8');
-            $href = htmlspecialchars($matches[2], ENT_QUOTES, 'UTF-8');
+            $text = $matches[1];
+            $href = $matches[2];
             return '<a href="' . $href . '" class="wiki-link">' . $text . '</a>';
         }, $markdown);
 
@@ -285,13 +242,13 @@ if (!function_exists('parseMarkdownWiki')) {
                 if ($isHeader && $i === 0) {
                     $htmlTable .= '<thead><tr>';
                     foreach ($cells as $cell) {
-                        $htmlTable .= '<th>' . htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') . '</th>';
+                        $htmlTable .= '<th>' . $cell . '</th>';
                     }
                     $htmlTable .= '</tr></thead><tbody>';
                 } else {
                     $htmlTable .= '<tr>';
                     foreach ($cells as $cell) {
-                        $htmlTable .= '<td>' . htmlspecialchars($cell, ENT_QUOTES, 'UTF-8') . '</td>';
+                        $htmlTable .= '<td>' . $cell . '</td>';
                     }
                     $htmlTable .= '</tr>';
                 }

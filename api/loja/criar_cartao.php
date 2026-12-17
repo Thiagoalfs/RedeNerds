@@ -65,6 +65,7 @@ $nick = $checkout['nick'];
 $destinatario = $checkout['destinatario'];
 $tipoConta = $checkout['tipo_conta'];
 $servidor = $checkout['servidor'];
+$servidorId = $checkout['servidor_id'] ?: null;
 $tipoProduto = $checkout['tipo_produto'];
 $itemId = $checkout['item_id'];
 $itemNome = $checkout['item_nome'];
@@ -116,12 +117,12 @@ $novoPedidoId = 0;
 try {
     $stmtPre = $pdo->prepare("
         INSERT INTO pedidos (
-            txid, mp_payment_id, nick, destinatario, payer_email, payer_cpf, pais_ip, tipo_conta, servidor, 
+            txid, mp_payment_id, nick, destinatario, payer_email, payer_cpf, pais_ip, tipo_conta, servidor, servidor_id,
             tipo_produto, quantidade, chave_id, vip_id, vip_nome, cupom_codigo, valor, valor_original, desconto_aplicado, 
             valor_total, status, status_detail, metodo_pagamento, 
             parcelas, card_first_six_digits, card_last_four_digits, card_payment_method_id, cupom_computado, criado_em, pago_em
         ) VALUES (
-            :txid, NULL, :nick, :destinatario, :email, :cpf, :pais_ip, :tipo_conta, :servidor,
+            :txid, NULL, :nick, :destinatario, :email, :cpf, :pais_ip, :tipo_conta, :servidor, :servidor_id,
             :tipo_produto, :quantidade, :chave_id, :vip_id, :vip_nome, :cupom_codigo, :valor, :valor_original, :desconto_aplicado, 
             :valor_total, 'pendente', 'pending_gateway', 'cartao',
             :parcelas, NULL, NULL, :method_id, 0, NOW(), NULL
@@ -136,6 +137,7 @@ try {
         ':pais_ip' => $paisIp,
         ':tipo_conta' => $tipoConta,
         ':servidor' => $servidor,
+        ':servidor_id' => $servidorId,
         ':tipo_produto' => $tipoProduto,
         ':quantidade' => $quantidade,
         ':chave_id' => $dbChaveId,
@@ -225,30 +227,78 @@ if (isset($mpData['card']) && is_array($mpData['card'])) {
 // 3. ATUALIZAÇÃO DO PEDIDO NO BANCO DE DADOS
 $statusBd = ($mpStatus === 'approved') ? 'pago' : (($mpStatus === 'in_process') ? 'pendente' : 'recusado');
 $pagoEm = ($statusBd === 'pago') ? date('Y-m-d H:i:s') : null;
+$transicaoOcorreu = false;
 
 try {
-    $stmt = $pdo->prepare("
-        UPDATE pedidos
-        SET mp_payment_id = :mp_id,
-            valor_total = :valor_total,
-            status = :status,
-            status_detail = :status_detail,
-            card_first_six_digits = :card_six,
-            card_last_four_digits = :card_four,
-            pago_em = :pago_em
-        WHERE txid = :txid
-        LIMIT 1
-    ");
-    $stmt->execute([
-        ':mp_id' => $mpId,
-        ':valor_total' => $totalPagoComJuros,
-        ':status' => $statusBd,
-        ':status_detail' => $mpStatusDetail,
-        ':card_six' => $cardFirstSix,
-        ':card_four' => $cardLastFour,
-        ':pago_em' => $pagoEm,
-        ':txid' => $txid
-    ]);
+    if ($statusBd === 'pago') {
+        $stmt = $pdo->prepare("
+            UPDATE pedidos
+            SET mp_payment_id = :mp_id,
+                valor_total = :valor_total,
+                status = 'pago',
+                status_detail = :status_detail,
+                card_first_six_digits = :card_six,
+                card_last_four_digits = :card_four,
+                pago_em = :pago_em
+            WHERE txid = :txid AND status <> 'pago'
+            LIMIT 1
+        ");
+        $stmt->execute([
+            ':mp_id' => $mpId,
+            ':valor_total' => $totalPagoComJuros,
+            ':status_detail' => $mpStatusDetail,
+            ':card_six' => $cardFirstSix,
+            ':card_four' => $cardLastFour,
+            ':pago_em' => $pagoEm,
+            ':txid' => $txid
+        ]);
+        $transicaoOcorreu = ($stmt->rowCount() === 1);
+
+        if (!$transicaoOcorreu) {
+            // Webhook já venceu a corrida: persiste apenas metadados do cartão sem reentregar
+            $stmtMeta = $pdo->prepare("
+                UPDATE pedidos
+                SET mp_payment_id = COALESCE(mp_payment_id, :mp_id),
+                    valor_total = :valor_total,
+                    status_detail = :status_detail,
+                    card_first_six_digits = :card_six,
+                    card_last_four_digits = :card_four
+                WHERE txid = :txid
+                LIMIT 1
+            ");
+            $stmtMeta->execute([
+                ':mp_id' => $mpId,
+                ':valor_total' => $totalPagoComJuros,
+                ':status_detail' => $mpStatusDetail,
+                ':card_six' => $cardFirstSix,
+                ':card_four' => $cardLastFour,
+                ':txid' => $txid
+            ]);
+        }
+    } else {
+        $stmt = $pdo->prepare("
+            UPDATE pedidos
+            SET mp_payment_id = :mp_id,
+                valor_total = :valor_total,
+                status = :status,
+                status_detail = :status_detail,
+                card_first_six_digits = :card_six,
+                card_last_four_digits = :card_four,
+                pago_em = :pago_em
+            WHERE txid = :txid AND status <> 'pago'
+            LIMIT 1
+        ");
+        $stmt->execute([
+            ':mp_id' => $mpId,
+            ':valor_total' => $totalPagoComJuros,
+            ':status' => $statusBd,
+            ':status_detail' => $mpStatusDetail,
+            ':card_six' => $cardFirstSix,
+            ':card_last_four' => $cardLastFour,
+            ':pago_em' => $pagoEm,
+            ':txid' => $txid
+        ]);
+    }
 } catch (Exception $e) {
     error_log("Erro crítico ao atualizar pedido de cartão no BD: " . $e->getMessage());
     if ($statusBd === 'pago' && is_array($mpData)) {
@@ -257,13 +307,14 @@ try {
 }
 
 // 4. SE APROVADO IMEDIATAMENTE: EXECUTA PIPELINE ÚNICO PÓS-PAGAMENTO
-if ($statusBd === 'pago') {
+if ($statusBd === 'pago' && $transicaoOcorreu) {
     finalizarPedidoAprovado($pdo, [
         'id'                => $novoPedidoId ?: $txid,
         'txid'              => $txid,
         'nick'              => $nick,
         'destinatario'      => $destinatario,
         'servidor'          => $servidor,
+        'servidor_id'       => $servidorId,
         'tipo_produto'      => $tipoProduto,
         'quantidade'        => $quantidade,
         'chave_id'          => $dbChaveId,

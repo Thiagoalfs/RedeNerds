@@ -44,8 +44,9 @@ class EmailController extends Controller
 
         if ($creds !== null) {
             try {
-                $folders = $this->imap->listFolders($creds['email'], $creds['password']);
-                $quota = $this->imap->getQuota($creds['email'], $creds['password']);
+                $data = $this->imap->listFoldersAndQuota($creds['email'], $creds['password']);
+                $folders = $data['folders'];
+                $quota = $data['quota'];
                 $connected = true;
             } catch (\Throwable $e) {
                 $connectionError = $e->getMessage();

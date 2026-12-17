@@ -109,7 +109,7 @@ try {
     // 3. Consulta de Novidades Mais Recentes (Top N)
     if (isset($_GET["limit"])) {
         $limit = intval($_GET["limit"]);
-        if ($limit <= 0) $limit = 3;
+        $limit = $limit <= 0 ? 3 : min(50, $limit);
 
         $sql = "SELECT id, titulo, autor, capa, category, conteudo, criado_em 
                 FROM novidades 
@@ -126,7 +126,7 @@ try {
 
     // 4. Paginação Geral
     $page = isset($_GET["page"]) ? max(1, intval($_GET["page"])) : 1;
-    $perPage = isset($_GET["per_page"]) ? max(1, intval($_GET["per_page"])) : 5;
+    $perPage = isset($_GET["per_page"]) ? min(50, max(1, intval($_GET["per_page"]))) : 5;
     $offset = ($page - 1) * $perPage;
 
     $countSql = "SELECT COUNT(*) FROM novidades $whereSQL";

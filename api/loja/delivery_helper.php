@@ -189,12 +189,12 @@ function enviarEntregaVip($pedido, $pdo = null) {
     $isMultiservidor = false;
     if ($pdo instanceof PDO && !empty($vipId)) {
         try {
-            $stmtVipCheck = $pdo->prepare("SELECT servidor_id, servidor FROM vips WHERE id = :id LIMIT 1");
+            $stmtVipCheck = $pdo->prepare("SELECT servidor_id FROM vips WHERE id = :id LIMIT 1");
             $stmtVipCheck->execute([':id' => (int)$vipId]);
             $vipRowCheck = $stmtVipCheck->fetch(PDO::FETCH_ASSOC);
             if ($vipRowCheck) {
                 $vSrvId = !empty($vipRowCheck['servidor_id']) ? (int)$vipRowCheck['servidor_id'] : 0;
-                if ($vSrvId === 0 || isServidorGlobal($vipRowCheck['servidor'] ?? '')) {
+                if ($vSrvId === 0) {
                     $isMultiservidor = true;
                 }
             }
@@ -202,7 +202,7 @@ function enviarEntregaVip($pedido, $pdo = null) {
             error_log("AVISO DELIVERY: Erro ao checar VIP multiservidor: " . $e->getMessage());
         }
     }
-    if (!$isMultiservidor && $tipoProduto === 'vip' && ($servidorId === 0 || isServidorGlobal($rawServidor))) {
+    if (!$isMultiservidor && empty($vipId) && $tipoProduto === 'vip' && $servidorId === 0 && isServidorGlobal($rawServidor)) {
         $isMultiservidor = true;
     }
 
@@ -217,13 +217,15 @@ function enviarEntregaVip($pedido, $pdo = null) {
     if ($isMultiservidor && defined('DELIVERY_SERVERS') && is_array(DELIVERY_SERVERS) && count(DELIVERY_SERVERS) > 0) {
         $respostasMulti = [];
         $errosMulti = [];
-        $algumSucesso = false;
+        $enviados = 0;
+        $todosSucesso = true;
 
         foreach (DELIVERY_SERVERS as $srvKey => $srvConfig) {
             $targetUrl = is_array($srvConfig) ? trim((string)($srvConfig['url'] ?? '')) : '';
             $targetToken = is_array($srvConfig) ? trim((string)($srvConfig['token'] ?? '')) : '';
             if ($targetUrl === '') continue;
 
+            $enviados++;
             $srvPayload = $payload;
             $srvPayload['server'] = (string)$srvKey;
             $res = executarPostEntrega($targetUrl, $targetToken, $srvPayload);
@@ -234,20 +236,21 @@ function enviarEntregaVip($pedido, $pdo = null) {
             }
 
             if ($res['success']) {
-                $algumSucesso = true;
                 error_log("DELIVERY MULTISERVIDOR SUCESSO: Pedido #{$orderId} ativado em '{$srvKey}' para '{$player}' ({$packageId}) - HTTP {$res['http_code']}");
             } else {
+                $todosSucesso = false;
                 error_log("DELIVERY MULTISERVIDOR ERRO: Falha ao ativar em '{$srvKey}' para '{$player}' ({$packageId}): HTTP {$res['http_code']} - {$res['error']} - {$res['response']}");
             }
         }
 
-        if ($algumSucesso && $pdo instanceof PDO) {
+        $sucessoTotal = ($enviados > 0 && $todosSucesso);
+        if ($sucessoTotal && $pdo instanceof PDO) {
             marcarPedidoEntregue($pdo, $orderId);
         }
 
         return [
-            'success'   => $algumSucesso,
-            'http_code' => $algumSucesso ? 200 : 502,
+            'success'   => $sucessoTotal,
+            'http_code' => $sucessoTotal ? 200 : 502,
             'response'  => $respostasMulti,
             'error'     => !empty($errosMulti) ? json_encode($errosMulti) : null,
         ];
@@ -321,29 +324,5 @@ function finalizarPedidoAprovado(PDO $pdo, array $pedido): void {
     } catch (Throwable $e) {
         error_log("Erro ao disparar entrega VIP ({$txid}): " . $e->getMessage());
     }
-}
-}
-
-/**
- * Re-tenta a entrega de todos os pedidos pagos e ainda não entregues.
- * Pode ser chamado via cron ou pelo painel admin.
- */
-if (!function_exists('retentarEntregasPendentes')) {
-function retentarEntregasPendentes(PDO $pdo, int $limite = 20): array {
-    $limiteInt = max(1, min(100, $limite));
-    $stmt = $pdo->prepare("
-        SELECT * FROM pedidos 
-        WHERE status = 'pago' AND (entregue = 0 OR entregue IS NULL)
-        ORDER BY id DESC LIMIT {$limiteInt}
-    ");
-    $stmt->execute();
-    $pedidos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $resultados = [];
-    foreach ($pedidos as $p) {
-        $res = enviarEntregaVip($p, $pdo);
-        $resultados[$p['txid'] ?? $p['id']] = $res['success'];
-    }
-    return $resultados;
 }
 }
