@@ -311,6 +311,5 @@ function criarBancoTestes(): PDO {
 
 // Carrega os helpers da aplicação
 require_once __DIR__ . "/../api/ip_helper.php";
-require_once __DIR__ . "/../api/loja/geo_helper.php";
 require_once __DIR__ . "/../api/loja/cupom_helper.php";
 require_once __DIR__ . "/../api/loja/config_loja.php";

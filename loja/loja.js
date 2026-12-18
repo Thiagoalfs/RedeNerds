@@ -19,7 +19,7 @@
     currentCategory: 'vips', // 'vips' | 'chaves'
     mpPublicKey: '',
     mpInstance: null,
-    activePaymentMethod: null, // 'pix' | 'card' | 'international'
+    activePaymentMethod: null, // 'pix' | 'card'
     appliedCoupon: null, // { cupom, porcentagem, desconto, preco_original, preco_final }
     currentOrder: {
       txid: null,
@@ -41,13 +41,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     setupCardFormHandlers();
-    setupInternationalHandlers();
     setupCouponHandlers();
     setupGiftModalHandlers();
+    setupVipTermsHandlers();
     carregarCatalogoVips();
     carregarRankingDoadores();
-    verificarLocalidadeEstrangeira();
-    verificarRetornoUrlCheckout();
 
     atualizarBarraPerfil();
   });
@@ -1180,6 +1178,8 @@
     STATE.currentOrder.quantidade = 1;
     STATE.currentOrder.txid = null;
     STATE.currentOrder.giftNick = '';
+    STATE.currentOrder.vipTermsAccepted = false;
+    STATE.currentOrder.pixPayerName = '';
     removerCupom(false); // Reset limpo do cupom
 
     const dialog = document.getElementById('modal-pix-overlay');
@@ -1192,6 +1192,7 @@
     const couponBox = document.getElementById('coupon-input-container');
     const quantityGroup = document.getElementById('checkout-quantity-group');
     const inputQty = document.getElementById('input-item-quantity');
+    const inputPixName = document.getElementById('pix-payer-name');
 
     const stateSuccess = document.getElementById('pix-success-state');
     const stateError = document.getElementById('pix-error-state');
@@ -1204,6 +1205,9 @@
     if (orderSummaryBox) orderSummaryBox.hidden = false;
     if (couponBox) couponBox.hidden = false;
     if (methodsNav) methodsNav.hidden = false;
+    if (inputPixName) inputPixName.value = '';
+    alternarModoQrCodePix(false);
+    sincronizarEstadoTermosEBotao();
     if (summaryAvatar) summaryAvatar.src = `https://mc-heads.net/avatar/${encodeURIComponent(obterNickDestinatarioAtual())}`;
     if (summaryNick) summaryNick.textContent = obterNickDestinatarioAtual();
     atualizarEstadoPresenteCheckout();
@@ -1274,7 +1278,7 @@
     if (STATE.appliedCoupon && STATE.appliedCoupon.cupom) {
       aplicarCupom(STATE.appliedCoupon.cupom);
     } else {
-      if (STATE.activePaymentMethod === 'pix') {
+      if (STATE.activePaymentMethod === 'pix' && STATE.currentOrder.txid) {
         STATE.currentOrder.txid = null;
         gerarCobrancaPix(STATE.currentOrder.itemData);
       } else if (STATE.activePaymentMethod === 'card') {
@@ -1338,6 +1342,64 @@
     }
   }
 
+  function sincronizarEstadoTermosEBotao() {
+    const accepted = Boolean(STATE.currentOrder.vipTermsAccepted);
+
+    document.querySelectorAll('.js-vip-terms-box').forEach((box) => {
+      box.hidden = false;
+    });
+
+    document.querySelectorAll('.js-vip-terms-checkbox').forEach((cb) => {
+      cb.checked = accepted;
+    });
+
+    const inputPixName = document.getElementById('pix-payer-name');
+    const pixName = (inputPixName ? inputPixName.value : (STATE.currentOrder.pixPayerName || '')).trim();
+    const btnGenPix = document.getElementById('btn-generate-pix');
+    if (btnGenPix) {
+      btnGenPix.disabled = (pixName.length < 2) || !accepted;
+    }
+
+    const btnCard = document.getElementById('btn-submit-card');
+    const cardSpinner = document.getElementById('btn-card-spinner');
+    const cardLoading = cardSpinner ? !cardSpinner.hidden : false;
+    if (btnCard && !cardLoading) {
+      btnCard.disabled = !accepted;
+    }
+  }
+
+  function alternarModoQrCodePix(ativo) {
+    const giftBar = document.getElementById('checkout-gift-bar');
+    const quantityGroup = document.getElementById('checkout-quantity-group');
+    const methodsSection = document.querySelector('.checkout-methods-section');
+    const couponBox = document.getElementById('coupon-input-container');
+    const pixFormState = document.getElementById('pix-form-state');
+    const pixLoadingState = document.getElementById('pix-loading-state');
+    const pixReadyState = document.getElementById('pix-ready-state');
+
+    if (ativo) {
+      if (giftBar) giftBar.hidden = true;
+      if (quantityGroup) quantityGroup.hidden = true;
+      if (methodsSection) methodsSection.hidden = true;
+      if (couponBox) couponBox.hidden = true;
+      if (pixFormState) pixFormState.hidden = true;
+    } else {
+      if (giftBar) giftBar.hidden = false;
+      if (quantityGroup) {
+        quantityGroup.hidden = !(STATE.currentOrder.tipoProduto === 'chave' && STATE.currentOrder.permiteMultiplo === true);
+      }
+      if (methodsSection) methodsSection.hidden = false;
+      if (couponBox) couponBox.hidden = false;
+      if (pixFormState) pixFormState.hidden = false;
+      if (pixLoadingState) pixLoadingState.hidden = true;
+      if (pixReadyState) pixReadyState.hidden = true;
+    }
+  }
+
+  function exigirAceiteTermosVip() {
+    return Boolean(STATE.currentOrder.vipTermsAccepted);
+  }
+
   // 8.1 TROCA MODULAR DE MÉTODO DE PAGAMENTO
   function switchPaymentMethod(methodName) {
     STATE.activePaymentMethod = methodName || null;
@@ -1352,25 +1414,24 @@
     // Exibe o painel correspondente
     const panelPix = document.getElementById('panel-method-pix');
     const panelCard = document.getElementById('panel-method-card');
-    const panelIntl = document.getElementById('panel-method-international');
 
     if (panelPix) panelPix.hidden = (methodName !== 'pix');
     if (panelCard) panelCard.hidden = (methodName !== 'card');
-    if (panelIntl) panelIntl.hidden = (methodName !== 'international');
 
     if (methodName === 'pix') {
-      const item = STATE.currentOrder.itemData || STATE.currentOrder.vipData;
-      if (!STATE.currentOrder.txid && item) {
-        gerarCobrancaPix(item);
+      if (!STATE.currentOrder.txid) {
+        alternarModoQrCodePix(false);
+        const inputPixName = document.getElementById('pix-payer-name');
+        if (inputPixName) setTimeout(() => inputPixName.focus(), 40);
       }
     } else if (methodName === 'card') {
       const inputCardNum = document.getElementById('card-number');
       if (inputCardNum && inputCardNum.value) {
         onCardNumberInput(inputCardNum.value);
       }
-    } else if (methodName === 'international') {
-      resetInternationalForm();
     }
+
+    sincronizarEstadoTermosEBotao();
   }
 
   // 8.2 GERENCIAMENTO DE CUPOM DE DESCONTO
@@ -1454,8 +1515,8 @@
 
       atualizarPrecoSumario();
 
-      // Recalcula PIX ou Cartão
-      if (STATE.activePaymentMethod === 'pix') {
+      // Recalcula PIX (se já gerado) ou Cartão
+      if (STATE.activePaymentMethod === 'pix' && STATE.currentOrder.txid) {
         STATE.currentOrder.txid = null;
         gerarCobrancaPix(item);
       } else if (STATE.activePaymentMethod === 'card') {
@@ -1497,7 +1558,7 @@
 
     const item = STATE.currentOrder.itemData || STATE.currentOrder.vipData;
     if (recriarPagamento && item) {
-      if (STATE.activePaymentMethod === 'pix') {
+      if (STATE.activePaymentMethod === 'pix' && STATE.currentOrder.txid) {
         STATE.currentOrder.txid = null;
         gerarCobrancaPix(item);
       } else if (STATE.activePaymentMethod === 'card') {
@@ -1523,6 +1584,8 @@
     const item = itemData || STATE.currentOrder.itemData || STATE.currentOrder.vipData;
     if (!item) return;
 
+    alternarModoQrCodePix(true);
+
     const stateLoading = document.getElementById('pix-loading-state');
     const stateReady = document.getElementById('pix-ready-state');
     const stateError = document.getElementById('pix-error-state');
@@ -1535,6 +1598,7 @@
       const payload = {
         nick: STATE.nick,
         destinatario: STATE.currentOrder.giftNick || '',
+        nome_pagador: STATE.currentOrder.pixPayerName || '',
         tipo_conta: STATE.tipoConta,
         servidor: item.serverInfo ? item.serverInfo.nome : '',
         tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
@@ -1805,13 +1869,15 @@
     const spinner = document.getElementById('btn-card-spinner');
     const icon = document.getElementById('btn-card-lock-icon');
 
-    if (btn) btn.disabled = isLoading;
+    if (btn) btn.disabled = isLoading || !STATE.currentOrder.vipTermsAccepted;
     if (spinner) spinner.hidden = !isLoading;
     if (icon) icon.hidden = isLoading;
   }
 
   // 10.2 PROCESSAMENTO SEGURO DO CARTÃO (TOKENIZAÇÃO + BACKEND)
   async function processarPagamentoCartao() {
+    if (!exigirAceiteTermosVip()) return;
+
     const errorBox = document.getElementById('card-error-box');
     const errorMsg = document.getElementById('card-error-msg');
     if (errorBox) errorBox.hidden = true;
@@ -1977,200 +2043,6 @@
     if (errorBox) errorBox.hidden = false;
   }
 
-  // 10.3 FLUXO DE PAGAMENTO: CHECKOUT PRO INTERNACIONAL
-  function setupInternationalHandlers() {
-    const formIntl = document.getElementById('form-international-checkout');
-    if (formIntl) {
-      formIntl.addEventListener('submit', (e) => {
-        e.preventDefault();
-        processarCheckoutInternacional();
-      });
-    }
-
-    const btnCheckStatus = document.getElementById('btn-check-intl-status');
-    if (btnCheckStatus) {
-      btnCheckStatus.addEventListener('click', () => {
-        if (STATE.currentOrder.txid) {
-          verificarStatusManualmente(STATE.currentOrder.txid);
-        }
-      });
-    }
-  }
-
-  function resetInternationalForm() {
-    const form = document.getElementById('form-international-checkout');
-    const waitingState = document.getElementById('intl-waiting-state');
-    const errorBox = document.getElementById('intl-error-box');
-
-    if (form) form.hidden = false;
-    if (waitingState) waitingState.hidden = true;
-    if (errorBox) errorBox.hidden = true;
-  }
-
-  async function processarCheckoutInternacional() {
-    const inputEmail = document.getElementById('intl-email');
-    const errorBox = document.getElementById('intl-error-box');
-    const errorMsg = document.getElementById('intl-error-msg');
-    const btnSubmit = document.getElementById('btn-submit-intl');
-    const spinner = document.getElementById('btn-intl-spinner');
-    const icon = document.getElementById('btn-intl-icon');
-    const waitingState = document.getElementById('intl-waiting-state');
-    const form = document.getElementById('form-international-checkout');
-
-    if (errorBox) errorBox.hidden = true;
-
-    const email = inputEmail ? inputEmail.value.trim() : '';
-    if (!email || !email.includes('@') || !email.includes('.')) {
-      if (errorBox && errorMsg) {
-        errorMsg.textContent = 'Please enter a valid email address.';
-        errorBox.hidden = false;
-      }
-      return;
-    }
-
-    const item = STATE.currentOrder.itemData || STATE.currentOrder.vipData;
-    if (!item) {
-      if (errorBox && errorMsg) {
-        errorMsg.textContent = 'No item selected.';
-        errorBox.hidden = false;
-      }
-      return;
-    }
-
-    if (btnSubmit) btnSubmit.disabled = true;
-    if (spinner) spinner.hidden = false;
-    if (icon) icon.hidden = true;
-
-    try {
-      const payload = {
-        nick: STATE.nick,
-        destinatario: STATE.currentOrder.giftNick || '',
-        tipo_conta: STATE.tipoConta,
-        servidor: item.serverInfo ? item.serverInfo.nome : '',
-        tipo_produto: STATE.currentOrder.tipoProduto || 'vip',
-        quantidade: obterQuantidadeAtual(),
-        vip_id: item.id,
-        chave_id: item.id,
-        email: email,
-        cupom: STATE.appliedCoupon ? STATE.appliedCoupon.cupom : ''
-      };
-
-      const res = await fetch('/api/loja/criar_checkout_internacional.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      let data = null;
-      try {
-        data = await res.json();
-      } catch (jsonErr) {
-        throw new Error(`Erro na resposta do servidor (HTTP ${res.status}).`);
-      }
-
-      if (!res.ok || data.erro || !data.init_point) {
-        throw new Error(data.erro || 'Failed to create international payment preference.');
-      }
-
-      STATE.currentOrder.txid = data.txid;
-
-      const btnReopen = document.getElementById('btn-reopen-checkout-pro');
-      if (btnReopen) btnReopen.href = data.init_point;
-
-      if (form) form.hidden = true;
-      if (waitingState) waitingState.hidden = false;
-
-      // Inicia contagem regressiva e polling (janela de 2 horas para Checkout Pro)
-      iniciarCountdownPix(2 * 3600);
-      iniciarPollingPix(data.txid, 2 * 60 * 60 * 1000);
-
-      // Redirecionamento na mesma aba para o Checkout Pro
-      window.location.href = data.init_point;
-
-    } catch (err) {
-      console.error('Erro no checkout internacional:', err);
-      if (errorBox && errorMsg) {
-        errorMsg.textContent = err.message || 'Error communicating with payment gateway.';
-        errorBox.hidden = false;
-      }
-    } finally {
-      if (btnSubmit) btnSubmit.disabled = false;
-      if (spinner) spinner.hidden = true;
-      if (icon) icon.hidden = false;
-    }
-  }
-
-  async function verificarStatusManualmente(txid) {
-    try {
-      const res = await fetch(`/api/loja/checar_status.php?txid=${encodeURIComponent(txid)}`);
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.status === 'pago' || data.status === 'approved' || data.aprovado === true) {
-        pararPollingPix();
-        exibirSucessoCheckout({
-          ...data,
-          metodo: 'Checkout Pro Internacional'
-        });
-      }
-    } catch (e) {}
-  }
-
-  // 10.4 DETECÇÃO INTELIGENTE DE LOCALIDADE E RETORNO DE CHECKOUT PRO
-  async function verificarLocalidadeEstrangeira() {
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-      const lang = (navigator.languages && navigator.languages.length) ? navigator.languages[0] : (navigator.language || '');
-
-      const res = await fetch(`/api/loja/localidade.php?tz=${encodeURIComponent(tz)}&lang=${encodeURIComponent(lang)}`);
-      if (!res.ok) return;
-
-      const data = await res.json();
-      if (data.sugestao === 'internacional') {
-        const banner = document.getElementById('loja-locality-banner');
-        if (banner) {
-          banner.hidden = false;
-          banner.style.display = 'flex';
-        }
-
-        const btnSwitch = document.getElementById('btn-switch-international');
-        if (btnSwitch) {
-          btnSwitch.addEventListener('click', () => {
-            STATE.activePaymentMethod = 'international';
-            if (STATE.currentOrder.vipData) {
-              switchPaymentMethod('international');
-            } else {
-              const firstVip = document.querySelector('.btn-purchase-card');
-              if (firstVip) firstVip.click();
-            }
-          });
-        }
-      }
-    } catch (e) {}
-  }
-
-  function verificarRetornoUrlCheckout() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const txid = urlParams.get('txid');
-
-    if (txid && txid.startsWith('NERD-')) {
-      STATE.currentOrder.txid = txid;
-      window.history.replaceState({}, document.title, window.location.pathname);
-      
-      const dialog = document.getElementById('modal-pix-overlay');
-      if (dialog) {
-        dialog.hidden = false;
-        document.body.style.overflow = 'hidden';
-      }
-      switchPaymentMethod('international');
-      const form = document.getElementById('form-international-checkout');
-      const waitingState = document.getElementById('intl-waiting-state');
-      if (form) form.hidden = true;
-      if (waitingState) waitingState.hidden = false;
-
-      iniciarPollingPix(txid, 2 * 60 * 60 * 1000);
-    }
-  }
-
   // 11. POLLING E CONTAGEM REGRESSIVA PRECISA (TIMESTAMP PIX)
   function pararCountdownPix() {
     if (STATE.currentOrder.countdownTimer) {
@@ -2255,7 +2127,7 @@
               limparTimersCheckout();
               exibirSucessoCheckout({
                 ...data,
-                metodo: data.metodo || (STATE.activePaymentMethod === 'international' ? 'Checkout Pro Internacional' : (STATE.activePaymentMethod === 'card' ? 'Cartão de Crédito' : 'PIX'))
+                metodo: data.metodo || (STATE.activePaymentMethod === 'card' ? 'Cartão de Crédito' : 'PIX')
               });
               return;
             } else if (isExpirado) {
@@ -2295,19 +2167,21 @@
     }
 
     const orderSummaryBox = document.getElementById('pix-order-summary-box');
+    const methodsSection = document.querySelector('.checkout-methods-section');
+    const couponBox = document.getElementById('coupon-input-container');
     const methodsNav = document.getElementById('checkout-methods-nav');
     const panelPix = document.getElementById('panel-method-pix');
     const panelCard = document.getElementById('panel-method-card');
-    const panelIntl = document.getElementById('panel-method-international');
     const stateSuccess = document.getElementById('pix-success-state');
     const stateError = document.getElementById('pix-error-state');
     const headerTitle = document.getElementById('pix-modal-header-title');
 
     if (orderSummaryBox) orderSummaryBox.hidden = true;
+    if (methodsSection) methodsSection.hidden = true;
+    if (couponBox) couponBox.hidden = true;
     if (methodsNav) methodsNav.hidden = true;
     if (panelPix) panelPix.hidden = true;
     if (panelCard) panelCard.hidden = true;
-    if (panelIntl) panelIntl.hidden = true;
     if (stateSuccess) stateSuccess.hidden = true;
     if (headerTitle) headerTitle.textContent = 'Pagamento Não Efetivado';
 
@@ -2324,18 +2198,22 @@
   function exibirSucessoCheckout(data) {
     const headerTitle = document.getElementById('pix-modal-header-title');
     const orderSummaryBox = document.getElementById('pix-order-summary-box');
+    const methodsSection = document.querySelector('.checkout-methods-section');
+    const couponBox = document.getElementById('coupon-input-container');
+    const quantityGroup = document.getElementById('checkout-quantity-group');
     const methodsNav = document.getElementById('checkout-methods-nav');
     const panelPix = document.getElementById('panel-method-pix');
     const panelCard = document.getElementById('panel-method-card');
-    const panelIntl = document.getElementById('panel-method-international');
     const stateError = document.getElementById('pix-error-state');
     const stateSuccess = document.getElementById('pix-success-state');
 
     if (orderSummaryBox) orderSummaryBox.hidden = true;
+    if (methodsSection) methodsSection.hidden = true;
+    if (couponBox) couponBox.hidden = true;
+    if (quantityGroup) quantityGroup.hidden = true;
     if (methodsNav) methodsNav.hidden = true;
     if (panelPix) panelPix.hidden = true;
     if (panelCard) panelCard.hidden = true;
-    if (panelIntl) panelIntl.hidden = true;
     if (stateError) stateError.hidden = true;
 
     if (headerTitle) headerTitle.textContent = 'Confirmação de Pagamento';
@@ -2360,7 +2238,7 @@
     const comprador = data.nick || STATE.nick || 'Jogador';
     const nick = dest ? `${dest} (Presente de ${comprador})` : comprador;
     const txid = data.txid || STATE.currentOrder.txid || 'N/A';
-    const metodo = data.metodo || (STATE.activePaymentMethod === 'card' ? 'Cartão de Crédito' : (STATE.activePaymentMethod === 'international' ? 'Checkout Pro Internacional' : 'PIX'));
+    const metodo = data.metodo || (STATE.activePaymentMethod === 'card' ? 'Cartão de Crédito' : 'PIX');
 
     if (rNick) rNick.textContent = nick;
     if (rVip) rVip.textContent = vipNome;
@@ -2895,6 +2773,85 @@
       switchPaymentMethod(null);
     }
     atualizarEstadoPresenteCheckout();
+  }
+
+  function setupVipTermsHandlers() {
+    const modal = document.getElementById('modal-vip-terms-overlay');
+    const scrollBody = document.getElementById('vip-terms-scroll-body');
+    const btnClose = document.getElementById('btn-close-vip-terms');
+    const btnAgree = document.getElementById('btn-agree-vip-terms');
+    const formPix = document.getElementById('form-pix-checkout');
+    const inputPixName = document.getElementById('pix-payer-name');
+
+    if (!modal) return;
+
+    const abrirModalTermos = (e) => {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      modal.hidden = false;
+      if (scrollBody) scrollBody.scrollTop = 0;
+    };
+
+    const fecharModalTermos = () => {
+      modal.hidden = true;
+    };
+
+    document.querySelectorAll('.js-open-vip-terms').forEach((btn) => {
+      btn.addEventListener('click', abrirModalTermos);
+    });
+
+    document.querySelectorAll('.js-vip-terms-checkbox').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        STATE.currentOrder.vipTermsAccepted = cb.checked;
+        sincronizarEstadoTermosEBotao();
+      });
+    });
+
+    if (inputPixName) {
+      inputPixName.addEventListener('input', () => {
+        STATE.currentOrder.pixPayerName = inputPixName.value.trim();
+        sincronizarEstadoTermosEBotao();
+      });
+    }
+
+    if (formPix) {
+      formPix.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nome = inputPixName ? inputPixName.value.trim() : '';
+        if (nome.length < 2) {
+          if (inputPixName) inputPixName.focus();
+          return;
+        }
+        if (!exigirAceiteTermosVip()) {
+          return;
+        }
+        STATE.currentOrder.pixPayerName = nome;
+        STATE.currentOrder.txid = null;
+        gerarCobrancaPix(STATE.currentOrder.itemData);
+      });
+    }
+
+    if (btnClose) btnClose.addEventListener('click', fecharModalTermos);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) fecharModalTermos();
+    });
+
+    if (btnAgree) {
+      btnAgree.addEventListener('click', () => {
+        STATE.currentOrder.vipTermsAccepted = true;
+        sincronizarEstadoTermosEBotao();
+        fecharModalTermos();
+      });
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        e.stopPropagation();
+        fecharModalTermos();
+      }
+    });
   }
 
   function setupGiftModalHandlers() {

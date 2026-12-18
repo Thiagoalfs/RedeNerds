@@ -110,11 +110,9 @@ A loja da Rede Nerd conta com uma infraestrutura de checkout transparente, robus
 - **Sanitização & Clamping:** Proteção contra quantidades inválidas, negativas ou excessivas (limite parametrizado de 1 a 100 unidades por compra).
 - **Idempotência de Cupons:** O desconto do cupom só é debitado/incrementado uma única vez após a confirmação irreversível do pagamento.
 
-### 3. Gateways & Detecção Inteligente de Localidade
+### 3. Gateways de Pagamento
 - **PIX Mercado Pago:** Geração instantânea de QR Code Base64 e código Copia e Cola com polling assíncrono a cada 3 segundos.
 - **Cartão de Crédito:** Checkout transparente via Tokenização Mercado Pago.
-- **Checkout Internacional:** Suporte a pagamentos globais com redirecionamento otimizado.
-- **Detecção de Localidade (`geo_helper.php` & `ip_helper.php`):** Identificação automática de jogadores nacionais ou internacionais combinando headers `CF-IPCountry`, fuso horário e idioma do navegador, com mitigação ativa de *IP spoofing*.
 
 ### 4. Entrega Automática & Notificações
 - **Transição Atômica de Status:** Verificação de concorrência (`UPDATE ... WHERE status = 'pendente'`) garantindo que apenas um worker processe a entrega, prevenindo duplicações.
@@ -258,11 +256,9 @@ docker exec -i -e MYSQL_PWD="SUA_DB_ROOT_PASSWORD" nerdcube_db mysql -u root red
 | `/api/loja/validar_cupom.php` | `POST` | Valida código de cupom de desconto em tempo real |
 | `/api/loja/criar_pix.php` | `POST` | Cria cobrança PIX via Mercado Pago com validação zero-trust de valor |
 | `/api/loja/criar_cartao.php` | `POST` | Processa pagamento via cartão de crédito transparente |
-| `/api/loja/criar_checkout_internacional.php` | `POST` | Inicia fluxo de checkout para compradores internacionais |
 | `/api/loja/checar_status.php` | `GET` | Consulta status do pagamento em tempo real com entrega sob demanda |
 | `/api/loja/cancelar_pedido.php` | `POST` | Cancela pedido pendente e libera recursos |
 | `/api/loja/webhook_mercadopago.php` | `POST` | Recebimento assíncrono e atômico de notificações de pagamento |
-| `/api/loja/localidade.php` | `GET` | Retorna a localidade sugerida (nacional ou internacional) do visitante |
 | `/api/modpacks` | `GET` | Lista modpacks ativos com foto `1:1`, banner, versão atual e links públicos (aberta) |
 | `/api/modpacks/{slug}` | `GET` | Detalhes do modpack + histórico paginado de versões (`?page=&per_page=`) |
 | `/api/modpacks/{slug}/download` | `GET` / `HEAD` | Download direto da versão mais recente por padrão (ou `/{versao}` específica) |

@@ -100,14 +100,23 @@ try {
 $dateOfExpiration = (new DateTime('+' . LOJA_EXPIRACAO_PIX_MP_MIN . ' minutes', new DateTimeZone('America/Sao_Paulo')))
     ->format('Y-m-d\TH:i:s.000P');
 
+$nomePagadorRaw = trim((string)($data['nome_pagador'] ?? ''));
+$payerFirstName = $nick;
+$payerLastName = "Player";
+if ($nomePagadorRaw !== '') {
+    $partesNome = preg_split('/\s+/', $nomePagadorRaw, 2);
+    $payerFirstName = mb_substr($partesNome[0] ?? $nick, 0, 60, 'UTF-8');
+    $payerLastName = !empty($partesNome[1]) ? mb_substr($partesNome[1], 0, 60, 'UTF-8') : "Player";
+}
+
 $mpPayload = [
     "transaction_amount" => (float)$valor,
     "description" => formatarDescricaoCheckout($tipoProduto, $itemNome, $servidor, $nick, $quantidade),
     "payment_method_id" => "pix",
     "payer" => [
         "email" => "pagamento.{$nick}@redenerds.com.br",
-        "first_name" => $nick,
-        "last_name" => "Player"
+        "first_name" => $payerFirstName,
+        "last_name" => $payerLastName
     ],
     "notification_url" => $siteUrl . "/api/loja/webhook_mercadopago.php",
     "external_reference" => $txid,
