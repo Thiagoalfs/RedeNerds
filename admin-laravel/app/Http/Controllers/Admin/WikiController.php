@@ -85,7 +85,7 @@ class WikiController extends Controller
                     'conteudo' => $a->conteudo,
                     'autor' => $a->autor,
                     'publicado' => (bool) $a->publicado,
-                    'ordem' => (int) $a->ordem,
+                    'ordem' => 0,
                     'visualizacoes' => (int) $a->visualizacoes,
                     'criado_em_fmt' => $a->criado_em?->format('d/m/Y H:i'),
                     '_versao_hash' => $a->concurrencyHash(),
@@ -126,6 +126,7 @@ class WikiController extends Controller
         $slug = $this->uniqueArtigoSlug($data['categoria_id'], $data['slug']);
         $autor = $request->user()?->resolvedEquipe()?->nick ?? $request->user()?->usuario ?? 'Admin';
 
+        $agora = now('America/Sao_Paulo');
         $artigo = WikiArtigo::query()->create([
             'categoria_id' => $data['categoria_id'],
             'titulo' => $data['titulo'],
@@ -133,8 +134,9 @@ class WikiController extends Controller
             'conteudo' => $data['conteudo'],
             'autor' => $autor,
             'publicado' => $data['publicado'],
-            'ordem' => $data['ordem'],
             'visualizacoes' => 0,
+            'criado_em' => $agora,
+            'atualizado_em' => $agora,
         ]);
 
         $logger->log('criar', 'wiki', "Criou artigo '{$artigo->titulo}'", $artigo->id);
@@ -159,7 +161,7 @@ class WikiController extends Controller
             'slug' => $slug,
             'conteudo' => $data['conteudo'],
             'publicado' => $data['publicado'],
-            'ordem' => $data['ordem'],
+            'atualizado_em' => now('America/Sao_Paulo'),
         ])->save();
 
         $logger->log('editar', 'wiki', "Editou artigo '{$artigo->titulo}' (#{$artigo->id})", $artigo->id);
@@ -271,7 +273,6 @@ class WikiController extends Controller
             'slug' => $slug,
             'icone' => $data['icone'],
             'ordem' => $ordem,
-            'criado_em' => now('America/Sao_Paulo'),
         ]);
 
         $logger->log('criar', 'wiki', "Criou categoria da wiki '{$cat->nome}'", $cat->id);

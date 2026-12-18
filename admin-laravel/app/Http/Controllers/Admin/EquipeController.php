@@ -81,7 +81,6 @@ class EquipeController extends Controller
         $membro = Equipe::query()->create([
             'nick' => $data['nick'],
             'cargo' => $data['cargo'],
-            'criado_em' => now('America/Sao_Paulo'),
         ]);
 
         $logger->log('criar', 'equipe', "Adicionou membro '{$membro->nick}' ({$membro->cargo}) à equipe", $membro->id);

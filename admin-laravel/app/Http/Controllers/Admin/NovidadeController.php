@@ -13,6 +13,7 @@ use App\Services\AdminLoggerService;
 use App\Services\LegacyCacheInvalidator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -136,11 +137,15 @@ class NovidadeController extends Controller
         ]);
 
         if ($request->boolean('enviar_webhook')) {
-            DispatchDiscordNewsJob::dispatch(
-                'send',
-                $novidade->id,
-                $request->boolean('marcar_everyone')
-            );
+            try {
+                DispatchDiscordNewsJob::dispatch(
+                    'send',
+                    $novidade->id,
+                    $request->boolean('marcar_everyone')
+                );
+            } catch (\Throwable $e) {
+                Log::error('Falha ao despachar webhook de criação de novidade: '.$e->getMessage());
+            }
         }
 
         $logger->log('criar', 'noticias', "Criou novidade '{$novidade->titulo}'", $novidade->id);
@@ -180,14 +185,18 @@ class NovidadeController extends Controller
         ])->save();
 
         if ($request->boolean('enviar_webhook')) {
-            if ($novidade->discord_msg_id) {
-                DispatchDiscordNewsJob::dispatch('edit', $novidade->id);
-            } else {
-                DispatchDiscordNewsJob::dispatch(
-                    'send',
-                    $novidade->id,
-                    $request->boolean('marcar_everyone')
-                );
+            try {
+                if ($novidade->discord_msg_id) {
+                    DispatchDiscordNewsJob::dispatch('edit', $novidade->id);
+                } else {
+                    DispatchDiscordNewsJob::dispatch(
+                        'send',
+                        $novidade->id,
+                        $request->boolean('marcar_everyone')
+                    );
+                }
+            } catch (\Throwable $e) {
+                Log::error('Falha ao despachar webhook de edição de novidade: '.$e->getMessage());
             }
         }
 
@@ -214,14 +223,18 @@ class NovidadeController extends Controller
         $imageUpload->deleteOld($capa, '', self::CAPA_PREFIX);
 
         if (! empty($msgId)) {
-            DispatchDiscordNewsJob::dispatch(
-                'delete',
-                null,
-                false,
-                $category,
-                $categoriaEnvio,
-                $msgId
-            );
+            try {
+                DispatchDiscordNewsJob::dispatch(
+                    'delete',
+                    null,
+                    false,
+                    $category,
+                    $categoriaEnvio,
+                    $msgId
+                );
+            } catch (\Throwable $e) {
+                Log::error('Falha ao despachar webhook de exclusão de novidade: '.$e->getMessage());
+            }
         }
 
         $logger->log('deletar', 'noticias', "Deletou novidade '{$titulo}' (#{$id})", $id);

@@ -25,13 +25,17 @@ class DirectAdminService
         $cfg = config('redenerds.directadmin');
         $domain = (string) $cfg['domain'];
 
-        $response = Http::withBasicAuth($cfg['user'], $cfg['key'])
-            ->connectTimeout(4)
-            ->timeout(8)
-            ->get($cfg['url'].'/CMD_API_POP', [
-                'action' => 'list',
-                'domain' => $domain,
-            ]);
+        try {
+            $response = Http::withBasicAuth($cfg['user'], $cfg['key'])
+                ->connectTimeout(4)
+                ->timeout(8)
+                ->get($cfg['url'].'/CMD_API_POP', [
+                    'action' => 'list',
+                    'domain' => $domain,
+                ]);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Não foi possível conectar ao servidor de e-mail: '.$e->getMessage(), 0, $e);
+        }
 
         if (! $response->successful() || $response->body() === '') {
             throw new \RuntimeException('Falha ao consultar e-mails no servidor: HTTP '.$response->status());
@@ -106,11 +110,15 @@ class DirectAdminService
             $payload['quota'] = 0;
         }
 
-        $response = Http::withBasicAuth($cfg['user'], $cfg['key'])
-            ->connectTimeout(4)
-            ->timeout(10)
-            ->asForm()
-            ->post($cfg['url'].'/CMD_API_EMAIL_POP', $payload);
+        try {
+            $response = Http::withBasicAuth($cfg['user'], $cfg['key'])
+                ->connectTimeout(4)
+                ->timeout(10)
+                ->asForm()
+                ->post($cfg['url'].'/CMD_API_EMAIL_POP', $payload);
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Não foi possível conectar ao servidor de e-mail: '.$e->getMessage(), 0, $e);
+        }
 
         if (! $response->successful() || $response->body() === '') {
             throw new \RuntimeException('Falha ao conectar no servidor de e-mail: HTTP '.$response->status());

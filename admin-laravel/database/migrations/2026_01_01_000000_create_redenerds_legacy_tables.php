@@ -23,7 +23,6 @@ return new class extends Migration
                 $table->id();
                 $table->string('nick', 100);
                 $table->string('cargo', 100);
-                $table->dateTime('criado_em')->nullable();
             });
         }
 
@@ -56,7 +55,6 @@ return new class extends Migration
                 $table->string('themecolor', 20)->nullable()->default('#B971DA');
                 $table->boolean('enabled')->default(true);
                 $table->string('discord_role_id', 30)->nullable();
-                $table->dateTime('created_at')->nullable();
             });
         }
 
@@ -211,7 +209,6 @@ return new class extends Migration
                 $table->string('slug', 120);
                 $table->string('icone', 80)->default('fa-solid fa-folder');
                 $table->integer('ordem')->default(0);
-                $table->dateTime('criado_em')->nullable();
             });
         }
 
@@ -224,7 +221,6 @@ return new class extends Migration
                 $table->text('conteudo');
                 $table->string('autor', 100);
                 $table->boolean('publicado')->default(true);
-                $table->integer('ordem')->default(0);
                 $table->integer('visualizacoes')->default(0);
                 $table->dateTime('criado_em')->nullable();
                 $table->dateTime('atualizado_em')->nullable();

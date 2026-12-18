@@ -95,7 +95,6 @@ class ServidorController extends Controller
                 'ip' => $data['ip'],
                 'themecolor' => $data['themecolor'],
                 'enabled' => $data['enabled'],
-                'created_at' => now('America/Sao_Paulo'),
             ]);
 
             $this->seedDefaultWikiCategories($srv->id);
@@ -310,7 +309,6 @@ class ServidorController extends Controller
                     'nome' => $cat['nome'],
                     'icone' => $cat['icone'],
                     'ordem' => $cat['ordem'],
-                    'criado_em' => now('America/Sao_Paulo'),
                 ]
             );
         }

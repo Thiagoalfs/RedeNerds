@@ -85,7 +85,14 @@ class DiscordWebhookService
         }
 
         $url = $cfg['url'].(str_contains($cfg['url'], '?') ? '&wait=true' : '?wait=true');
-        $response = $this->request()->post($url, $payload);
+
+        try {
+            $response = $this->request()->post($url, $payload);
+        } catch (\Throwable $e) {
+            Log::error('Exceção ao enviar webhook do Discord: '.$e->getMessage());
+
+            return null;
+        }
 
         if (! $response->successful()) {
             Log::error("Erro Discord webhook envio HTTP {$response->status()}: ".$response->body());
@@ -95,7 +102,11 @@ class DiscordWebhookService
 
         $msgId = $response->json('id');
         if ($msgId) {
-            $novidade->forceFill(['discord_msg_id' => (string) $msgId])->save();
+            try {
+                $novidade->forceFill(['discord_msg_id' => (string) $msgId])->save();
+            } catch (\Throwable $e) {
+                Log::warning('Webhook enviado ao Discord, mas falhou ao salvar discord_msg_id: '.$e->getMessage());
+            }
         }
 
         return $msgId ? (string) $msgId : null;
@@ -113,9 +124,16 @@ class DiscordWebhookService
         }
 
         $url = $this->buildMessageUrl($cfg['url'], (string) $novidade->discord_msg_id);
-        $response = $this->request()->patch($url, [
-            'embeds' => [$this->buildEmbed($novidade)],
-        ]);
+
+        try {
+            $response = $this->request()->patch($url, [
+                'embeds' => [$this->buildEmbed($novidade)],
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Exceção ao editar webhook do Discord: '.$e->getMessage());
+
+            return false;
+        }
 
         if (! $response->successful()) {
             Log::error("Erro Discord webhook edição HTTP {$response->status()}");
@@ -138,7 +156,14 @@ class DiscordWebhookService
         }
 
         $url = $this->buildMessageUrl($cfg['url'], (string) $messageId);
-        $response = $this->request()->delete($url);
+
+        try {
+            $response = $this->request()->delete($url);
+        } catch (\Throwable $e) {
+            Log::error('Exceção ao deletar webhook do Discord: '.$e->getMessage());
+
+            return false;
+        }
 
         if (! $response->successful()) {
             Log::error("Erro Discord webhook exclusão HTTP {$response->status()}");
